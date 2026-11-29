@@ -137,7 +137,6 @@ implements
             case MARIADB:
             case MYSQL:
             case POSTGRES:
-            case SPANNER:
             case SQLITE:
             case TRINO:
             case YUGABYTEDB:
@@ -204,7 +203,6 @@ implements
             case MARIADB:
             case MYSQL:
             case POSTGRES:
-            case SPANNER:
             case SQLITE:
             case TRINO:
             case YUGABYTEDB:

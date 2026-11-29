@@ -122,6 +122,9 @@ implements
 
 
 
+            case HSQLDB:
+                return false;
+
 
 
 
@@ -135,7 +138,6 @@ implements
             case CUBRID:
             case DUCKDB:
             case FIREBIRD:
-            case HSQLDB:
             case MARIADB:
             case MYSQL:
             case POSTGRES:

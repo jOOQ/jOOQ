@@ -112,8 +112,10 @@ implements
 
 
             case DUCKDB:
-            case POSTGRES:
             case SQLITE:
+                return false;
+
+            case POSTGRES:
                 return false;
 
             default:

@@ -8881,6 +8881,8 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     return parseFunctionArgs2((f1, f2) -> f1.contains(f2));
                 else if ((field = parseNextvalCurrvalIf(SequenceMethod.CURRVAL)) != null)
                     return field;
+                else if ((field = parseCurrentValueIf()) != null)
+                    return field;
                 else if (parseFunctionNameIf("CENTURY"))
                     return century(parseFieldParenthesised());
 
@@ -9257,6 +9259,8 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     return parseFunctionArgs2(() -> toField(parseNumericOp()), DSL::power);
                 else if (parseFunctionNameIf("PI") && parseEmptyParens())
                     return pi();
+                else if ((field = parseCurrentValueIf()) != null)
+                    return field;
 
                 else if (!ignoreProEdition() && parseKeywordIf("PRIOR") && requireProEdition()) {
 
@@ -10015,6 +10019,15 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
     private final Field<?> parseNextValueIf() {
         if (parseKeywordIf("NEXT VALUE FOR"))
             return sequence(parseName()).nextval();
+
+        return null;
+    }
+
+    private final Field<?> parseCurrentValueIf() {
+
+        // [#20613] H2 and HSQLDB support CURRENT VALUE FOR, MariaDB supports PREVIOUS VALUE FOR
+        if (parseKeywordIf("CURRENT VALUE FOR", "PREVIOUS VALUE FOR"))
+            return sequence(parseName()).currval();
 
         return null;
     }

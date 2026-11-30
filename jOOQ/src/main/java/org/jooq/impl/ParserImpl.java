@@ -4007,6 +4007,17 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
 
     private final Statement parseStatement() {
         switch (characterUpper()) {
+            case 'B':
+
+                // [#20618] BigQuery, HANA, Snowflake, T-SQL
+                if (peekProKeyword("BREAK"))
+
+
+
+                ;
+
+                break;
+
             case 'C':
                 if (!ignoreProEdition() && peekKeyword("CALL") && requireProEdition())
 
@@ -4179,6 +4190,10 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         parseKeyword("NULL");
         return new NullStatement();
     }
+
+
+
+
 
 
 

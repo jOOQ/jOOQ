@@ -5924,11 +5924,20 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
     private final boolean parseConstraintEnforcedIf() {
         return parseKeywordIf("ENFORCED")
             || parseKeywordIf("VALIDATE")
+
+            // [#20620] Informix and Vertica syntax
+            || parseKeywordIf("ENABLED")
             || parseKeywordIf("ENABLE") && (parseKeywordIf("VALIDATE") || true);
     }
 
     private final boolean parseConstraintNotEnforcedIf() {
         return parseKeywordIf("NOT ENFORCED")
+
+            // [#20620] CockroachDB and PostgreSQL syntax
+            || parseKeywordIf("NOT VALID")
+
+            // [#20620] Informix and Vertica syntax
+            || parseKeywordIf("DISABLED")
             || parseKeywordIf("DISABLE") && (parseKeywordIf("NOVALIDATE") || true);
     }
 

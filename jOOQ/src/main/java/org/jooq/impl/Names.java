@@ -518,6 +518,7 @@ final class Names {
     static final Name N_E                           = systemName("e");
     static final Name N_ENDSWITH                    = systemName("endswith");
     static final Name N_ENDS_WITH                   = systemName("ends_with");
+    static final Name N_EOMONTH                     = systemName("eomonth");
     static final Name N_EXCLUDED                    = systemName("excluded");
     static final Name N_EXECUTE                     = systemName("execute");
     static final Name N_EXISTS                      = systemName("exists");
@@ -588,6 +589,8 @@ final class Names {
     static final Name N_JSON_TRANSFORM              = systemName("json_transform");
     static final Name N_JSON_VALID                  = systemName("json_valid");
     static final Name N_JSON_VALUE                  = systemName("json_value");
+    static final Name N_LAST_DAY                    = systemName("last_day");
+    static final Name N_LAST_DAY_OF_MONTH           = systemName("last_day_of_month");
     static final Name N_LCASE                       = systemName("lcase");
     static final Name N_LEFT                        = systemName("left");
     static final Name N_LEN                         = systemName("len");
@@ -814,6 +817,7 @@ final class Names {
     static final Name N_makeDate                    = systemName("makeDate");
     static final Name N_startsWith                  = systemName("startsWith");
     static final Name N_substringIndex              = systemName("substringIndex");
+    static final Name N_toLastDayOfMonth            = systemName("toLastDayOfMonth");
 
 
 

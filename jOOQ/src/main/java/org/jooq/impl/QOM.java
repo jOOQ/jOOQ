@@ -7127,6 +7127,33 @@ public final class QOM {
     }
 
     /**
+     * The <code>LAST DAY</code> function.
+     * <p>
+     * Get the last day of the month of a date or timestamp, retaining the time
+     * component of a timestamp.
+     */
+    public /*sealed*/ interface LastDay<T>
+        extends
+            UReturnsNullOnNullInput,
+            UOperator1<Field<T>, LastDay<T>>,
+            org.jooq.Field<T>
+        //permits
+        //    LastDay
+    {
+
+        /**
+         * The date or timestamp whose last day of the month is requested.
+         */
+        @NotNull default Field<T> $date() { return $arg1(); }
+
+        /**
+         * The date or timestamp whose last day of the month is requested.
+         */
+        @CheckReturnValue
+        @NotNull default LastDay<T> $date(Field<T> newDate) { return $arg1(newDate); }
+    }
+
+    /**
      * The <code>CARDINALITY</code> function.
      * <p>
      * Calculate the cardinality of an array field.

@@ -23992,6 +23992,20 @@ public class DSL {
         return new MakeDate(year, month, day);
     }
 
+    /**
+     * The <code>LAST_DAY</code> function.
+     * <p>
+     * Get the last day of the month of a date or timestamp, retaining the time
+     * component of a timestamp.
+     *
+     * @param date The date or timestamp whose last day of the month is requested.
+     */
+    @NotNull
+    @Support
+    public static <T> Field<T> lastDay(Field<T> date) {
+        return new LastDay<>(date);
+    }
+
     // -------------------------------------------------------------------------
     // Array functions
     // -------------------------------------------------------------------------

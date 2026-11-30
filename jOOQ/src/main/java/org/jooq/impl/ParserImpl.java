@@ -260,6 +260,7 @@ import static org.jooq.impl.DSL.key;
 import static org.jooq.impl.DSL.keyword;
 import static org.jooq.impl.DSL.lag;
 import static org.jooq.impl.DSL.lambda;
+import static org.jooq.impl.DSL.lastDay;
 import static org.jooq.impl.DSL.lastValue;
 import static org.jooq.impl.DSL.lateral;
 import static org.jooq.impl.DSL.lead;
@@ -10021,6 +10022,8 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     );
                 else if ((field = parseNextvalCurrvalIf(SequenceMethod.CURRVAL)) != null)
                     return field;
+                else if ((field = parseCurrentValueIf()) != null)
+                    return field;
                 else if (parseFunctionNameIf("CENTURY"))
                     return century(parseFieldParenthesised());
 
@@ -10163,6 +10166,13 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     return parseFunctionArgs2((f1, f2) -> f1.endsWith(f2));
                 else if (parseFunctionNameIf("EXP"))
                     return exp((Field) parseFieldNumericOpParenthesised());
+
+                // [#11680] SQL Server's EOMONTH(date [, months_to_add])
+                else if (parseFunctionNameIf("EOMONTH"))
+                    return parseFunctionArgs2(
+                        f1 -> lastDay(f1),
+                        (f1, f2) -> lastDay(dateAdd(f1, f2, MONTH))
+                    );
                 else if (parseFunctionNameIf("EPOCH"))
                     return epoch(parseFieldParenthesised());
                 else if ((field = parseFieldChooseIf()) != null)
@@ -10328,6 +10338,12 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     return parseFunctionArgs2(DSL::ltrim, (f1, f2) -> binary(f1, f2) ? binaryLtrim(f1, f2) : ltrim(f1, f2));
                 else if (parseFunctionNameIf("LEFT"))
                     return parseFunctionArgs2(DSL::left);
+                else if (parseFunctionNameIf("LAST_DAY"))
+                    return parseFieldLastDay();
+
+                // [#11680] Trino's LAST_DAY_OF_MONTH(date)
+                else if (parseFunctionNameIf("LAST_DAY_OF_MONTH"))
+                    return parseFunctionArgs1(f -> lastDay(f));
                 else if (parseFunctionNameIf("LENGTH", "LEN"))
                     return parseFunctionArgs1(f -> binary(f) ? binaryLength(f) : length(f));
                 else if (parseFunctionNameIf("LENGTHB"))
@@ -10487,6 +10503,8 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     return parseFunctionArgs2(() -> toField(parseOp()), DSL::power);
                 else if (parseFunctionNameIf("PI") && parseEmptyParens())
                     return pi();
+                else if ((field = parseCurrentValueIf()) != null)
+                    return field;
 
                 else if (parseProKeywordIf("PRIOR")) {
 
@@ -10917,6 +10935,10 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     return field;
                 else if (parseFunctionNameIf("TO_DATE"))
                     return parseFunctionArgs2(f1 -> toDate(f1, inline(settings().getParseDateFormat())), DSL::toDate);
+
+                // [#11680] ClickHouse's toLastDayOfMonth(date)
+                else if (parseFunctionNameIf("TOLASTDAYOFMONTH"))
+                    return parseFunctionArgs1(f -> lastDay(f));
                 else if (parseFunctionNameIf("TO_TIMESTAMP"))
                     return parseFunctionArgs2(f1 -> toTimestamp(f1, inline(settings().getParseTimestampFormat())), DSL::toTimestamp);
                 else if (parseFunctionNameIf("TIMESTAMPDIFF"))
@@ -11497,6 +11519,15 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
     private final Field<?> parseNextValueIf() {
         if (parseKeywordIf("NEXT VALUE FOR"))
             return sequence(parseName()).nextval();
+
+        return null;
+    }
+
+    private final Field<?> parseCurrentValueIf() {
+
+        // [#20613] H2 and HSQLDB support CURRENT VALUE FOR, MariaDB supports PREVIOUS VALUE FOR
+        if (parseKeywordIf("CURRENT VALUE FOR", "PREVIOUS VALUE FOR"))
+            return sequence(parseName()).currval();
 
         return null;
     }
@@ -12954,6 +12985,17 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         }
 
         return null;
+    }
+
+    private final Field<?> parseFieldLastDay() {
+        parse('(');
+
+        // [#11680] Firebird's LAST_DAY(OF MONTH FROM date)
+        parseKeywordIf("OF MONTH FROM");
+        Field<?> field = parseField();
+        parse(')');
+
+        return lastDay(field);
     }
 
     private final Field<?> parseFieldDatePartIf() {

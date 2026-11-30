@@ -6269,7 +6269,8 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     throw expected("NOT NULL", "NULL");
             else if (parseKeywordIf("DROP NOT NULL", "SET NULL", "NULL"))
                 return s1.alter(field).dropNotNull();
-            else if (parseKeywordIf("DROP DEFAULT"))
+            // [#20621] ClickHouse's MODIFY COLUMN .. REMOVE DEFAULT syntax
+            else if (parseKeywordIf("DROP DEFAULT", "REMOVE DEFAULT"))
                 return s1.alter(field).dropDefault();
             else if (parseKeywordIf("SET NOT NULL") || parseNotNullOptionalEnable())
                 return s1.alter(field).setNotNull();

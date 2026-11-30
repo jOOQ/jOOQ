@@ -801,6 +801,7 @@ import org.jooq.impl.QOM.JSONOnNull;
 import org.jooq.impl.QOM.JSONQueryBehavior;
 import org.jooq.impl.QOM.JSONValueBehavior;
 import org.jooq.impl.QOM.JoinHint;
+import org.jooq.impl.QOM.Materialized;
 import org.jooq.impl.QOM.PrimaryKey;
 // ...
 import org.jooq.impl.QOM.TableScope;
@@ -1440,6 +1441,17 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             ResultQuery<?> resultQuery = (ResultQuery<?>) parseQuery(true, false);
             parse(')');
 
+            // [#20625] Oracle's /*+ MATERIALIZE */ and /*+ INLINE */ hints in the CTE's
+            //          top level SELECT correspond to [ NOT ] MATERIALIZED
+            if (!materialized && !notMaterialized && resultQuery instanceof SelectQueryImpl<?> s) {
+                Materialized m = removeMaterializedHint(s);
+
+                if (m == Materialized.MATERIALIZED)
+                    materialized = true;
+                else if (m == Materialized.NOT_MATERIALIZED)
+                    notMaterialized = true;
+            }
+
             cte.add(dcl != null
                 ? materialized
                     ? dcl.asMaterialized(resultQuery)
@@ -1477,6 +1489,129 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             parse(')');
 
         return result;
+    }
+
+    /**
+     * [#20625] Remove Oracle's <code>MATERIALIZE</code> or <code>INLINE</code>
+     * hint from a CTE's top level <code>SELECT</code> hint comment(s), keeping
+     * all other hints, and return the corresponding {@link Materialized}
+     * value.
+     * <p>
+     * If neither or both hints are present, the hints are left untouched and
+     * <code>null</code> is returned.
+     */
+    private static final Materialized removeMaterializedHint(SelectQueryImpl<?> s) {
+        String hint = s.getHint();
+
+        if (hint == null)
+            return null;
+
+        boolean materialize = false;
+        boolean inline = false;
+        List<int[]> removals = new ArrayList<>();
+        int length = hint.length();
+
+        // The hint string consists of /* .. */ comments, separated by whitespace
+        for (int i = hint.indexOf("/*"); i >= 0 && i < length; i = hint.indexOf("/*", i)) {
+            int end = hint.indexOf("*/", i + 2);
+
+            if (end < 0)
+                break;
+
+            int j = i + 2;
+            while (j < end && Character.isWhitespace(hint.charAt(j)))
+                j++;
+
+            // Only comments starting with + contain hints
+            if (j < end && hint.charAt(j) == '+') {
+                int depth = 0;
+
+                for (j = j + 1; j < end; j++) {
+                    char c = hint.charAt(j);
+
+                    // Skip hint arguments and quoted identifiers or literals
+                    if (c == '(')
+                        depth++;
+                    else if (c == ')')
+                        depth = Math.max(0, depth - 1);
+                    else if (c == '"' || c == '\'') {
+                        int q = hint.indexOf(c, j + 1);
+                        j = q < 0 || q > end ? end : q;
+                    }
+                    else if (depth == 0 && isHintIdentifierPart(c) && !isHintIdentifierPart(hint.charAt(j - 1))) {
+                        int k = j;
+                        while (k < end && isHintIdentifierPart(hint.charAt(k)))
+                            k++;
+
+                        String word = hint.substring(j, k);
+                        boolean m = "MATERIALIZE".equalsIgnoreCase(word);
+                        boolean n = "INLINE".equalsIgnoreCase(word);
+
+                        if (m || n) {
+                            materialize |= m;
+                            inline |= n;
+
+                            // Remove trailing whitespace along with the hint
+                            int r = k;
+                            while (r < end && Character.isWhitespace(hint.charAt(r)))
+                                r++;
+
+                            removals.add(new int[] { j, r });
+                        }
+
+                        j = k - 1;
+                    }
+                }
+            }
+
+            i = end + 2;
+        }
+
+        if (materialize == inline)
+            return null;
+
+        StringBuilder sb = new StringBuilder();
+        int previous = 0;
+
+        for (int[] r : removals) {
+            sb.append(hint, previous, r[0]);
+            previous = r[1];
+        }
+
+        sb.append(hint, previous, length);
+
+        // Remove hint comments that have become empty
+        StringBuilder result = new StringBuilder();
+        String remaining = sb.toString();
+
+        for (int i = remaining.indexOf("/*"); i >= 0; i = remaining.indexOf("/*", i)) {
+            int end = remaining.indexOf("*/", i + 2);
+
+            if (end < 0) {
+                appendHint(result, remaining.substring(i));
+                break;
+            }
+
+            String comment = remaining.substring(i, end + 2);
+            if (!comment.substring(2, comment.length() - 2).trim().equals("+"))
+                appendHint(result, comment);
+
+            i = end + 2;
+        }
+
+        s.setHint(result.length() > 0 ? result.toString() : null);
+        return materialize ? Materialized.MATERIALIZED : Materialized.NOT_MATERIALIZED;
+    }
+
+    private static final void appendHint(StringBuilder sb, String s) {
+        if (sb.length() > 0)
+            sb.append(' ');
+
+        sb.append(s);
+    }
+
+    private static final boolean isHintIdentifierPart(char c) {
+        return Character.isLetterOrDigit(c) || c == '_' || c == '$' || c == '#';
     }
 
     private final Field<?> parseScalarSubqueryIf() {

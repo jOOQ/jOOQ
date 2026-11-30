@@ -4628,6 +4628,99 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     // -----------------------------------------------------------------------------------------------------------------
     // Statement clause parsing
     // -----------------------------------------------------------------------------------------------------------------
@@ -16779,7 +16872,17 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                                         break;
 
                                     case '+':
-                                        if (!ignoreHints() && i + 1 < chars.length && ((chars[i + 1] >= 'A' && chars[i + 1] <= 'Z') || (chars[i + 1] >= 'a' && chars[i + 1] <= 'z'))) {
+
+                                        // [#20625] Oracle allows for whitespace after the + sign if it
+                                        //          immediately follows the comment start: /*+ HINT */
+                                        if (!ignoreHints() && (
+                                                isHintStart(chars, i + 1)
+                                             || blockCommentNestLevel == 1
+                                             && i >= 2
+                                             && chars[i - 1] == '*'
+                                             && chars[i - 2] == '/'
+                                             && isHintStart(chars, skipHintWhitespace(chars, i + 1))
+                                        )) {
                                             blockCommentNestLevel = 0;
                                             break loop;
                                         }
@@ -17362,6 +17465,17 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
 
     private final void delimiter(String newDelimiter) {
         delimiter = newDelimiter;
+    }
+
+    private static final boolean isHintStart(char[] chars, int i) {
+        return i < chars.length && ((chars[i] >= 'A' && chars[i] <= 'Z') || (chars[i] >= 'a' && chars[i] <= 'z'));
+    }
+
+    private static final int skipHintWhitespace(char[] chars, int i) {
+        while (i < chars.length && Character.isWhitespace(chars[i]))
+            i++;
+
+        return i;
     }
 
     private final boolean ignoreHints() {

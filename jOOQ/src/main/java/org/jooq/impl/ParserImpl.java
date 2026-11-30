@@ -1512,9 +1512,16 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
     private final boolean parseSelectFor(SelectQueryImpl<Record> result) {
         boolean for_;
 
+        // [#20614] MySQL's legacy LOCK IN SHARE MODE syntax
+        if (parseKeywordIf("LOCK IN SHARE MODE")) {
+            result.setForShare(true);
+            return true;
+        }
+
         forClause:
         if (for_ = parseKeywordIf("FOR")) {
             boolean jsonb;
+            boolean update = false;
 
             if (parseKeywordIf("KEY SHARE"))
                 result.setForKeyShare(true);
@@ -1522,7 +1529,7 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                 result.setForNoKeyUpdate(true);
             else if (parseKeywordIf("SHARE"))
                 result.setForShare(true);
-            else if (parseKeywordIf("UPDATE"))
+            else if (update = parseKeywordIf("UPDATE"))
                 result.setForUpdate(true);
             else if (!ignoreProEdition() && parseKeywordIf("XML") && requireProEdition()) {
 
@@ -1610,6 +1617,11 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     result.setForUpdateOf(parseList(',', t -> t.parseTable()).toArray(EMPTY_TABLE));
                 else
                     result.setForUpdateOf(parseList(',', c -> c.parseField()));
+
+            // [#20614] Firebird's FOR UPDATE .. WITH LOCK is re-generated when rendering
+            //          FOR UPDATE in SQLDialect.FIREBIRD, so it can be ignored here
+            if (update)
+                parseKeywordIf("WITH LOCK");
 
             if (parseKeywordIf("NOWAIT"))
                 result.setForUpdateNoWait();
@@ -15203,6 +15215,7 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         "INTERSECT",
         "INTO",
         "LIMIT",
+        "LOCK IN SHARE MODE",
         "MINUS",
         "OFFSET",
         "ON",
@@ -15301,6 +15314,7 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             "INTERSECT",
             "INTO",
             "LIMIT",
+            "LOCK IN SHARE MODE",
             "MINUS",
             "OFFSET",
             "ORDER BY",

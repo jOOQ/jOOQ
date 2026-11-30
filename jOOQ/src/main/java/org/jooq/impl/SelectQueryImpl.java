@@ -4971,6 +4971,10 @@ implements
 
 
 
+    final String getHint() {
+        return hint;
+    }
+
     final void setHint(String hint) {
         this.hint = hint;
     }

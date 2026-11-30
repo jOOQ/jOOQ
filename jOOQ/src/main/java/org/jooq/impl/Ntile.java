@@ -66,6 +66,15 @@ implements
         this.tiles = tiles;
     }
 
+    // -------------------------------------------------------------------------
+    // XXX: QueryPart API
+    // -------------------------------------------------------------------------
+
+    @Override
+    final boolean isNullable() {
+        return Tools.isNullable(tiles);
+    }
+
     @Override
     public final void accept(Context<?> ctx) {
         switch (ctx.family()) {

@@ -126,6 +126,14 @@ abstract class AbstractInList<T> extends AbstractCondition {
         this.values = new QueryPartList(values);
     }
 
+    @Override
+    final boolean isNullable() {
+
+        // [#20607] IN lists are non-nullable if all list elements are
+        //          non-nullable
+        return Tools.isNullable(field) || Tools.anyNullable(values);
+    }
+
     abstract Function2<? super RowN, ? super RowN[], ? extends Condition> rowCondition();
 
     private static final <T> int limit(Context<?> ctx, Field<T> field, QueryPartList<Field<T>> values) {

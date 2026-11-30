@@ -92,6 +92,16 @@ implements
         when(condition, result);
     }
 
+    @Override
+    final boolean isNullable() {
+
+        // [#20607] CASE is non-nullable if all branches are non-nullable,
+        //          including a mandatory ELSE branch
+        return else_ == null
+            || Tools.isNullable(else_)
+            || Tools.anyMatch(when, t -> Tools.isNullable(t.$2()));
+    }
+
     // -------------------------------------------------------------------------
     // XXX: QueryPart API
     // -------------------------------------------------------------------------

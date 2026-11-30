@@ -62,6 +62,15 @@ implements
         super(N_RANK, INTEGER.notNull());
     }
 
+    // -------------------------------------------------------------------------
+    // XXX: QueryPart API
+    // -------------------------------------------------------------------------
+
+    @Override
+    final boolean isNullable() {
+        return false;
+    }
+
     @Override
     public final void accept(Context<?> ctx) {
         switch (ctx.family()) {

@@ -89,7 +89,14 @@ abstract class AbstractParam<T> extends AbstractParamX<T> implements SimpleQuery
 
     @Override
     final boolean isNullable() {
-        return !inline || value == null;
+        return !inline
+            || value == null
+
+            // [#20607] In Oracle, empty strings (and empty binary strings) are
+            //          NULL. Without access to a Context, we can't know the
+            //          dialect, so we must assume they're nullable.
+            || "".equals(value)
+            || value instanceof byte[] && ((byte[]) value).length == 0;
     }
 
     /**

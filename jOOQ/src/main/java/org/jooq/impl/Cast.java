@@ -105,6 +105,17 @@ final class Cast<T> extends AbstractField<T> implements QOM.Cast<T> {
     }
 
     @Override
+    final boolean isNullable() {
+
+        // [#20607] Some dialects (e.g. MySQL) produce NULL rather than an
+        //          error when they can't convert a value to a temporal type
+        if (getDataType().isTemporal() && !field.getDataType().isTemporal())
+            return true;
+        else
+            return Tools.isNullable(field);
+    }
+
+    @Override
     public final void accept(Context<?> ctx) {
         switch (ctx.family()) {
 

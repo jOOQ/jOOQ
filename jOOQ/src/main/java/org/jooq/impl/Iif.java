@@ -101,6 +101,11 @@ implements
     // -------------------------------------------------------------------------
 
     @Override
+    final boolean isNullable() {
+        return Tools.anyNullable(ifTrue, ifFalse);
+    }
+
+    @Override
     public final void accept(Context<?> ctx) {
         switch (ctx.family()) {
 

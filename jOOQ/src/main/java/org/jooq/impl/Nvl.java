@@ -98,6 +98,11 @@ implements
     // -------------------------------------------------------------------------
 
     @Override
+    final boolean isNullable() {
+        return Tools.isNullable(value) && Tools.isNullable(defaultValue);
+    }
+
+    @Override
     final boolean parenthesised(Context<?> ctx) {
         switch (ctx.family()) {
 

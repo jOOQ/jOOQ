@@ -4260,8 +4260,55 @@ final class Tools {
         return part instanceof SeparatedQueryPart && ((SeparatedQueryPart) part).rendersSeparator();
     }
 
+    /**
+     * [#20607] Whether a field may produce <code>NULL</code> values.
+     * <p>
+     * Fields that are not an {@link AbstractField} (or that are
+     * <code>null</code>) are unknown, and are thus assumed to be nullable.
+     */
     static final boolean isNullable(Field<?> f) {
-        return f instanceof AbstractField && ((AbstractField<?>) f).isNullable();
+        return !(f instanceof AbstractField) || ((AbstractField<?>) f).isNullable();
+    }
+
+    /**
+     * [#20607] Whether any of the argument fields may produce
+     * <code>NULL</code> values.
+     */
+    static final boolean anyNullable(Field<?>... fields) {
+        for (Field<?> f : fields)
+            if (isNullable(f))
+                return true;
+
+        return false;
+    }
+
+    /**
+     * [#20607] Whether any of the argument fields may produce
+     * <code>NULL</code> values.
+     */
+    static final boolean anyNullable(Iterable<? extends Field<?>> fields) {
+        for (Field<?> f : fields)
+            if (isNullable(f))
+                return true;
+
+        return false;
+    }
+
+    /**
+     * [#20607] Whether an arithmetic expression may produce <code>NULL</code>
+     * values.
+     * <p>
+     * Numeric arithmetic produces <code>NULL</code> only on
+     * <code>NULL</code> input (overflows raise errors). Datetime arithmetic,
+     * however, may produce <code>NULL</code> for out of range results in some
+     * dialects (e.g. MySQL), so only numeric arithmetic is considered.
+     * Division is excluded entirely, as some dialects (e.g. MySQL, SQLite)
+     * produce <code>NULL</code> on division by zero.
+     */
+    static final boolean isNullableArithmetic(Field<?> arg1, Field<?> arg2) {
+        return !arg1.getDataType().isNumeric()
+            || !arg2.getDataType().isNumeric()
+            || anyNullable(arg1, arg2);
     }
 
     static final Val<?> extractVal(Field<?> field) {

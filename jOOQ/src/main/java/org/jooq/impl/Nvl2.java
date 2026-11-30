@@ -101,6 +101,11 @@ implements
     // -------------------------------------------------------------------------
 
     @Override
+    final boolean isNullable() {
+        return Tools.anyNullable(ifNotNull, ifNull);
+    }
+
+    @Override
     final boolean parenthesised(Context<?> ctx) {
         switch (ctx.family()) {
 

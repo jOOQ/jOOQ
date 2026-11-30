@@ -123,6 +123,11 @@ final class BetweenCondition<T> extends AbstractCondition implements BetweenAndS
     }
 
     @Override
+    final boolean isNullable() {
+        return Tools.anyNullable(field, minValue, maxValue);
+    }
+
+    @Override
     public final Condition and(T value) {
         return and(val(value, field.getDataType()));
     }

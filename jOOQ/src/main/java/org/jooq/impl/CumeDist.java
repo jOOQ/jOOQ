@@ -75,6 +75,15 @@ implements
         super(N_CUME_DIST, NUMERIC.notNull());
     }
 
+    // -------------------------------------------------------------------------
+    // XXX: QueryPart API
+    // -------------------------------------------------------------------------
+
+    @Override
+    final boolean isNullable() {
+        return false;
+    }
+
     @Override
     public final void accept(Context<?> ctx) {
 

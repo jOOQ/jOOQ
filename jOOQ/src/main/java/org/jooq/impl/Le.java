@@ -93,6 +93,11 @@ implements
     // XXX: QueryPart API
     // -------------------------------------------------------------------------
 
+    @Override
+    final boolean isNullable() {
+        return Tools.anyNullable(arg1, arg2);
+    }
+
 
 
     @Override

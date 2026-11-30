@@ -95,6 +95,11 @@ implements
     // -------------------------------------------------------------------------
 
     @Override
+    final boolean isNullable() {
+        return false;
+    }
+
+    @Override
     public final void accept(Context<?> ctx) {
         super.accept(ctx);
     }

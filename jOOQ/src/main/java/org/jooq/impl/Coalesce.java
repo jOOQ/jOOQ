@@ -75,6 +75,13 @@ final class Coalesce<T> extends AbstractField<T> implements QOM.Coalesce<T> {
     }
 
     @Override
+    final boolean isNullable() {
+
+        // [#20607] COALESCE() is non-nullable if any argument is non-nullable
+        return Tools.allMatch(fields, f -> Tools.isNullable(f));
+    }
+
+    @Override
     public final void accept(Context<?> ctx) {
         if (fields.length == 0) {
             ctx.visit(inline(null, getDataType()));

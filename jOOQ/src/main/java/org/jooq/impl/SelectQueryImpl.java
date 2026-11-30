@@ -5023,6 +5023,10 @@ final class SelectQueryImpl<R extends Record> extends AbstractResultQuery<R> imp
 
 
 
+    final String getHint() {
+        return hint;
+    }
+
     final void setHint(String hint) {
         this.hint = hint;
     }

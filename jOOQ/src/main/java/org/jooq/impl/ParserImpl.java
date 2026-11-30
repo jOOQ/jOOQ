@@ -9449,7 +9449,25 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
 
 
         if (peek('[') && possiblyArrayTyped(r) && parseIf('[')) {
-            r = arrayGet((Field) toField(r), (Field) parseField());
+            Field a = toField(r);
+
+            // [#20617] BigQuery / Spanner (GoogleSQL) array subscript syntaxes
+            //          - OFFSET(i) and SAFE_OFFSET(i) are zero-based
+            //          - ORDINAL(i) and SAFE_ORDINAL(i) are one-based
+            if (parseFunctionNameIf("OFFSET", "SAFE_OFFSET")) {
+                parse('(');
+                r = arrayGet(a, (Field) iadd(parseField(), one()));
+                parse(')');
+            }
+            else if (parseFunctionNameIf("ORDINAL", "SAFE_ORDINAL")) {
+                parse('(');
+                r = arrayGet(a, (Field) parseField());
+                parse(')');
+            }
+            else {
+                r = arrayGet(a, (Field) parseField());
+            }
+
             parse(']');
         }
 
@@ -12520,6 +12538,10 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             return requireNotNull(DayToSecond.dayToMinute(string), message);
         else if (parseKeywordIf("DAY_HOUR"))
             return requireNotNull(DayToSecond.dayToHour(string), message);
+
+        // [#20615] MySQL's *_MICROSECOND and CUBRID's *_MILLISECOND units
+        else if (parseKeywordIf("DAY_MICROSECOND") || parseKeywordIf("DAY_MILLISECOND"))
+            return requireNotNull(DayToSecond.dayToSecond(string), message);
         else if (parseIntervalPrecisionKeywordIf("HOUR"))
             if (parseKeywordIf("TO"))
                 if (parseIntervalPrecisionKeywordIf("SECOND"))
@@ -12534,6 +12556,8 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             return requireNotNull(DayToSecond.hourToSecond(string), message);
         else if (parseKeywordIf("HOUR_MINUTE"))
             return requireNotNull(DayToSecond.hourToMinute(string), message);
+        else if (parseKeywordIf("HOUR_MICROSECOND") || parseKeywordIf("HOUR_MILLISECOND"))
+            return requireNotNull(DayToSecond.hourToSecond(string), message);
         else if (parseIntervalPrecisionKeywordIf("MINUTE"))
             if (parseKeywordIf("TO") && parseIntervalPrecisionKeywordIf("SECOND"))
                 return requireNotNull(DayToSecond.minuteToSecond(string), message);
@@ -12541,6 +12565,10 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                 return requireNotNull(DayToSecond.minute(string), message);
         else if (parseKeywordIf("MINUTE_SECOND"))
             return requireNotNull(DayToSecond.minuteToSecond(string), message);
+        else if (parseKeywordIf("MINUTE_MICROSECOND") || parseKeywordIf("MINUTE_MILLISECOND"))
+            return requireNotNull(DayToSecond.minuteToSecond(string), message);
+        else if (parseKeywordIf("SECOND_MICROSECOND") || parseKeywordIf("SECOND_MILLISECOND"))
+            return requireNotNull(DayToSecond.second(string), message);
         else if (parseIntervalSecondKeywordIf())
             return requireNotNull(DayToSecond.second(string), message);
 

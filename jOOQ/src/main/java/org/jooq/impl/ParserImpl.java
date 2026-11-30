@@ -417,6 +417,7 @@ import static org.jooq.impl.DSL.year;
 import static org.jooq.impl.DSL.zero;
 import static org.jooq.impl.DefaultParseContext.FunctionKeyword.FK_AND;
 import static org.jooq.impl.DefaultParseContext.FunctionKeyword.FK_IN;
+import static org.jooq.impl.Internal.iadd;
 import static org.jooq.impl.Keywords.K_DELETE;
 import static org.jooq.impl.Keywords.K_INSERT;
 import static org.jooq.impl.Keywords.K_SELECT;
@@ -15066,6 +15067,22 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             return keyword(keyword.toLowerCase());
 
         return null;
+    }
+
+    private final boolean peekProKeyword(String... keywords) {
+        return !ignoreProEdition() && peekKeyword(keywords) && requireProEdition();
+    }
+
+    private final boolean peekProKeyword(String keyword) {
+        return !ignoreProEdition() && peekKeyword(keyword) && requireProEdition();
+    }
+
+    private final boolean peekProKeyword(String keyword1, String keyword2) {
+        return !ignoreProEdition() && peekKeyword(keyword1, keyword2) && requireProEdition();
+    }
+
+    private final boolean peekProKeyword(String keyword1, String keyword2, String keyword3) {
+        return !ignoreProEdition() && peekKeyword(keyword1, keyword2, keyword3) && requireProEdition();
     }
 
     @Override

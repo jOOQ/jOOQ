@@ -147,8 +147,11 @@ implements
 
 
             case DUCKDB:
-            case POSTGRES:
-            case SQLITE: {
+            case SQLITE:
+                ctx.visit(function(N_LOG10, getDataType(), value));
+                break;
+
+            case POSTGRES: {
 
 
 

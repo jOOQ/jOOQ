@@ -593,6 +593,7 @@ import org.jooq.AlterSequenceStep;
 import org.jooq.AlterTableAddStep;
 import org.jooq.AlterTableAlterConstraintStep;
 import org.jooq.AlterTableDropStep;
+import org.jooq.AlterTableFinalStep;
 import org.jooq.AlterTableStep;
 import org.jooq.AlterTypeStep;
 import org.jooq.ArrayAggOrderByStep;
@@ -6239,7 +6240,7 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                         if (parens)
                             parse(')');
 
-                        return parseCascadeRestrictIf(
+                        AlterTableFinalStep result = parseCascadeRestrictIf(
                             fields == null
                                 ? ifColumnExists
                                     ? s1.dropColumnIfExists(field)
@@ -6248,6 +6249,11 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                             AlterTableDropStep::cascade,
                             AlterTableDropStep::restrict
                         );
+
+                        // [#20622] Sybase ASE's WITH NO DATACOPY clause is ignored, as jOOQ
+                        //          generates it anyway when rendering DROP COLUMN for ASE
+                        parseKeywordIf("WITH NO DATACOPY");
+                        return result;
                     }
                 }
 

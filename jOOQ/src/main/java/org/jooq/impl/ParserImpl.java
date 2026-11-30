@@ -8658,7 +8658,25 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
 
 
         if (peek('[') && possiblyArrayTyped(r) && parseIf('[')) {
-            r = arrayGet((Field) toField(r), (Field) parseField());
+            Field a = toField(r);
+
+            // [#20617] BigQuery / Spanner (GoogleSQL) array subscript syntaxes
+            //          - OFFSET(i) and SAFE_OFFSET(i) are zero-based
+            //          - ORDINAL(i) and SAFE_ORDINAL(i) are one-based
+            if (parseFunctionNameIf("OFFSET", "SAFE_OFFSET")) {
+                parse('(');
+                r = arrayGet(a, (Field) iadd(parseField(), one()));
+                parse(')');
+            }
+            else if (parseFunctionNameIf("ORDINAL", "SAFE_ORDINAL")) {
+                parse('(');
+                r = arrayGet(a, (Field) parseField());
+                parse(')');
+            }
+            else {
+                r = arrayGet(a, (Field) parseField());
+            }
+
             parse(']');
         }
 

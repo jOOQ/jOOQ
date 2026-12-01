@@ -130,7 +130,6 @@ implements
 
 
 
-
             case CLICKHOUSE:
             case DERBY:
             case DUCKDB:
@@ -139,6 +138,14 @@ implements
             case SQLITE:
                 ctx.visit(idiv(DSL.ln(value), DSL.ln(base)));
                 break;
+
+
+
+
+
+
+
+
 
 
 

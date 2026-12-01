@@ -3380,7 +3380,7 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                 if (parseKeywordIf("UNIQUE INDEX"))
                     return parseCreateIndex(true);
                 else if (parseKeywordIf("USER"))
-                    throw notImplemented("CREATE USER", "https://github.com/jOOQ/jOOQ/issues/10167");
+                    return parseCreateUser();
 
                 break;
 
@@ -3657,8 +3657,15 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                 break;
 
             case 'U':
-                if (parseKeywordIf("USER"))
+                if (parseKeywordIf("USER")) {
+
+
+
+
+
+
                     throw notImplemented("DROP USER", "https://github.com/jOOQ/jOOQ/issues/10167");
+                }
 
                 break;
 
@@ -4224,6 +4231,10 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         parseKeyword("NULL");
         return new NullStatement();
     }
+
+
+
+
 
 
 
@@ -7490,6 +7501,36 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             ? dsl.createSchemaIfNotExists(schemaName)
             : dsl.createSchema(schemaName);
     }
+
+    private final DDLQuery parseCreateUser() {
+
+        // [#20623] In Oracle, jOOQ emulates CREATE SCHEMA using CREATE USER:
+        //          - Oracle 18c+:     CREATE USER s NO AUTHENTICATION QUOTA UNLIMITED ON USERS
+        //          - Oracle 11g, 12c: CREATE USER s QUOTA UNLIMITED ON USERS
+        //          Until actual users are supported [#10167], parse this
+        //          specific syntax as CREATE SCHEMA.
+        boolean ifNotExists = parseKeywordIf("IF NOT EXISTS");
+        Schema schemaName = parseSchemaName();
+        boolean noAuthentication = parseKeywordIf("NO AUTHENTICATION");
+        boolean quota = parseKeywordIf("QUOTA UNLIMITED ON USERS");
+
+        if (noAuthentication || quota )
+            return ifNotExists
+                ? dsl.createSchemaIfNotExists(schemaName)
+                : dsl.createSchema(schemaName);
+        else
+            throw notImplemented("CREATE USER", "https://github.com/jOOQ/jOOQ/issues/10167");
+    }
+
+
+
+
+
+
+
+
+
+
 
     private final DDLQuery parseAlterSchema() {
         boolean ifExists = parseKeywordIf("IF EXISTS");

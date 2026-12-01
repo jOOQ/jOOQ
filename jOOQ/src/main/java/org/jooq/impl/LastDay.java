@@ -155,9 +155,20 @@ implements
 
 
 
+
+
+
+
+
+
+
+
+
+
+
             case DERBY:
             case IGNITE:
-                ctx.visit(dateAddEmulation());
+                ctx.visit(dateAddEmulation(date));
                 break;
 
             default:
@@ -180,20 +191,20 @@ implements
     // [#11680] Most native functions produce a DATE, discarding the time
     //          component of a TIMESTAMP argument. The time component is
     //          retained by adding the difference in days to the argument.
-    private final Field<T> retainTime(Field<T> lastDay) {
+    private final Field<T> retainTime(Field<?> lastDay) {
         if (getDataType().isTimestamp())
             return new DateAdd<>(date, isub(DSL.day(lastDay), DSL.day(date)), DatePart.DAY);
         else
-            return lastDay;
+            return (Field<T>) lastDay;
     }
 
     // [#11680] Dialects without a native function subtract day(d) - 1 days
     //          to get the first day of the month, then add a month and
     //          subtract a day, retaining any time component.
-    private final Field<T> dateAddEmulation() {
+    private static final <X> Field<X> dateAddEmulation(Field<X> d) {
         return new DateAdd<>(
             new DateAdd<>(
-                new DateAdd<>(date, isub(one(), DSL.day(date)), DatePart.DAY),
+                new DateAdd<>(d, isub(one(), DSL.day(d)), DatePart.DAY),
                 one(),
                 DatePart.MONTH
             ),

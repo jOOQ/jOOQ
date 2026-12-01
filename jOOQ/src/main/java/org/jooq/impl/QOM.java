@@ -1758,6 +1758,7 @@ public final class QOM {
 
 
 
+
     /**
      * The <code>ALTER DATABASE</code> statement.
      */
@@ -8718,6 +8719,7 @@ public final class QOM {
 
 
 
+
     // -------------------------------------------------------------------------
     // XXX: Utility API
     // -------------------------------------------------------------------------
@@ -9060,6 +9062,8 @@ public final class QOM {
     interface UEmptyTable<R extends Record> extends Table<R>, UEmpty {}
     interface UEmptyStatement extends Statement, UEmpty {}
     interface UEmptyQuery extends Query, UEmpty {}
+
+
 
 
 

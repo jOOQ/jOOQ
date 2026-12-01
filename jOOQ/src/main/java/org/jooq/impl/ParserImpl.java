@@ -1358,8 +1358,8 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
 
             // [#20625] Oracle's /*+ MATERIALIZE */ and /*+ INLINE */ hints in the CTE's
             //          top level SELECT correspond to [ NOT ] MATERIALIZED
-            if (!materialized && !notMaterialized && resultQuery instanceof SelectQueryImpl<?> s) {
-                Materialized m = removeMaterializedHint(s);
+            if (!materialized && !notMaterialized && resultQuery instanceof SelectQueryImpl) {
+                Materialized m = removeMaterializedHint((SelectQueryImpl<?>) resultQuery);
 
                 if (m == Materialized.MATERIALIZED)
                     materialized = true;

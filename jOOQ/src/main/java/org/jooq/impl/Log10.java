@@ -156,7 +156,6 @@ implements
 
 
 
-
                 ctx.visit(N_LOG10).sql('(').visit(value).sql(')');
                 break;
             }

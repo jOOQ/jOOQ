@@ -142,11 +142,6 @@ implements
 
 
 
-            case POSTGRES:
-            case YUGABYTEDB:
-                ctx.visit(DSL.log(castIfNeeded(value, NUMERIC), castIfNeeded(inline(2), NUMERIC)));
-                break;
-
 
 
 
@@ -169,6 +164,8 @@ implements
             case H2:
             case HSQLDB:
             case IGNITE:
+            case POSTGRES:
+            case YUGABYTEDB:
                 ctx.visit(DSL.log(value, inline(2)));
                 break;
 

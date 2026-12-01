@@ -95,14 +95,12 @@ implements
     @Override
     final boolean parenthesised(Context<?> ctx) {
         switch (ctx.family()) {
-            case H2:
-                return false;
-
-            case HSQLDB:
-                return false;
-
             case TRINO:
                 return true;
+
+            case H2:
+            case HSQLDB:
+                return false;
 
             default:
                 return false;

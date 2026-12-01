@@ -138,10 +138,6 @@ implements
 
 
 
-
-
-
-
             case CUBRID:
             case DUCKDB:
             case FIREBIRD:

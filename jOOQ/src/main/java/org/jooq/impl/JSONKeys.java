@@ -98,22 +98,16 @@ implements
         switch (ctx.family()) {
 
 
+
+
+
+
+
+
             case POSTGRES:
-            case YUGABYTEDB:
-                return false;
-
-
-
-
-
-
-
-
-
             case SQLITE:
-                return false;
-
             case TRINO:
+            case YUGABYTEDB:
                 return false;
 
             default:

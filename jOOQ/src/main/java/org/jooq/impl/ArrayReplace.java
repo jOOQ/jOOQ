@@ -104,8 +104,6 @@ implements
         switch (ctx.family()) {
             case H2:
             case HSQLDB:
-                return false;
-
             case TRINO:
                 return false;
 

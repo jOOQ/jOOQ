@@ -102,16 +102,8 @@ implements
         switch (ctx.family()) {
 
 
-
-
-
             case DERBY:
                 return false;
-
-
-
-
-
 
             default:
                 return true;

@@ -121,10 +121,8 @@ implements
             case MARIADB:
             case MYSQL:
             case POSTGRES:
-            case YUGABYTEDB:
-                return false;
-
             case SQLITE:
+            case YUGABYTEDB:
                 return false;
 
             default:

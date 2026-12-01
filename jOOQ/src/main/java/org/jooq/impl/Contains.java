@@ -95,14 +95,14 @@ implements
     @Override
     final boolean parenthesised(Context<?> ctx) {
         switch (ctx.family()) {
+            case DUCKDB:
+                return true;
+
 
 
             case POSTGRES:
             case YUGABYTEDB:
                 return false;
-
-            case DUCKDB:
-                return true;
 
             default:
                 return false;

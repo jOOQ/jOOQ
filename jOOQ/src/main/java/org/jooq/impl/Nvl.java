@@ -107,8 +107,6 @@ implements
 
 
 
-            case DERBY:
-                return false;
 
 
 
@@ -116,29 +114,23 @@ implements
 
 
 
-
-
-
-
-
-
+            case CLICKHOUSE:
             case CUBRID:
             case DUCKDB:
             case FIREBIRD:
             case IGNITE:
+            case MARIADB:
+            case MYSQL:
             case POSTGRES:
+            case SQLITE:
             case TRINO:
             case YUGABYTEDB:
                 return true;
 
 
 
-
-            case CLICKHOUSE:
-            case MARIADB:
-            case MYSQL:
-            case SQLITE:
-                return true;
+            case DERBY:
+                return false;
 
             default:
                 return true;

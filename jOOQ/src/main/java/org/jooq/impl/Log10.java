@@ -102,9 +102,6 @@ implements
 
 
 
-            case YUGABYTEDB:
-                return false;
-
 
 
 
@@ -112,10 +109,9 @@ implements
 
 
             case DUCKDB:
-            case SQLITE:
-                return false;
-
             case POSTGRES:
+            case SQLITE:
+            case YUGABYTEDB:
                 return false;
 
             default:

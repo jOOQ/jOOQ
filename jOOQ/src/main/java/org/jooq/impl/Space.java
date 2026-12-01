@@ -102,19 +102,17 @@ implements
 
 
 
-            case FIREBIRD:
-            case SQLITE:
-            case TRINO:
-                return false;
-
 
 
 
 
             case DERBY:
             case DUCKDB:
+            case FIREBIRD:
             case HSQLDB:
             case POSTGRES:
+            case SQLITE:
+            case TRINO:
             case YUGABYTEDB:
                 return false;
 

@@ -8180,7 +8180,7 @@ public final class QOM {
      */
     public /*sealed*/ interface AnyValue<T>
         extends
-            AggregateFunction<T>
+            org.jooq.AggregateFunction<T>
         //permits
         //    AnyValue
     {
@@ -8194,7 +8194,7 @@ public final class QOM {
      */
     public /*sealed*/ interface Avg
         extends
-            AggregateFunction<BigDecimal>
+            org.jooq.AggregateFunction<BigDecimal>
         //permits
         //    Avg
     {
@@ -8213,7 +8213,7 @@ public final class QOM {
      */
     public /*sealed*/ interface BitAndAgg<T extends Number>
         extends
-            AggregateFunction<T>
+            org.jooq.AggregateFunction<T>
         //permits
         //    BitAndAgg
     {
@@ -8229,7 +8229,7 @@ public final class QOM {
      */
     public /*sealed*/ interface BitOrAgg<T extends Number>
         extends
-            AggregateFunction<T>
+            org.jooq.AggregateFunction<T>
         //permits
         //    BitOrAgg
     {
@@ -8245,7 +8245,7 @@ public final class QOM {
      */
     public /*sealed*/ interface BitXorAgg<T extends Number>
         extends
-            AggregateFunction<T>
+            org.jooq.AggregateFunction<T>
         //permits
         //    BitXorAgg
     {
@@ -8261,7 +8261,7 @@ public final class QOM {
      */
     public /*sealed*/ interface BitNandAgg<T extends Number>
         extends
-            AggregateFunction<T>
+            org.jooq.AggregateFunction<T>
         //permits
         //    BitNandAgg
     {
@@ -8277,7 +8277,7 @@ public final class QOM {
      */
     public /*sealed*/ interface BitNorAgg<T extends Number>
         extends
-            AggregateFunction<T>
+            org.jooq.AggregateFunction<T>
         //permits
         //    BitNorAgg
     {
@@ -8293,7 +8293,7 @@ public final class QOM {
      */
     public /*sealed*/ interface BitXNorAgg<T extends Number>
         extends
-            AggregateFunction<T>
+            org.jooq.AggregateFunction<T>
         //permits
         //    BitXNorAgg
     {
@@ -8307,7 +8307,7 @@ public final class QOM {
      */
     public /*sealed*/ interface BoolAnd
         extends
-            AggregateFunction<Boolean>
+            org.jooq.AggregateFunction<Boolean>
         //permits
         //    BoolAnd
     {
@@ -8321,7 +8321,7 @@ public final class QOM {
      */
     public /*sealed*/ interface BoolOr
         extends
-            AggregateFunction<Boolean>
+            org.jooq.AggregateFunction<Boolean>
         //permits
         //    BoolOr
     {
@@ -8340,7 +8340,7 @@ public final class QOM {
      */
     public /*sealed*/ interface Corr
         extends
-            AggregateFunction<BigDecimal>
+            org.jooq.AggregateFunction<BigDecimal>
         //permits
         //    Corr
     {
@@ -8357,7 +8357,7 @@ public final class QOM {
      */
     public /*sealed*/ interface Count
         extends
-            AggregateFunction<Integer>
+            org.jooq.AggregateFunction<Integer>
         //permits
         //    Count
     {
@@ -8379,7 +8379,7 @@ public final class QOM {
      */
     public /*sealed*/ interface CovarSamp
         extends
-            AggregateFunction<BigDecimal>
+            org.jooq.AggregateFunction<BigDecimal>
         //permits
         //    CovarSamp
     {
@@ -8401,7 +8401,7 @@ public final class QOM {
      */
     public /*sealed*/ interface CovarPop
         extends
-            AggregateFunction<BigDecimal>
+            org.jooq.AggregateFunction<BigDecimal>
         //permits
         //    CovarPop
     {
@@ -8418,7 +8418,7 @@ public final class QOM {
      */
     public /*sealed*/ interface Max<T>
         extends
-            AggregateFunction<T>
+            org.jooq.AggregateFunction<T>
         //permits
         //    Max
     {
@@ -8438,7 +8438,7 @@ public final class QOM {
     public /*sealed*/ interface MaxBy<T>
         extends
             QueryPart,
-            OrderedAggregateFunction<T>
+            org.jooq.OptionallyOrderedAggregateFunction<T>
         //permits
         //    MaxBy
     {
@@ -8471,7 +8471,7 @@ public final class QOM {
      */
     public /*sealed*/ interface Median
         extends
-            AggregateFunction<BigDecimal>
+            org.jooq.AggregateFunction<BigDecimal>
         //permits
         //    Median
     {
@@ -8485,7 +8485,7 @@ public final class QOM {
      */
     public /*sealed*/ interface Min<T>
         extends
-            AggregateFunction<T>
+            org.jooq.AggregateFunction<T>
         //permits
         //    Min
     {
@@ -8505,7 +8505,7 @@ public final class QOM {
     public /*sealed*/ interface MinBy<T>
         extends
             QueryPart,
-            OrderedAggregateFunction<T>
+            org.jooq.OptionallyOrderedAggregateFunction<T>
         //permits
         //    MinBy
     {
@@ -8550,7 +8550,7 @@ public final class QOM {
      */
     public /*sealed*/ interface Product
         extends
-            AggregateFunction<BigDecimal>
+            org.jooq.AggregateFunction<BigDecimal>
         //permits
         //    Product
     {
@@ -8570,7 +8570,7 @@ public final class QOM {
     public /*sealed*/ interface RankAgg
         extends
             QueryPart,
-            OrderedAggregateFunction<Integer>
+            org.jooq.OrderedAggregateFunction<Integer>
         //permits
         //    RankAgg
     {
@@ -8587,7 +8587,7 @@ public final class QOM {
     public /*sealed*/ interface DenseRankAgg
         extends
             QueryPart,
-            OrderedAggregateFunction<Integer>
+            org.jooq.OrderedAggregateFunction<Integer>
         //permits
         //    DenseRankAgg
     {
@@ -8604,7 +8604,7 @@ public final class QOM {
     public /*sealed*/ interface PercentRankAgg
         extends
             QueryPart,
-            OrderedAggregateFunction<BigDecimal>
+            org.jooq.OrderedAggregateFunction<BigDecimal>
         //permits
         //    PercentRankAgg
     {
@@ -8621,7 +8621,7 @@ public final class QOM {
     public /*sealed*/ interface CumeDistAgg
         extends
             QueryPart,
-            OrderedAggregateFunction<BigDecimal>
+            org.jooq.OrderedAggregateFunction<BigDecimal>
         //permits
         //    CumeDistAgg
     {
@@ -8638,7 +8638,7 @@ public final class QOM {
     public /*sealed*/ interface PercentileCont
         extends
             QueryPart,
-            OrderedAggregateFunction<BigDecimal>
+            org.jooq.OrderedAggregateFunction<BigDecimal>
         //permits
         //    PercentileCont
     {
@@ -8655,7 +8655,7 @@ public final class QOM {
     public /*sealed*/ interface PercentileDisc
         extends
             QueryPart,
-            OrderedAggregateFunction<BigDecimal>
+            org.jooq.OrderedAggregateFunction<BigDecimal>
         //permits
         //    PercentileDisc
     {
@@ -8674,7 +8674,7 @@ public final class QOM {
      */
     public /*sealed*/ interface RegrAvgX
         extends
-            AggregateFunction<BigDecimal>
+            org.jooq.AggregateFunction<BigDecimal>
         //permits
         //    RegrAvgX
     {
@@ -8696,7 +8696,7 @@ public final class QOM {
      */
     public /*sealed*/ interface RegrAvgY
         extends
-            AggregateFunction<BigDecimal>
+            org.jooq.AggregateFunction<BigDecimal>
         //permits
         //    RegrAvgY
     {
@@ -8718,7 +8718,7 @@ public final class QOM {
      */
     public /*sealed*/ interface RegrCount
         extends
-            AggregateFunction<BigDecimal>
+            org.jooq.AggregateFunction<BigDecimal>
         //permits
         //    RegrCount
     {
@@ -8740,7 +8740,7 @@ public final class QOM {
      */
     public /*sealed*/ interface RegrIntercept
         extends
-            AggregateFunction<BigDecimal>
+            org.jooq.AggregateFunction<BigDecimal>
         //permits
         //    RegrIntercept
     {
@@ -8762,7 +8762,7 @@ public final class QOM {
      */
     public /*sealed*/ interface RegrR2
         extends
-            AggregateFunction<BigDecimal>
+            org.jooq.AggregateFunction<BigDecimal>
         //permits
         //    RegrR2
     {
@@ -8784,7 +8784,7 @@ public final class QOM {
      */
     public /*sealed*/ interface RegrSlope
         extends
-            AggregateFunction<BigDecimal>
+            org.jooq.AggregateFunction<BigDecimal>
         //permits
         //    RegrSlope
     {
@@ -8806,7 +8806,7 @@ public final class QOM {
      */
     public /*sealed*/ interface RegrSxx
         extends
-            AggregateFunction<BigDecimal>
+            org.jooq.AggregateFunction<BigDecimal>
         //permits
         //    RegrSxx
     {
@@ -8828,7 +8828,7 @@ public final class QOM {
      */
     public /*sealed*/ interface RegrSxy
         extends
-            AggregateFunction<BigDecimal>
+            org.jooq.AggregateFunction<BigDecimal>
         //permits
         //    RegrSxy
     {
@@ -8850,7 +8850,7 @@ public final class QOM {
      */
     public /*sealed*/ interface RegrSyy
         extends
-            AggregateFunction<BigDecimal>
+            org.jooq.AggregateFunction<BigDecimal>
         //permits
         //    RegrSyy
     {
@@ -8872,7 +8872,7 @@ public final class QOM {
      */
     public /*sealed*/ interface StddevPop
         extends
-            AggregateFunction<BigDecimal>
+            org.jooq.AggregateFunction<BigDecimal>
         //permits
         //    StddevPop
     {
@@ -8891,7 +8891,7 @@ public final class QOM {
      */
     public /*sealed*/ interface StddevSamp
         extends
-            AggregateFunction<BigDecimal>
+            org.jooq.AggregateFunction<BigDecimal>
         //permits
         //    StddevSamp
     {
@@ -8905,7 +8905,7 @@ public final class QOM {
      */
     public /*sealed*/ interface Sum
         extends
-            AggregateFunction<BigDecimal>
+            org.jooq.AggregateFunction<BigDecimal>
         //permits
         //    Sum
     {
@@ -8927,7 +8927,7 @@ public final class QOM {
      */
     public /*sealed*/ interface VarPop
         extends
-            AggregateFunction<BigDecimal>
+            org.jooq.AggregateFunction<BigDecimal>
         //permits
         //    VarPop
     {
@@ -8946,7 +8946,7 @@ public final class QOM {
      */
     public /*sealed*/ interface VarSamp
         extends
-            AggregateFunction<BigDecimal>
+            org.jooq.AggregateFunction<BigDecimal>
         //permits
         //    VarSamp
     {

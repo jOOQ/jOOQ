@@ -35,6 +35,7 @@
  *
  *
  */
+
 package org.jooq.impl;
 
 import static org.jooq.impl.DSL.*;
@@ -135,8 +136,6 @@ implements
 
 
 
-
-
             case DUCKDB:
             case SQLITE: {
                 ctx.sql('(').visit(dividend).sql(" % ").visit(divisor).sql(')');
@@ -203,3 +202,4 @@ implements
             return super.equals(that);
     }
 }
+

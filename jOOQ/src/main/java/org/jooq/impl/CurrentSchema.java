@@ -35,6 +35,7 @@
  *
  *
  */
+
 package org.jooq.impl;
 
 import static org.jooq.impl.DSL.*;
@@ -141,8 +142,6 @@ implements
 
 
 
-
-
             case CUBRID:
             case FIREBIRD:
             case SQLITE:
@@ -215,3 +214,4 @@ implements
             return super.equals(that);
     }
 }
+

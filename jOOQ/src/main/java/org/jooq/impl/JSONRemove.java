@@ -35,6 +35,7 @@
  *
  *
  */
+
 package org.jooq.impl;
 
 import static org.jooq.impl.DSL.*;
@@ -114,8 +115,6 @@ implements
 
 
 
-
-
             default:
                 ctx.visit(function(N_JSON_REMOVE, JSON, field, path));
                 break;
@@ -180,3 +179,4 @@ implements
             return super.equals(that);
     }
 }
+

@@ -35,6 +35,7 @@
  *
  *
  */
+
 package org.jooq.impl;
 
 import static org.jooq.impl.DSL.*;
@@ -127,8 +128,6 @@ implements
 
 
 
-
-
             case CLICKHOUSE:
                 ctx.visit(function(N_POW, getDataType(), base, exponent));
                 break;
@@ -203,3 +202,4 @@ implements
             return super.equals(that);
     }
 }
+

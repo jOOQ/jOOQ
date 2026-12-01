@@ -35,6 +35,7 @@
  *
  *
  */
+
 package org.jooq.impl;
 
 import static org.jooq.impl.DSL.*;
@@ -152,8 +153,6 @@ implements
 
 
 
-
-
             case DERBY:
             case FIREBIRD:
                 ctx.visit(values.isEmpty()
@@ -242,3 +241,4 @@ implements
             return super.equals(that);
     }
 }
+

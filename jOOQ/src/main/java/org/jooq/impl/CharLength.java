@@ -35,6 +35,7 @@
  *
  *
  */
+
 package org.jooq.impl;
 
 import static org.jooq.impl.DSL.*;
@@ -120,8 +121,6 @@ implements
 
 
 
-
-
             case CLICKHOUSE:
             case DERBY:
             case DUCKDB:
@@ -181,3 +180,4 @@ implements
             return super.equals(that);
     }
 }
+

@@ -35,6 +35,7 @@
  *
  *
  */
+
 package org.jooq.impl;
 
 import static org.jooq.impl.DSL.*;
@@ -123,8 +124,6 @@ implements
 
 
 
-
-
             case FIREBIRD:
                 ctx.visit(function(N_ASCII_VAL, getDataType(), string));
                 break;
@@ -186,3 +185,4 @@ implements
             return super.equals(that);
     }
 }
+

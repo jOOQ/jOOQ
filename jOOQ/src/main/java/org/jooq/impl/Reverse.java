@@ -35,6 +35,7 @@
  *
  *
  */
+
 package org.jooq.impl;
 
 import static org.jooq.impl.DSL.*;
@@ -111,8 +112,6 @@ implements
 
 
 
-
-
             default:
                 ctx.visit(function(N_REVERSE, getDataType(), string));
                 break;
@@ -164,3 +163,4 @@ implements
             return super.equals(that);
     }
 }
+

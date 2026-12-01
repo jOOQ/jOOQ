@@ -35,6 +35,7 @@
  *
  *
  */
+
 package org.jooq.impl;
 
 import static org.jooq.impl.DSL.*;
@@ -136,8 +137,6 @@ implements
 
 
 
-
-
             case FIREBIRD:
                 ctx.visit(idiv(
                     imul(
@@ -215,3 +214,4 @@ implements
             return super.equals(that);
     }
 }
+

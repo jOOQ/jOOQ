@@ -35,7 +35,9 @@
  *
  *
  */
+
 package org.jooq.impl;
+
 
 
 

@@ -35,6 +35,7 @@
  *
  *
  */
+
 package org.jooq.impl;
 
 import static org.jooq.impl.DSL.*;
@@ -122,8 +123,6 @@ implements
     @Override
     public final void accept(Context<?> ctx) {
         switch (ctx.family()) {
-
-
 
 
 
@@ -237,3 +236,4 @@ implements
             return super.equals(that);
     }
 }
+

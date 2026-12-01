@@ -35,6 +35,7 @@
  *
  *
  */
+
 package org.jooq.impl;
 
 import static org.jooq.impl.DSL.*;
@@ -149,8 +150,6 @@ implements
 
 
 
-
-
             case DERBY:
             case FIREBIRD:
             case HSQLDB:
@@ -204,3 +203,4 @@ implements
             return super.equals(that);
     }
 }
+

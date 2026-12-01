@@ -35,6 +35,7 @@
  *
  *
  */
+
 package org.jooq.impl;
 
 import static org.jooq.impl.DSL.*;
@@ -162,8 +163,6 @@ implements
 
 
 
-
-
             case MARIADB:
             case MYSQL:
             case TRINO:
@@ -238,3 +237,4 @@ implements
             return super.equals(that);
     }
 }
+

@@ -35,6 +35,7 @@
  *
  *
  */
+
 package org.jooq.impl;
 
 import static org.jooq.impl.DSL.*;
@@ -120,8 +121,6 @@ implements
 
 
 
-
-
             case SQLITE: {
 
 
@@ -184,3 +183,4 @@ implements
             return super.equals(that);
     }
 }
+

@@ -35,6 +35,7 @@
  *
  *
  */
+
 package org.jooq.impl;
 
 import static org.jooq.impl.DSL.*;
@@ -134,8 +135,6 @@ implements
 
 
 
-
-
             case MARIADB:
             case MYSQL:
                 ctx.visit(function(N_JSON_LENGTH, getDataType(), field));
@@ -196,3 +195,4 @@ implements
             return super.equals(that);
     }
 }
+

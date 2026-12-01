@@ -35,6 +35,7 @@
  *
  *
  */
+
 package org.jooq.impl;
 
 import static org.jooq.impl.DSL.*;
@@ -117,8 +118,6 @@ implements
 
 
 
-
-
             default:
                 ctx.visit(function(N_ATAN2, getDataType(), y, x));
                 break;
@@ -183,3 +182,4 @@ implements
             return super.equals(that);
     }
 }
+

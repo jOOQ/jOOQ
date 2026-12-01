@@ -35,6 +35,7 @@
  *
  *
  */
+
 package org.jooq.impl;
 
 import static org.jooq.impl.DSL.*;
@@ -148,8 +149,6 @@ implements
 
 
 
-
-
             default:
                 if (nullString != null)
                     ctx.visit(function(N_STRING_TO_ARRAY, getDataType(), string, delimiter, nullString));
@@ -232,3 +231,4 @@ implements
             return super.equals(that);
     }
 }
+

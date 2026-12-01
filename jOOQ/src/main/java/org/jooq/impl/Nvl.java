@@ -35,6 +35,7 @@
  *
  *
  */
+
 package org.jooq.impl;
 
 import static org.jooq.impl.DSL.*;
@@ -163,8 +164,6 @@ implements
 
 
 
-
-
             case DERBY:
                 ctx.visit(DSL.coalesce(value, defaultValue));
                 break;
@@ -266,3 +265,4 @@ implements
             return super.equals(that);
     }
 }
+

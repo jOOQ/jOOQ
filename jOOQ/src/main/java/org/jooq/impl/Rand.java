@@ -35,6 +35,7 @@
  *
  *
  */
+
 package org.jooq.impl;
 
 import static org.jooq.impl.DSL.*;
@@ -148,8 +149,6 @@ implements
 
 
 
-
-
             case DUCKDB:
                 ctx.visit(function(N_RANDOM, getDataType()));
                 break;
@@ -204,3 +203,4 @@ implements
             return super.equals(that);
     }
 }
+

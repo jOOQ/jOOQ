@@ -35,6 +35,7 @@
  *
  *
  */
+
 package org.jooq.impl;
 
 import static org.jooq.impl.DSL.*;
@@ -166,8 +167,6 @@ implements
 
 
 
-
-
             case MYSQL:
                 ctx.visit(function(N_JSON_UNQUOTE, JSONB, DSL.nullif(function(N_JSON_EXTRACT, JSONB, field, inline("$.").concat(attribute)), inline("null").cast(JSONB))));
                 break;
@@ -255,3 +254,4 @@ implements
             return super.equals(that);
     }
 }
+

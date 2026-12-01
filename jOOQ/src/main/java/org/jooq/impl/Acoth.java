@@ -35,6 +35,7 @@
  *
  *
  */
+
 package org.jooq.impl;
 
 import static org.jooq.impl.DSL.*;
@@ -242,3 +243,4 @@ implements
             return super.equals(that);
     }
 }
+

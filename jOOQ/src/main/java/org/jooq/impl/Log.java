@@ -147,11 +147,16 @@ implements
 
 
 
+            case POSTGRES:
+            case YUGABYTEDB: {
 
 
 
 
 
+                ctx.visit(function(N_LOG, NUMERIC, castIfNeeded(base, NUMERIC), castIfNeeded(value, NUMERIC)));
+                break;
+            }
 
             default:
                 ctx.visit(function(N_LOG, NUMERIC, base, value));

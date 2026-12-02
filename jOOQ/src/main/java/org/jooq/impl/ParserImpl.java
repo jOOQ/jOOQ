@@ -768,7 +768,6 @@ import org.jooq.TableLike;
 import org.jooq.TableAsofJoinStep;
 import org.jooq.TableOnStep;
 import org.jooq.TableOptionalOnStep;
-import org.jooq.TableOptions;
 import org.jooq.TableOuterJoinStep;
 import org.jooq.TablePartitionByStep;
 import org.jooq.TableSampleRepeatableStep;
@@ -15551,7 +15550,9 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             parse(')');
         }
 
-        return new TableImpl<>(name, null, null, arguments, null, TableOptions.function());
+        // [jOOQ/jOOQ#20675] This is the same table as produced by the commercial
+        //                   call(name).args(arguments).returnsTable().asTable()
+        return new UserDefinedTableFunction(name, null, arguments);
     }
 
     private final Field<?> parseFieldNameOrSequenceExpression() {

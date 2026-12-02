@@ -692,6 +692,61 @@ public final class QOM {
         @NotNull  MergeMatched $where(Condition condition);
     }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     // -------------------------------------------------------------------------
     // XXX: Schema
     // -------------------------------------------------------------------------
@@ -3161,6 +3216,14 @@ public final class QOM {
         @CheckReturnValue
         @NotNull Truncate<R> $cascade(Cascade cascade);
     }
+
+
+
+
+
+
+
+
 
 
 

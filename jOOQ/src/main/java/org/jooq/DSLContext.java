@@ -12981,6 +12981,22 @@ public interface DSLContext extends Scope {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     /**
      * The <code>START TRANSACTION</code> statement.
      * <p>

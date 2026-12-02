@@ -86,6 +86,7 @@ import static org.jooq.SQLDialect.SQLITE;
 // ...
 // ...
 // ...
+// ...
 import static org.jooq.SQLDialect.TRINO;
 // ...
 import static org.jooq.SQLDialect.YUGABYTEDB;
@@ -95,6 +96,7 @@ import static org.jooq.impl.DSL.lateral;
 import static org.jooq.impl.DSL.noCondition;
 import static org.jooq.impl.DSL.notExists;
 import static org.jooq.impl.DSL.one;
+import static org.jooq.impl.DSL.rowNumber;
 import static org.jooq.impl.DSL.select;
 import static org.jooq.impl.DSL.selectFrom;
 import static org.jooq.impl.DSL.trueCondition;
@@ -113,6 +115,8 @@ import static org.jooq.impl.Keywords.K_SEMI_JOIN;
 import static org.jooq.impl.Keywords.K_USING;
 import static org.jooq.impl.Keywords.K_WHERE;
 import static org.jooq.impl.Names.N_JOIN;
+import static org.jooq.impl.Names.N_POSITIONAL_JOIN;
+import static org.jooq.impl.Names.N_POSITIONAL_ORDINAL;
 import static org.jooq.impl.QueryPartListView.wrap;
 import static org.jooq.impl.TableImpl.path;
 import static org.jooq.impl.Tools.containsTable;
@@ -141,9 +145,11 @@ import org.jooq.Operator;
 // ...
 import org.jooq.QueryPart;
 import org.jooq.Record;
+import org.jooq.Record1;
 import org.jooq.RenderContext;
 // ...
 import org.jooq.SQLDialect;
+import org.jooq.Select;
 import org.jooq.SortField;
 import org.jooq.Table;
 import org.jooq.TableField;
@@ -178,6 +184,9 @@ abstract class JoinTable<J extends JoinTable<J>> extends AbstractJoinTable<J> {
     static final Set<SQLDialect>  EMULATE_SEMI_ANTI_JOIN     = SQLDialect.supportedBy(CUBRID, DERBY, FIREBIRD, H2, HSQLDB, IGNITE, MARIADB, MYSQL, POSTGRES, SQLITE, TRINO, YUGABYTEDB);
     static final Set<SQLDialect>  NO_SUPPORT_NESTED_JOIN     = SQLDialect.supportedBy(CLICKHOUSE);
     static final Set<SQLDialect>  NATIVE_ASOF_JOIN           = SQLDialect.supportedBy(CLICKHOUSE, DUCKDB, TRINO);
+    static final Set<SQLDialect>  NATIVE_POSITIONAL_JOIN     = SQLDialect.supportedBy(DUCKDB);
+    static final Set<SQLDialect>  NO_SUPPORT_FULL_JOIN       = SQLDialect.supportedBy(CLICKHOUSE, CUBRID, DERBY, H2, MARIADB, MYSQL);
+    static final Set<SQLDialect>  NO_SUPPORT_FULL_JOIN_UNTIL = SQLDialect.supportedUntil();
 
     final Table<?>                lhs;
     final Table<?>                rhs;
@@ -253,6 +262,10 @@ abstract class JoinTable<J extends JoinTable<J>> extends AbstractJoinTable<J> {
         // [#20146] ASOF JOIN have their own syntax and emulations
         if (this instanceof AsofJoinTable)
             acceptAsof(ctx);
+
+        // [#16488] POSITIONAL JOIN is emulated using ROW_NUMBER() where unsupported
+        else if (this instanceof PositionalJoin && !NATIVE_POSITIONAL_JOIN.contains(ctx.dialect()))
+            acceptPositionalEmulation(ctx);
 
         // [#14985] APPLY or LATERAL with path joins
         else if ((this instanceof CrossApply || this instanceof OuterApply) && rpath)
@@ -517,33 +530,134 @@ abstract class JoinTable<J extends JoinTable<J>> extends AbstractJoinTable<J> {
     }
 
     /**
-     * [#20146] The <code>LATERAL</code> emulation of an <code>ASOF JOIN</code>
-     * wraps the right table in a derived table. If that table isn't aliased,
-     * then references to its columns must not be qualified with a schema.
+     * [#20146] [#16488] Some join emulations wrap tables in derived tables:
+     * <ul>
+     * <li>The <code>LATERAL</code> emulation of an <code>ASOF JOIN</code> wraps
+     * the right table.</li>
+     * <li>The <code>ROW_NUMBER()</code> emulation of a
+     * <code>POSITIONAL JOIN</code> wraps both tables.</li>
+     * </ul>
+     * If such a table isn't aliased, then references to its columns must not be
+     * qualified with a schema.
      */
-    static final void registerAsofJoinMappings(Context<?> ctx, Iterable<? extends Table<?>> tables) {
-        if (
+    static final void registerEmulatedJoinMappings(Context<?> ctx, Iterable<? extends Table<?>> tables) {
 
 
 
-            !NATIVE_ASOF_JOIN.contains(ctx.dialect())
-        )
-            for (Table<?> t : tables)
-                registerAsofJoinMappings0(ctx, t);
+
+
+
+        for (Table<?> t : tables)
+            registerEmulatedJoinMappings0(ctx, t);
     }
 
-    private static final void registerAsofJoinMappings0(Context<?> ctx, Table<?> t) {
+    private static final void registerEmulatedJoinMappings0(Context<?> ctx, Table<?> t) {
         if (t instanceof JoinTable<?> j) {
-            registerAsofJoinMappings0(ctx, j.lhs);
-            registerAsofJoinMappings0(ctx, j.rhs);
+            registerEmulatedJoinMappings0(ctx, j.lhs);
+            registerEmulatedJoinMappings0(ctx, j.rhs);
 
-            if (j instanceof AsofJoinTable
-                && j.rhs instanceof TableImpl
-                && Tools.alias(j.rhs) == null
-                && j.rhs.getQualifiedName().qualified()
-            )
-                ctx.scopeRegister(j.rhs, true, DSL.table(j.rhs.getUnqualifiedName()));
+            if (j instanceof AsofJoinTable && !NATIVE_ASOF_JOIN.contains(ctx.dialect())) {
+                registerUnqualifiedMapping(ctx, j.rhs);
+            }
+            else if (j instanceof PositionalJoin && !NATIVE_POSITIONAL_JOIN.contains(ctx.dialect())) {
+                registerUnqualifiedMapping(ctx, j.lhs);
+                registerUnqualifiedMapping(ctx, j.rhs);
+            }
         }
+    }
+
+    private static final void registerUnqualifiedMapping(Context<?> ctx, Table<?> t) {
+        if (t instanceof TableImpl
+            && Tools.alias(t) == null
+            && t.getQualifiedName().qualified()
+        )
+            ctx.scopeRegister(t, true, DSL.table(t.getUnqualifiedName()));
+    }
+
+    // -------------------------------------------------------------------------
+    // XXX: [#16488] POSITIONAL JOIN
+    // -------------------------------------------------------------------------
+
+    /**
+     * [#16488] Emulate a <code>POSITIONAL JOIN</code> by numbering the rows of
+     * each operand using <code>ROW_NUMBER()</code>, e.g.
+     * <pre><code>
+     * -- Native
+     * FROM a POSITIONAL JOIN b
+     *
+     * -- Emulated using FULL JOIN
+     * FROM (SELECT a.*, ROW_NUMBER() OVER () AS o FROM a) a
+     * FULL JOIN (SELECT b.*, ROW_NUMBER() OVER () AS o FROM b) b
+     *   ON a.o = b.o
+     *
+     * -- Emulated using LEFT JOIN, where FULL JOIN isn't supported
+     * FROM (
+     *   SELECT ROW_NUMBER() OVER () AS o FROM a
+     *   UNION
+     *   SELECT ROW_NUMBER() OVER () AS o FROM b
+     * ) p
+     * LEFT JOIN (SELECT a.*, ROW_NUMBER() OVER () AS o FROM a) a ON p.o = a.o
+     * LEFT JOIN (SELECT b.*, ROW_NUMBER() OVER () AS o FROM b) b ON p.o = b.o
+     * </code></pre>
+     * <p>
+     * Nested <code>POSITIONAL JOIN</code> operations are flattened, as the
+     * operation is associative.
+     */
+    private final void acceptPositionalEmulation(Context<?> ctx) {
+        List<Table<?>> operands = new ArrayList<>();
+        positionalJoinOperands(this, operands);
+
+        List<Table<?>> numbered = new ArrayList<>(operands.size());
+        List<Field<Integer>> ordinals = new ArrayList<>(operands.size());
+
+        for (Table<?> t : operands) {
+            if (t instanceof JoinTable)
+                throw new DataAccessException("POSITIONAL JOIN emulation does not support joined tables as operands. Wrap the join in a derived table instead: " + t);
+
+            numbered.add(select(t.asterisk(), rowNumber().over().as(N_POSITIONAL_ORDINAL)).from(t).asTable(t));
+            ordinals.add(DSL.field(t.getUnqualifiedName().append(N_POSITIONAL_ORDINAL), SQLDataType.INTEGER));
+        }
+
+        Table<?> result;
+
+        if (NO_SUPPORT_FULL_JOIN.contains(ctx.dialect()) || NO_SUPPORT_FULL_JOIN_UNTIL.contains(ctx.dialect())) {
+            Select<Record1<Integer>> positions = null;
+
+            for (Table<?> t : operands) {
+                Select<Record1<Integer>> s = select(rowNumber().over().as(N_POSITIONAL_ORDINAL)).from(t);
+                positions = positions == null ? s : positions.union(s);
+            }
+
+            Field<Integer> p = DSL.field(N_POSITIONAL_JOIN.append(N_POSITIONAL_ORDINAL), SQLDataType.INTEGER);
+            result = positions.asTable(N_POSITIONAL_JOIN);
+
+            for (int i = 0; i < numbered.size(); i++)
+                result = result.leftJoin(numbered.get(i)).on(p.eq(ordinals.get(i)));
+        }
+        else {
+            result = numbered.get(0);
+
+            for (int i = 1; i < numbered.size(); i++) {
+
+                // [#16488] Rows from any previous operand may be missing
+                Field<Integer> p = i == 1
+                    ? ordinals.get(0)
+                    : DSL.coalesce(ordinals.get(0), ordinals.subList(1, i).toArray(new Field[0]));
+
+                result = result.fullJoin(numbered.get(i)).on(p.eq(ordinals.get(i)));
+            }
+        }
+
+        ctx.visit(result);
+    }
+
+    private static final void positionalJoinOperands(Table<?> t, List<Table<?>> result) {
+        if (t instanceof PositionalJoin j) {
+            positionalJoinOperands(j.lhs, result);
+            positionalJoinOperands(j.rhs, result);
+        }
+        else
+            result.add(t);
     }
 
     private static final void collectSemiAntiJoinPredicate(Context<?> ctx, Condition c) {
@@ -629,6 +743,7 @@ abstract class JoinTable<J extends JoinTable<J>> extends AbstractJoinTable<J> {
         }
         ctx.formatIndentEnd();
     }
+
 
 
 

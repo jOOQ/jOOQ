@@ -188,7 +188,11 @@ final class InlineDerivedTable<R extends Record> extends DerivedTable<R> {
                 }
 
                 case FULL_OUTER_JOIN:
-                case NATURAL_FULL_OUTER_JOIN: {
+                case NATURAL_FULL_OUTER_JOIN:
+
+                // [#16488] Predicates on either side of a POSITIONAL JOIN affect the
+                //          row positions, and must not be moved to the WHERE clause
+                case POSITIONAL_JOIN: {
                     lhs = transformInlineDerivedTables0(ctx, j.lhs, w, true);
                     rhs = transformInlineDerivedTables0(ctx, j.rhs, w, true);
                     break;

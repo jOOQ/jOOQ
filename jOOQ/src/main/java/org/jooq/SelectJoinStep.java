@@ -52,6 +52,7 @@ import static org.jooq.SQLDialect.DUCKDB;
 // ...
 import static org.jooq.SQLDialect.FIREBIRD;
 // ...
+// ...
 import static org.jooq.SQLDialect.H2;
 // ...
 import static org.jooq.SQLDialect.HSQLDB;
@@ -2567,6 +2568,27 @@ public interface SelectJoinStep<R extends Record> extends SelectWhereStep<R> {
     @NotNull @CheckReturnValue
     @Support({ CLICKHOUSE, DUCKDB, FIREBIRD, MYSQL, POSTGRES, TRINO, YUGABYTEDB })
     SelectAsofJoinStep<R> leftOuterAsofJoin(TableLike<?> table);
+
+    // -------------------------------------------------------------------------
+    // XXX: POSITIONAL JOIN
+    // -------------------------------------------------------------------------
+
+    /**
+     * Convenience method to <code>POSITIONAL JOIN</code> a table to the last
+     * table added to the <code>FROM</code> clause using
+     * {@link Table#positionalJoin(TableLike)}.
+     * <p>
+     * A <code>POSITIONAL JOIN</code> matches rows from both tables by their
+     * position, i.e. the first row from the left hand side with the first row
+     * from the right hand side, the second row from the left hand side with the
+     * second row from the right hand side, etc. If one table has more rows than
+     * the other, the missing rows are padded with <code>NULL</code> values.
+     *
+     * @see Table#positionalJoin(TableLike)
+     */
+    @NotNull @CheckReturnValue
+    @Support({ CLICKHOUSE, CUBRID, DERBY, DUCKDB, FIREBIRD, H2, HSQLDB, MARIADB, MYSQL, POSTGRES, SQLITE, TRINO, YUGABYTEDB })
+    SelectJoinStep<R> positionalJoin(TableLike<?> table);
 
     // -------------------------------------------------------------------------
     // XXX: APPLY clauses on tables

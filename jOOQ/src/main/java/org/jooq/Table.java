@@ -4169,6 +4169,41 @@ extends
     @Support({ CLICKHOUSE, DUCKDB, FIREBIRD, MYSQL, POSTGRES, TRINO, YUGABYTEDB })
     TableAsofJoinStep<Record> leftOuterAsofJoin(TableLike<?> table);
 
+    /**
+     * <code>POSITIONAL JOIN</code> a table to this table.
+     * <p>
+     * A <code>POSITIONAL JOIN</code> matches rows from both tables by their
+     * position, i.e. the first row from the left hand side with the first row
+     * from the right hand side, the second row from the left hand side with the
+     * second row from the right hand side, etc. If one table has more rows than
+     * the other, the missing rows are padded with <code>NULL</code> values.
+     * <p>
+     * Example:
+     * <pre><code>
+     * // SELECT * FROM a POSITIONAL JOIN b
+     * A.positionalJoin(B);
+     * </code></pre>
+     * <p>
+     * Notice that SQL does not guarantee any row order unless an
+     * <code>ORDER BY</code> clause is specified. The result of a
+     * <code>POSITIONAL JOIN</code> depends on the implicit iteration order of
+     * the joined tables, which is typically well defined only for tables or
+     * derived tables that are not processed in parallel by the database.
+     * <p>
+     * In dialects that do not support <code>POSITIONAL JOIN</code> natively,
+     * this is emulated by numbering the rows of each table using
+     * <code>ROW_NUMBER() OVER ()</code> in derived tables, and by joining those
+     * derived tables on the row number using <code>FULL JOIN</code>, or, if
+     * <code>FULL JOIN</code> isn't available, using <code>LEFT JOIN</code>
+     * starting from the <code>UNION</code> of all row numbers. When using the
+     * emulation with tables whose columns are not known to jOOQ (e.g. plain
+     * SQL tables), a <code>SELECT *</code> query will also project the
+     * auxiliary row number columns.
+     */
+    @NotNull
+    @Support({ CLICKHOUSE, CUBRID, DERBY, DUCKDB, FIREBIRD, H2, HSQLDB, MARIADB, MYSQL, POSTGRES, SQLITE, TRINO, YUGABYTEDB })
+    Table<Record> positionalJoin(TableLike<?> table);
+
 
 
 

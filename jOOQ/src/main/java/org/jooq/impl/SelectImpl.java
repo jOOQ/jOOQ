@@ -2675,7 +2675,8 @@ implements
             case NATURAL_RIGHT_OUTER_JOIN:
             case NATURAL_FULL_OUTER_JOIN:
             case CROSS_APPLY:
-            case OUTER_APPLY: {
+            case OUTER_APPLY:
+            case POSITIONAL_JOIN: {
                 getQuery().addJoin(table, type, hint);
                 joinTable = null;
                 joinPartitionBy = null;
@@ -2746,6 +2747,11 @@ implements
     @Override
     public final SelectImpl leftOuterAsofJoin(TableLike<?> table) {
         return leftAsofJoin(table);
+    }
+
+    @Override
+    public final SelectImpl positionalJoin(TableLike<?> table) {
+        return join(table, JoinType.POSITIONAL_JOIN);
     }
 
     @Override

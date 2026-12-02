@@ -257,6 +257,8 @@ final class Names {
     static final Name N_PIVOT                       = systemName("pivot");
     static final Name N_PLPGSQL                     = systemName("plpgsql");
     static final Name N_PLUS                        = systemName("plus");
+    static final Name N_POSITIONAL_JOIN             = systemName("positional_join");
+    static final Name N_POSITIONAL_ORDINAL          = systemName("positional_ordinal");
     static final Name N_POWER                       = systemName("power");
     static final Name N_quantile                    = systemName("quantile");
     static final Name N_quantileExact               = systemName("quantileExact");

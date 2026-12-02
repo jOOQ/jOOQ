@@ -49,6 +49,7 @@ import static org.jooq.JoinType.NATURAL_JOIN;
 import static org.jooq.JoinType.NATURAL_LEFT_OUTER_JOIN;
 import static org.jooq.JoinType.NATURAL_RIGHT_OUTER_JOIN;
 import static org.jooq.JoinType.OUTER_APPLY;
+import static org.jooq.JoinType.POSITIONAL_JOIN;
 import static org.jooq.JoinType.RIGHT_OUTER_JOIN;
 import static org.jooq.JoinType.STRAIGHT_JOIN;
 import static org.jooq.impl.DSL.and;
@@ -1427,6 +1428,11 @@ implements
         return leftAsofJoin(table);
     }
 
+    @Override
+    public final Table<Record> positionalJoin(TableLike<?> table) {
+        return join(table, POSITIONAL_JOIN);
+    }
+
     // ------------------------------------------------------------------------
     // XXX: WHERE API
     // ------------------------------------------------------------------------
@@ -1551,6 +1557,8 @@ implements
                 return new NaturalRightJoin(this, table, hint);
             case OUTER_APPLY:
                 return new OuterApply(this, table);
+            case POSITIONAL_JOIN:
+                return new PositionalJoin(this, table);
             case RIGHT_OUTER_JOIN:
                 return new RightJoin(this, table, hint);
             case STRAIGHT_JOIN:

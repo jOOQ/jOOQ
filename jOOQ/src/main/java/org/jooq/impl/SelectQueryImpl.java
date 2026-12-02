@@ -2498,8 +2498,8 @@ implements
                 context.scopeRegister(t, true);
         });
 
-        // [#20146] Some ASOF JOIN emulations wrap tables in derived tables
-        JoinTable.registerAsofJoinMappings(context, tablelist);
+        // [#20146] [#16488] Some join emulations wrap tables in derived tables
+        JoinTable.registerEmulatedJoinMappings(context, tablelist);
         ConditionProviderImpl where = new ConditionProviderImpl();
 
         if (TRUE.equals(context.data().get(BooleanDataKey.DATA_SELECT_NO_DATA)))
@@ -5305,6 +5305,7 @@ implements
             case NATURAL_FULL_OUTER_JOIN:
             case CROSS_APPLY:
             case OUTER_APPLY:
+            case POSITIONAL_JOIN:
                 joined = lhs.join(table, type, hint);
                 break;
 

@@ -17292,6 +17292,9 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             else if ((parseKeywordIf("INNER") || true) && parseKeyword("JOIN"))
                 return new Join(JoinType.NATURAL_JOIN, null);
         }
+        // [#16488] DuckDB's POSITIONAL JOIN
+        else if (parseKeywordIf("POSITIONAL JOIN"))
+            return new Join(JoinType.POSITIONAL_JOIN, null);
         else if (parseKeywordIf("SEMI JOIN"))
             return new Join(JoinType.LEFT_SEMI_JOIN, null);
         else if (parseKeywordIf("STRAIGHT_JOIN"))
@@ -18191,6 +18194,7 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         "ON",
         "OUTER APPLY",
         "PARTITION BY",
+        "POSITIONAL JOIN",
         "RIGHT ANTI JOIN",
         "RIGHT JOIN",
         "RIGHT HASH JOIN",

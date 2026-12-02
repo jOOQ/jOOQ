@@ -53,6 +53,7 @@ import static org.jooq.SQLDialect.DUCKDB;
 // ...
 import static org.jooq.SQLDialect.FIREBIRD;
 // ...
+// ...
 import static org.jooq.SQLDialect.H2;
 // ...
 import static org.jooq.SQLDialect.HSQLDB;
@@ -207,7 +208,20 @@ public enum JoinType {
      */
     @NotNull
     @Support({ CLICKHOUSE, DUCKDB, FIREBIRD, MYSQL, POSTGRES, TRINO, YUGABYTEDB })
-    LEFT_ASOF_JOIN("left asof join", "left outer asof join", "left asof join", true, false)
+    LEFT_ASOF_JOIN("left asof join", "left outer asof join", "left asof join", true, false),
+
+    /**
+     * <code>POSITIONAL JOIN</code> two tables.
+     * <p>
+     * A <code>POSITIONAL JOIN</code> matches rows from both tables by their
+     * position, i.e. the first row from the left table with the first row from
+     * the right table, the second row from the left table with the second row
+     * from the right table, etc. If one table has more rows than the other,
+     * the missing rows are padded with <code>NULL</code> values.
+     */
+    @NotNull
+    @Support({ CLICKHOUSE, CUBRID, DERBY, DUCKDB, FIREBIRD, H2, HSQLDB, MARIADB, MYSQL, POSTGRES, SQLITE, TRINO, YUGABYTEDB })
+    POSITIONAL_JOIN("positional join", false, false)
 
     ;
 

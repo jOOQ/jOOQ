@@ -1262,6 +1262,14 @@ public final class QOM {
             JoinTable<R, CrossApply<R>>
     {}
 
+    /**
+     * The <code>POSITIONAL JOIN</code> type.
+     */
+    public interface PositionalJoin<R extends org.jooq.Record>
+        extends
+            JoinTable<R, PositionalJoin<R>>
+    {}
+
     public interface OuterApply<R extends org.jooq.Record>
         extends
             JoinTable<R, OuterApply<R>>

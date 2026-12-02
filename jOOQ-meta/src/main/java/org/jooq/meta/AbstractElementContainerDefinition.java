@@ -85,7 +85,15 @@ extends AbstractDefinition {
     }
 
     public AbstractElementContainerDefinition(SchemaDefinition schema, PackageDefinition pkg, String name, String comment, String source) {
-        super(schema.getDatabase(), schema, pkg, name, comment, null, source);
+        this(schema, pkg, name, comment, null, source);
+    }
+
+    /**
+     * [#4055] Element containers (e.g. table-valued functions) may be
+     * overloaded.
+     */
+    public AbstractElementContainerDefinition(SchemaDefinition schema, PackageDefinition pkg, String name, String comment, String overload, String source) {
+        super(schema.getDatabase(), schema, pkg, name, comment, overload, source);
     }
 
     @SuppressWarnings("unchecked")

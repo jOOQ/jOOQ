@@ -61,7 +61,11 @@ public class HSQLDBTableValuedFunction extends AbstractTableDefinition {
     private final String                  source;
 
     public HSQLDBTableValuedFunction(SchemaDefinition schema, String name, String specificName, String comment, String source) {
-        super(schema, name, comment, TableType.FUNCTION, source);
+        this(schema, name, specificName, comment, source, null);
+    }
+
+    public HSQLDBTableValuedFunction(SchemaDefinition schema, String name, String specificName, String comment, String source, String overload) {
+        super(schema, name, comment, TableType.FUNCTION, source, null, null, overload);
 
         this.routine = new HSQLDBRoutineDefinition(schema, name, specificName, "ROW", 0, 0);
         this.source = source;
@@ -90,8 +94,10 @@ public class HSQLDBTableValuedFunction extends AbstractTableDefinition {
                 (String) null
             );
 
+            // [#4055] Don't look up the table by name, which is ambiguous
+            //         for overloaded table-valued functions
             result.add(new DefaultColumnDefinition(
-                getDatabase().getTable(getSchema(), getName()),
+                this,
                 field.getName(),
                 result.size() + 1,
                 type,

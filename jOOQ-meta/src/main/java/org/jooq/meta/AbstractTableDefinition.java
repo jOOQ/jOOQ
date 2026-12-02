@@ -82,7 +82,16 @@ implements
     }
 
     public AbstractTableDefinition(SchemaDefinition schema, String name, String comment, TableType tableType, String source, SchemaDefinition referencedSchema, String referencedName) {
-        super(schema, null, name, comment, source);
+        this(schema, name, comment, tableType, source, referencedSchema, referencedName, null);
+    }
+
+    /**
+     * [#4055] Table-valued functions may be overloaded. The overload index is
+     * picked up by the {@link Definition#getOverload()} based naming logic
+     * of the code generator, just like for {@link RoutineDefinition}.
+     */
+    public AbstractTableDefinition(SchemaDefinition schema, String name, String comment, TableType tableType, String source, SchemaDefinition referencedSchema, String referencedName, String overload) {
+        super(schema, null, name, comment, overload, source);
 
         this.parentTable = null;
         this.childTables = new ArrayList<>();

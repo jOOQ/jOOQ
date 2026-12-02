@@ -418,11 +418,11 @@ public class DefaultGeneratorStrategy extends AbstractGeneratorStrategy {
         if (ArrayDefinition.class.isAssignableFrom(objectType))
             return "ArrayNames";
         else if (AttributeDefinition.class.isAssignableFrom(objectType))
-            return getJavaClassName(container) + "AttributeNames";
+            return getContainerJavaClassName(container) + "AttributeNames";
         else if (CatalogDefinition.class.isAssignableFrom(objectType))
             return "CatalogNames";
         else if (ColumnDefinition.class.isAssignableFrom(objectType))
-            return getJavaClassName(container) + "ColumnNames";
+            return getContainerJavaClassName(container) + "ColumnNames";
         else if (DomainDefinition.class.isAssignableFrom(objectType))
             return "DomainNames";
         else if (EmbeddableDefinition.class.isAssignableFrom(objectType))
@@ -430,7 +430,7 @@ public class DefaultGeneratorStrategy extends AbstractGeneratorStrategy {
         else if (EnumDefinition.class.isAssignableFrom(objectType))
             return "EnumNames";
         else if (EnumLiteralDefinition.class.isAssignableFrom(objectType))
-            return getJavaClassName(container) + "LiteralNames";
+            return getContainerJavaClassName(container) + "LiteralNames";
         else if (ForeignKeyDefinition.class.isAssignableFrom(objectType))
             return "ForeignKeyNames";
         else if (IdentityDefinition.class.isAssignableFrom(objectType))
@@ -447,7 +447,7 @@ public class DefaultGeneratorStrategy extends AbstractGeneratorStrategy {
         else if (PackageDefinition.class.isAssignableFrom(objectType))
             return "PackageNames";
         else if (ParameterDefinition.class.isAssignableFrom(objectType))
-            return getJavaClassName(container) + "ParameterNames";
+            return getContainerJavaClassName(container) + "ParameterNames";
 
 
 
@@ -471,6 +471,23 @@ public class DefaultGeneratorStrategy extends AbstractGeneratorStrategy {
         else
             return "UnknownTypeNames";
     }
+    /**
+     * [#4055] The class name of a container of objects, including its overload
+     * suffix, if any. {@link #getJavaClassName(Definition)} doesn't include
+     * it, as the suffix is applied only by the generator's wrapping strategy.
+     * Without it, the names classes of overloaded routines or table-valued
+     * functions (e.g. <code>XyzColumnNames</code>,
+     * <code>XyzParameterNames</code>) would overwrite each other.
+     */
+    private String getContainerJavaClassName(Definition container) {
+        String name = getJavaClassName(container);
+        String overload = container.getOverload();
+
+        return StringUtils.isBlank(overload)
+             ? name
+             : name + getOverloadSuffix(container, Mode.DEFAULT, overload);
+    }
+
     @Override
     public String getGlobalReferencesJavaClassName(Definition container, Class<? extends Definition> objectType) {
         if (ArrayDefinition.class.isAssignableFrom(objectType))

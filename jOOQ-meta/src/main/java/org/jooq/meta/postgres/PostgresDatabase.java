@@ -139,6 +139,7 @@ import org.jooq.Record5;
 import org.jooq.Record6;
 import org.jooq.Record7;
 import org.jooq.Record8;
+import org.jooq.Record9;
 import org.jooq.Result;
 import org.jooq.ResultQuery;
 import org.jooq.SQLDialect;
@@ -586,8 +587,8 @@ public class PostgresDatabase extends AbstractDatabase implements ResultQueryDat
         List<TableDefinition> result = new ArrayList<>();
         Map<Name, PostgresTableDefinition> map = new HashMap<>();
 
-        Select<Record8<String, String, String, String, String, String, String, String>> empty =
-            select(inline(""), inline(""), inline(""), inline(""), inline(""), inline(""), inline(""), inline(""))
+        Select<Record9<String, String, String, String, String, String, String, String, Integer>> empty =
+            select(inline(""), inline(""), inline(""), inline(""), inline(""), inline(""), inline(""), inline(""), inline(null, INTEGER))
             .where(falseCondition());
 
         for (Record record : create()
@@ -602,7 +603,8 @@ public class PostgresDatabase extends AbstractDatabase implements ResultQueryDat
                         when(TABLES.TABLE_TYPE.eq(inline("VIEW")), inline(TableType.VIEW.name()))
                             .else_(inline(TableType.TABLE.name())).as("table_type"),
                         inline("").as(ROUTINES.TYPE_UDT_SCHEMA),
-                        inline("").as(ROUTINES.TYPE_UDT_NAME))
+                        inline("").as(ROUTINES.TYPE_UDT_NAME),
+                        inline(null, INTEGER).as("overload"))
                     .from(TABLES)
                     .join(PG_CLASS)
                         .on(PG_CLASS.RELNAME.eq(TABLES.TABLE_NAME))
@@ -641,7 +643,8 @@ public class PostgresDatabase extends AbstractDatabase implements ResultQueryDat
                         PG_DESCRIPTION.DESCRIPTION,
                         inline(TableType.MATERIALIZED_VIEW.name()).as("table_type"),
                         inline(""),
-                        inline(""))
+                        inline(""),
+                        inline(null, INTEGER))
                     .from(PG_CLASS)
                     .leftOuterJoin(PG_DESCRIPTION)
                         .on(PG_DESCRIPTION.OBJOID.eq(PG_CLASS.OID))
@@ -662,7 +665,17 @@ public class PostgresDatabase extends AbstractDatabase implements ResultQueryDat
                             PG_DESCRIPTION.DESCRIPTION,
                             inline(TableType.FUNCTION.name()).as("table_type"),
                             ROUTINES.TYPE_UDT_SCHEMA,
-                            ROUTINES.TYPE_UDT_NAME)
+                            ROUTINES.TYPE_UDT_NAME,
+
+                            // [#4055] Calculate overload index if applicable, among other
+                            //         table-valued functions only (scalar overloads are
+                            //         generated as routines). The signature is more stable
+                            //         than SPECIFIC_NAME, which contains the OID.
+                            overload(
+                                ROUTINES.ROUTINE_SCHEMA,
+                                ROUTINES.ROUTINE_NAME,
+                                field("pg_get_function_arguments({0})", VARCHAR, PG_PROC.OID)
+                            ))
                         .from(ROUTINES)
                         .join(PG_PROC).on(PG_PROC.pgNamespace().NSPNAME.eq(ROUTINES.SPECIFIC_SCHEMA))
                                       .and(PG_PROC.PRONAME.concat("_").concat(PG_PROC.OID).eq(ROUTINES.SPECIFIC_NAME))
@@ -690,7 +703,8 @@ public class PostgresDatabase extends AbstractDatabase implements ResultQueryDat
                         record.get(ROUTINES.SPECIFIC_NAME),
                         comment, null,
                         getSchema(record.get(ROUTINES.TYPE_UDT_SCHEMA)),
-                        record.get(ROUTINES.TYPE_UDT_NAME)
+                        record.get(ROUTINES.TYPE_UDT_NAME),
+                        record.get("overload", String.class)
                     ));
                     break;
                 }

@@ -104,7 +104,11 @@ public class PostgresTableValuedFunction extends AbstractTableDefinition {
     }
 
     public PostgresTableValuedFunction(SchemaDefinition schema, String name, String specificName, String comment, String source, SchemaDefinition referencedSchema, String referencedName) {
-        super(schema, name, comment, TableType.FUNCTION, source, referencedSchema, referencedName);
+        this(schema, name, specificName, comment, source, referencedSchema, referencedName, null);
+    }
+
+    public PostgresTableValuedFunction(SchemaDefinition schema, String name, String specificName, String comment, String source, SchemaDefinition referencedSchema, String referencedName, String overload) {
+        super(schema, name, comment, TableType.FUNCTION, source, referencedSchema, referencedName, overload);
 
         this.routine = new PostgresRoutineDefinition(schema.getDatabase(), schema.getInputName(), name, specificName);
         this.specificName = specificName;
@@ -254,8 +258,10 @@ public class PostgresTableValuedFunction extends AbstractTableDefinition {
                 )
             );
 
+            // [#4055] Don't look up the table by name, which is ambiguous
+            //         for overloaded table-valued functions
             result.add(new DefaultColumnDefinition(
-                getDatabase().getTable(getSchema(), getName()),
+                this,
                 record.get(p.PARAMETER_NAME),
                 result.size() + 1,
                 type,

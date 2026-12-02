@@ -93,6 +93,10 @@ public class DefaultOrderProvider implements Comparator<Definition> {
             return compare0((IndexColumnDefinition) o1, (IndexColumnDefinition) o2);
         else if (o1 instanceof RoutineDefinition && o2 instanceof RoutineDefinition)
             return compare0((RoutineDefinition) o1, (RoutineDefinition) o2);
+
+        // [#4055] Table-valued functions can be overloaded
+        else if (o1 instanceof TableDefinition && o2 instanceof TableDefinition)
+            return compareOverloads(o1, o2);
         else if (o1 instanceof ParameterDefinition && o2 instanceof ParameterDefinition)
             return compare0((ParameterDefinition) o1, (ParameterDefinition) o2);
         else if (o1 instanceof ConstraintDefinition && o2 instanceof ConstraintDefinition)
@@ -106,8 +110,12 @@ public class DefaultOrderProvider implements Comparator<Definition> {
     }
 
     private int compare0(RoutineDefinition r1, RoutineDefinition r2) {
-        int result = compare0((Definition) r1, (Definition) r2);
-        return result != 0 ? result : defaultIfNull(r1.getOverload(), "").compareTo(defaultIfNull(r2.getOverload(), ""));
+        return compareOverloads(r1, r2);
+    }
+
+    private int compareOverloads(Definition d1, Definition d2) {
+        int result = compare0(d1, d2);
+        return result != 0 ? result : defaultIfNull(d1.getOverload(), "").compareTo(defaultIfNull(d2.getOverload(), ""));
     }
 
     private int compare0(PositionedDefinition i1, PositionedDefinition i2) {

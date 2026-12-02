@@ -5011,6 +5011,39 @@ public abstract class AbstractDatabase implements Database {
         }
     }
 
+    /**
+     * [#4055] Calculate overload indexes client side, for dialects where this
+     * can't be done easily with window functions.
+     *
+     * @param objects The objects, in any order.
+     * @param key The key identifying overloads (e.g. schema and name).
+     * @param signature The signature, determining the order of overloads.
+     * @return A map from object to overload index, or <code>null</code> if the
+     *         object isn't overloaded.
+     */
+    protected static final <T> Map<T, String> overloads(
+        List<T> objects,
+        Function<? super T, ?> key,
+        Function<? super T, String> signature
+    ) {
+        Map<Object, List<T>> grouped = new LinkedHashMap<>();
+        Map<T, String> result = new IdentityHashMap<>();
+
+        for (T object : objects)
+            grouped.computeIfAbsent(key.apply(object), k -> new ArrayList<>()).add(object);
+
+        for (List<T> group : grouped.values()) {
+            if (group.size() > 1) {
+                group.sort(Comparator.comparing(signature, Comparator.nullsFirst(Comparator.naturalOrder())));
+
+                for (int i = 0; i < group.size(); i++)
+                    result.put(group.get(i), "" + (i + 1));
+            }
+        }
+
+        return result;
+    }
+
     protected final Field<Integer> overload(Field<String> schema, Field<String> name, Field<String> order) {
         return when(
             count().over(partitionBy(schema, name)).gt(one()),

@@ -38,6 +38,7 @@
 
 package org.jooq.meta.hsqldb;
 
+import static java.util.Arrays.asList;
 import static org.jooq.Records.mapping;
 import static org.jooq.impl.DSL.case_;
 import static org.jooq.impl.DSL.coalesce;
@@ -65,6 +66,7 @@ import static org.jooq.meta.hsqldb.information_schema.Tables.DOMAINS;
 import static org.jooq.meta.hsqldb.information_schema.Tables.DOMAIN_CONSTRAINTS;
 import static org.jooq.meta.hsqldb.information_schema.Tables.ELEMENT_TYPES;
 import static org.jooq.meta.hsqldb.information_schema.Tables.KEY_COLUMN_USAGE;
+import static org.jooq.meta.hsqldb.information_schema.Tables.PARAMETERS;
 import static org.jooq.meta.hsqldb.information_schema.Tables.REFERENTIAL_CONSTRAINTS;
 import static org.jooq.meta.hsqldb.information_schema.Tables.ROUTINES;
 import static org.jooq.meta.hsqldb.information_schema.Tables.SCHEMATA;
@@ -80,6 +82,7 @@ import static org.jooq.meta.hsqldb.information_schema.Tables.VIEWS;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -549,6 +552,7 @@ public class HSQLDBDatabase extends AbstractDatabase implements ResultQueryDatab
     @Override
     protected List<TableDefinition> getTables0() throws SQLException {
         List<TableDefinition> result = new ArrayList<>();
+        List<String[]> tvfs = new ArrayList<>();
 
         for (Record record : create()
                 .select(
@@ -594,9 +598,37 @@ public class HSQLDBDatabase extends AbstractDatabase implements ResultQueryDatab
 
 
             if (tableType == TableType.FUNCTION)
-                result.add(new HSQLDBTableValuedFunction(schema, name, specificName, comment, source));
+                tvfs.add(new String[] { schema.getInputName(), name, specificName, comment, source });
             else
                 result.add(new HSQLDBTableDefinition(schema, name, comment, tableType, source));
+        }
+
+        // [#4055] HSQLDB doesn't support PARTITION BY in window functions, so
+        //         overload indexes are calculated client side, among other
+        //         table-valued functions only, based on their parameter signature
+        if (!tvfs.isEmpty()) {
+            Map<String, String> signatures = new HashMap<>();
+
+            for (Record r : create()
+                    .select(PARAMETERS.SPECIFIC_NAME, PARAMETERS.PARAMETER_NAME, PARAMETERS.DATA_TYPE)
+                    .from(PARAMETERS)
+                    .where(PARAMETERS.SPECIFIC_SCHEMA.in(getInputSchemata()))
+                    .and(PARAMETERS.PARAMETER_MODE.eq(inline("IN")))
+                    .orderBy(PARAMETERS.SPECIFIC_NAME, PARAMETERS.ORDINAL_POSITION))
+                signatures.merge(
+                    r.get(PARAMETERS.SPECIFIC_NAME),
+                    r.get(PARAMETERS.PARAMETER_NAME) + " " + r.get(PARAMETERS.DATA_TYPE),
+                    (s1, s2) -> s1 + "," + s2
+                );
+
+            Map<String[], String> overloads = overloads(
+                tvfs,
+                v -> asList(v[0], v[1]),
+                v -> signatures.getOrDefault(v[2], "")
+            );
+
+            for (String[] v : tvfs)
+                result.add(new HSQLDBTableValuedFunction(getSchema(v[0]), v[1], v[2], v[3], v[4], overloads.get(v)));
         }
 
         return result;

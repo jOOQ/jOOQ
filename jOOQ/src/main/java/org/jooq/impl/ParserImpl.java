@@ -49,6 +49,7 @@ import static org.jooq.DatePart.MINUTE;
 import static org.jooq.DatePart.MONTH;
 import static org.jooq.DatePart.SECOND;
 import static org.jooq.DatePart.YEAR;
+import static org.jooq.JSON.json;
 import static org.jooq.JoinType.JOIN;
 // ...
 // ...
@@ -65,6 +66,7 @@ import static org.jooq.SQLDialect.MARIADB;
 import static org.jooq.SQLDialect.MYSQL;
 // ...
 // ...
+import static org.jooq.SQLDialect.SQLITE;
 // ...
 // ...
 // ...
@@ -77,6 +79,7 @@ import static org.jooq.impl.DSL.acos;
 import static org.jooq.impl.DSL.acosh;
 import static org.jooq.impl.DSL.acoth;
 import static org.jooq.impl.DSL.all;
+import static org.jooq.impl.DSL.and;
 import static org.jooq.impl.DSL.any;
 import static org.jooq.impl.DSL.anyValue;
 import static org.jooq.impl.DSL.arrayAgg;
@@ -268,6 +271,7 @@ import static org.jooq.impl.DSL.nvl2;
 import static org.jooq.impl.DSL.octetLength;
 import static org.jooq.impl.DSL.oldTable;
 import static org.jooq.impl.DSL.one;
+import static org.jooq.impl.DSL.or;
 import static org.jooq.impl.DSL.orderBy;
 import static org.jooq.impl.DSL.out;
 import static org.jooq.impl.DSL.overlay;
@@ -418,6 +422,7 @@ import static org.jooq.impl.DSL.zero;
 import static org.jooq.impl.DefaultParseContext.FunctionKeyword.FK_AND;
 import static org.jooq.impl.DefaultParseContext.FunctionKeyword.FK_IN;
 import static org.jooq.impl.Internal.iadd;
+import static org.jooq.impl.Internal.isub;
 import static org.jooq.impl.Keywords.K_DELETE;
 import static org.jooq.impl.Keywords.K_INSERT;
 import static org.jooq.impl.Keywords.K_SELECT;
@@ -1036,6 +1041,10 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
 
     final Name parseName0() {
         return wrap(() -> done("Unexpected content after end of name input", parseName()));
+    }
+
+    final DataType<?> parseDataType0() {
+        return wrap(() -> done("Unexpected content after end of data type input", parseDataType()));
     }
 
 
@@ -8599,6 +8608,80 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         return parseIf('(') && parse(')') || true;
     }
 
+    /**
+     * [#20624] Parse a function call whose arguments decide whether it can be
+     * mapped to a jOOQ function.
+     * <p>
+     * If the <code>finisher</code> returns <code>null</code>, the parser
+     * backtracks to the function name, e.g. to parse the call as a user defined
+     * function instead.
+     */
+    private final Field<?> parseFunctionIf(String name, Function<? super List<Field<?>>, ? extends Field<?>> finisher) {
+        int p = position();
+        int b = bindIndex;
+
+        if (parseFunctionNameIf(name)) {
+            parse('(');
+
+            List<Field<?>> arguments = parseIf(')') ? emptyList() : parseList(',', c -> c.parseField());
+            if (!arguments.isEmpty())
+                parse(')');
+
+            Field<?> result = finisher.apply(arguments);
+            if (result != null)
+                return result;
+
+            position(p);
+            bindIndex = b;
+        }
+
+        return null;
+    }
+
+    /**
+     * [#20624] The value of an inline literal, or <code>null</code> if the
+     * argument isn't an inline literal.
+     */
+    private static final Object inlineValue(Field<?> field) {
+        Val<?> v = Tools.extractVal(field);
+        return v != null && v.isInline() ? v.getValue() : null;
+    }
+
+    /**
+     * [#20624] The value of an inline string literal, or <code>null</code> if
+     * the argument isn't an inline string literal.
+     */
+    private static final String inlineString(Field<?> field) {
+        Object v = inlineValue(field);
+        return v instanceof String ? (String) v : null;
+    }
+
+    /**
+     * [#20624] The value of an inline integer literal, or <code>null</code> if
+     * the argument isn't an inline integer literal.
+     */
+    private static final Integer inlineInteger(Field<?> field) {
+        Object v = inlineValue(field);
+        return v instanceof Integer || v instanceof Long || v instanceof Short || v instanceof Byte ? ((Number) v).intValue() : null;
+    }
+
+    /**
+     * [#20624] Whether the argument is an inline integer literal of a given
+     * value.
+     */
+    private static final boolean isInlineInteger(Field<?> field, int value) {
+        Integer i = inlineInteger(field);
+        return i != null && i == value;
+    }
+
+    /**
+     * [#20624] Parse a data type from a string literal, e.g. from ClickHouse's
+     * <code>accurateCastOrNull(x, 'Int32')</code>.
+     */
+    private final DataType<?> parseDataTypeString(String sql) {
+        return new DefaultParseContext(dsl, meta, metaLookups, sql, EMPTY_OBJECT).parseDataType0();
+    }
+
     // Any numeric operator of low precedence
     // See https://www.postgresql.org/docs/current/sql-syntax-lexical.html#SQL-PRECEDENCE
     private final FieldOrRowOrSelect parseNumericOp() {
@@ -9123,6 +9206,18 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     return parseFunctionArgs2((f1, f2) -> arrayRemove((Field<Void[]>) f1, (Field<Void>) f2));
                 else if (parseFunctionNameIf("ARRAY_REPLACE"))
                     return parseFunctionArgs3((f1, f2, f3) -> arrayReplace((Field<Void[]>) f1, (Field<Void>) f2, (Field<Void>) f3));
+                else if ((field = parseFunctionIf("ARRAY_LENGTH", a ->
+                        a.size() == 1 || a.size() == 2 && isInlineInteger(a.get(1), 1)
+                      ? cardinality((Field) a.get(0))
+                      : null
+                    )) != null)
+                    return field;
+                else if ((field = parseFunctionIf("accurateCastOrNull", a ->
+                        a.size() == 2 && inlineString(a.get(1)) != null
+                      ? tryCast(a.get(0), parseDataTypeString(inlineString(a.get(1))))
+                      : null
+                    )) != null)
+                    return field;
                 else if ((field = parseFieldArrayConstructIf()) != null)
                     return field;
 
@@ -9207,6 +9302,14 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     return currentDate();
                 else if (parseFunctionNameIf("CURTIME") && parseEmptyParens())
                     return currentTime();
+                else if (parseFunctionNameIf("CURRENT_BIGDATETIME") && parseEmptyParens())
+                    return currentTimestamp();
+                else if ((field = parseFunctionIf("COUNTSET", a ->
+                        a.size() == 2 && isInlineInteger(a.get(1), 1)
+                      ? bitCount((Field) a.get(0))
+                      : null
+                    )) != null)
+                    return field;
 
                 else if ((field = parseFieldCaseIf()) != null)
                     return field;
@@ -9259,7 +9362,8 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     return field;
                 else if (parseFunctionNameIf("DATE_PART_YEAR"))
                     return year(parseFieldParenthesised());
-
+                else if (parseFunctionNameIf("DAYS_BETWEEN"))
+                    return parseFunctionArgs2((f1, f2) -> DSL.dateDiff(f2, f1));
                 else if ((field = parseFieldDenseRankIf()) != null)
                     return field;
                 else if (parseFunctionNameIf("DECADE"))
@@ -9316,6 +9420,8 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     return parseFunctionArgs2((f1, f2) -> f1.endsWith(f2));
                 else if (parseFunctionNameIf("EXP"))
                     return exp((Field) parseFieldNumericOpParenthesised());
+                else if (parseFunctionNameIf("E") && parseEmptyParens())
+                    return DSL.e();
                 else if (parseFunctionNameIf("EPOCH"))
                     return epoch(parseFieldParenthesised());
                 else if ((field = parseFieldChooseIf()) != null)
@@ -9326,6 +9432,12 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             case 'F':
                 if (parseFunctionNameIf("FLOOR"))
                     return floor((Field) parseFieldNumericOpParenthesised());
+                else if ((field = parseFunctionIf("FORMAT", a ->
+                        a.size() == 2 && "X".equals(inlineValue(a.get(1)))
+                      ? toHex((Field) a.get(0))
+                      : null
+                    )) != null)
+                    return field;
 
                 else if ((field = parseFieldFirstValueIf()) != null)
                     return field;
@@ -9341,7 +9453,10 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     return uuid();
                 else if (parseFunctionNameIf("GET_BIT", "GETBIT"))
                     return parseFunctionArgs2(DSL::bitGet);
-
+                else if ((field = parseFieldGenIdIf()) != null)
+                    return field;
+                else if (parseFunctionNameIf("GET_JSON_OBJECT"))
+                    return parseFunctionArgs2(DSL::jsonValue);
                 else if ((field = parseFieldGreatestIf()) != null)
                     return field;
                 else if (!ignoreProEdition() && parseFunctionNameIf("GROUP_ID") && requireProEdition() && parseEmptyParens()) {
@@ -9418,6 +9533,38 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     return parseFunctionArgs3(DSL::jsonReplace);
                 else if (parseFunctionNameIf("JSON_SET"))
                     return parseFunctionArgs3(DSL::jsonSet);
+                else if (parseFunctionNameIf("JSONB_PATH_EXISTS"))
+                    return parseFunctionArgs2((f1, f2) -> jsonExists(f1, f2));
+                else if (parseFunctionNameIf("JSON_PATH_EXISTS"))
+                    return parseFunctionArgs2((f1, f2) -> parseFieldJSONExistsAsInteger(jsonExists(f1, f2)));
+                else if ((field = parseFunctionIf("JSON_CONTAINS_PATH", this::parseFieldJSONContainsPath)) != null)
+                    return field;
+                else if ((field = parseFunctionIf("JSON_EXTRACT", a ->
+                        a.size() == 2 && parseFamily() == SQLITE
+                      ? jsonValue((Field) a.get(0), (Field) a.get(1))
+                      : null
+                    )) != null)
+                    return field;
+                else if (parseFunctionNameIf("JSON_EXTRACT_SCALAR", "JSON_EXTRACT_STRING"))
+                    return parseFunctionArgs2(DSL::jsonValue);
+                else if ((field = parseFunctionIf("JSONExtractRaw", a ->
+                        a.size() == 2
+                      ? parseFieldJSONExtractClickHouse(a.get(0), a.get(1), false)
+                      : null
+                    )) != null)
+                    return field;
+                else if ((field = parseFunctionIf("JSONExtractString", a ->
+                        a.size() == 2
+                      ? parseFieldJSONExtractClickHouse(a.get(0), a.get(1), true)
+                      : null
+                    )) != null)
+                    return field;
+                else if ((field = parseFunctionIf("JSON_MODIFY", this::parseFieldJSONModify)) != null)
+                    return field;
+                else if ((field = parseFieldJSONTransformIf()) != null)
+                    return field;
+                else if (parseFunctionNameIf("JSON_PARSE"))
+                    return parseFunctionArgs1(this::parseFieldParseJSON);
                 else if (parseFunctionNameIf("JSON_VALID"))
                     return parseFunctionArgs1(f -> case_(f.isJson()).when(trueCondition(), one()).when(falseCondition(), zero()));
                 else if (parseFunctionNameIf("JSONB_KEYS"))
@@ -9563,6 +9710,14 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     return parseFunctionArgs2(() -> toField(parseNumericOp()), DSL::power);
                 else if (parseFunctionNameIf("PI") && parseEmptyParens())
                     return pi();
+                else if ((field = parseFunctionIf("PRINTF", a ->
+                        a.size() == 2 && "%X".equals(inlineValue(a.get(0)))
+                      ? toHex((Field) a.get(1))
+                      : null
+                    )) != null)
+                    return field;
+                else if (parseFunctionNameIf("PARSE_JSON"))
+                    return parseFunctionArgs1(this::parseFieldParseJSON);
                 else if ((field = parseCurrentValueIf()) != null)
                     return field;
 
@@ -9621,7 +9776,7 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                       || parseFunctionNameIf("RADIAN")
                       || parseFunctionNameIf("RAD"))
                     return rad((Field) parseFieldNumericOpParenthesised());
-                else if (parseFunctionNameIf("RAND", "RANDOM") && parseEmptyParens())
+                else if (parseFunctionNameIf("RAND", "RANDOM", "RND") && parseEmptyParens())
                     return rand();
 
                 else if (parseFunctionNameIf("RATIO_TO_REPORT"))
@@ -9648,6 +9803,15 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     return parseFunctionArgs2((f1, f2) -> f1.startsWith(f2));
                 else if (parseFunctionNameIf("SCHEMA") && parseEmptyParensIf())
                     return currentSchema();
+                else if ((field = parseFunctionIf("SCHEMA_NAME", a -> a.isEmpty() ? currentSchema() : null)) != null)
+                    return field;
+                else if (parseFunctionNameIf("SECONDS_BETWEEN"))
+                    return parseFunctionArgs2((f1, f2) -> "1970-01-01".equals(inlineValue(f1))
+                        ? epoch(f2)
+                        : DSL.dateDiff(SECOND, f1, f2)
+                    );
+                else if (parseFunctionNameIf("SUFFIX"))
+                    return parseFunctionArgs2((f1, f2) -> f1.endsWith(f2));
                 else if (parseFunctionNameIf("STRREVERSE"))
                     return reverse((Field) parseFieldParenthesised());
                 else if (parseFunctionNameIf("STRTOK"))
@@ -9861,6 +10025,16 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     return parseFunctionArgs2(DSL::toChar, DSL::toChar);
                 else if (parseFunctionNameIf("TO_HEX"))
                     return toHex((Field) parseFieldParenthesised());
+                else if ((field = parseFunctionIf("TO_BASE", a ->
+                        a.size() == 2 && isInlineInteger(a.get(1), 16)
+                      ? toHex((Field) a.get(0))
+                      : null
+                    )) != null)
+                    return field;
+                else if ((field = parseFunctionIf("TO_CLOB", a -> a.size() == 1 ? cast(a.get(0), CLOB) : null)) != null)
+                    return field;
+                else if ((field = parseFunctionIf("TO_BLOB", a -> a.size() == 1 ? cast(a.get(0), BLOB) : null)) != null)
+                    return field;
 
                 else if (parseFunctionNameIf("TANH"))
                     return tanh((Field) parseFieldNumericOpParenthesised());
@@ -9874,7 +10048,10 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     return timezoneMinute(parseFieldParenthesised());
                 else if (parseFunctionNameIf("TIMEZONE"))
                     return timezone(parseFieldParenthesised());
-
+                else if ((field = parseFieldDateAddIf()) != null)
+                    return field;
+                else if ((field = parseFieldDateDiffIf()) != null)
+                    return field;
                 else if ((field = parseFieldTimestampLiteralIf()) != null)
                     return field;
                 else if ((field = parseFieldTimeLiteralIf()) != null)
@@ -9884,7 +10061,7 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                 else if (parseFunctionNameIf("TO_TIMESTAMP"))
                     return parseFunctionArgs2(f1 -> toTimestamp(f1, inline(settings().getParseTimestampFormat())), DSL::toTimestamp);
                 else if (parseFunctionNameIf("TIMESTAMPDIFF"))
-                    return parseFunctionArgs2((f1, f2) -> DSL.timestampDiff(f1, f2));
+                    return parseFieldTimestampDiff();
                 else if ((field = parseFieldTruncIf()) != null)
                     return field;
                 else if ((field = parseFieldCastIf()) != null)
@@ -10320,6 +10497,29 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         return null;
     }
 
+    private final Field<?> parseFieldGenIdIf() {
+        int p = position();
+        int b = bindIndex;
+
+        if (parseFunctionNameIf("GEN_ID")) {
+            parse('(');
+            Name name = parseName();
+            parse(',');
+            Integer increment = inlineInteger(parseField());
+            parse(')');
+
+            if (increment != null && increment == 0)
+                return sequence(name).currval();
+            else if (increment != null && increment == 1)
+                return sequence(name).nextval();
+
+            position(p);
+            bindIndex = b;
+        }
+
+        return null;
+    }
+
     private final Field<?> parseNextValueIf() {
         if (parseKeywordIf("NEXT VALUE FOR"))
             return sequence(parseName()).nextval();
@@ -10615,6 +10815,143 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         }
 
         return null;
+    }
+
+    /**
+     * [#20624] ClickHouse's <code>JSONExtractRaw(j, k)</code> and
+     * <code>JSONExtractString(j, k)</code> access an object attribute for
+     * string keys, or an array element for (one-based) integer keys.
+     */
+    private final Field<?> parseFieldJSONExtractClickHouse(Field<?> json, Field<?> key, boolean text) {
+        Field j = json;
+
+        if (key.getDataType().isString())
+            return text ? jsonGetAttributeAsText(j, (Field) key) : jsonGetAttribute(j, (Field) key);
+
+        if (!key.getDataType().isInteger())
+            return null;
+
+        Field<Integer> index;
+        Integer value = inlineInteger(key);
+
+        // ClickHouse's negative indexes count from the end of the array
+        if (value == null)
+            index = isub((Field<Integer>) key, one());
+        else if (value > 0)
+            index = inline(value - 1);
+        else
+            return null;
+
+        return text ? jsonGetElementAsText(j, index) : jsonGetElement(j, index);
+    }
+
+    /**
+     * [#20624] SQL Server's <code>JSON_PATH_EXISTS()</code> and MySQL's
+     * <code>JSON_CONTAINS_PATH()</code> return <code>1</code> or
+     * <code>0</code>.
+     */
+    private final Field<?> parseFieldJSONExistsAsInteger(Condition c) {
+        return case_(c).when(trueCondition(), one()).when(falseCondition(), zero());
+    }
+
+    /**
+     * [#20624] MySQL's <code>JSON_CONTAINS_PATH(j, { 'one' | 'all' }, p1 [, p2 …])</code>
+     */
+    private final Field<?> parseFieldJSONContainsPath(List<Field<?>> a) {
+        String s = a.size() < 3 ? null : inlineString(a.get(1));
+        if (s == null)
+            return null;
+
+        boolean one = "one".equalsIgnoreCase(s);
+        if (!one && !"all".equalsIgnoreCase(s))
+            return null;
+
+        List<Condition> conditions = map(a.subList(2, a.size()), p -> jsonExists((Field) a.get(0), (Field) p));
+        return parseFieldJSONExistsAsInteger(one ? or(conditions) : and(conditions));
+    }
+
+    /**
+     * [#20624] SQL Server's <code>JSON_MODIFY(j, p, v)</code> in lax mode
+     */
+    private final Field<?> parseFieldJSONModify(List<Field<?>> a) {
+        if (a.size() != 3)
+            return null;
+
+        Field<?> path = a.get(1);
+        String p = inlineString(path);
+
+        if (p != null) {
+            p = p.trim();
+
+            // The "strict" and "append" path modes don't have a jOOQ equivalent
+            if (p.regionMatches(true, 0, "strict ", 0, 7) || p.regionMatches(true, 0, "append ", 0, 7))
+                return null;
+
+            // The "lax" path mode is the default
+            else if (p.regionMatches(true, 0, "lax ", 0, 4))
+                path = inline(p.substring(4).trim());
+        }
+
+        if (Tools.isInlineVal1(a.get(2), t -> t == null))
+            return DSL.jsonRemove((Field) a.get(0), (Field) path);
+        else
+            return DSL.jsonSet((Field) a.get(0), (Field) path, a.get(2));
+    }
+
+    /**
+     * [#20624] Oracle's <code>JSON_TRANSFORM(j, op1 [, op2 …])</code> where
+     * the operations are any of:
+     * <ul>
+     * <li><code>SET p = v</code></li>
+     * <li><code>INSERT p = v [ IGNORE ON EXISTING ]</code></li>
+     * <li><code>REPLACE p = v</code></li>
+     * <li><code>REMOVE p</code></li>
+     * </ul>
+     * Multiple operations are applied in order.
+     */
+    private final Field<?> parseFieldJSONTransformIf() {
+        if (parseFunctionNameIf("JSON_TRANSFORM")) {
+            parse('(');
+            Field result = parseField();
+
+            do {
+                parse(',');
+
+                if (parseKeywordIf("REMOVE")) {
+                    result = DSL.jsonRemove(result, inline(parseStringLiteral()));
+                    continue;
+                }
+
+                boolean set = parseKeywordIf("SET");
+                boolean insert = !set && parseKeywordIf("INSERT");
+                boolean replace = !set && !insert && parseKeyword("REPLACE");
+
+                Field<String> path = inline(parseStringLiteral());
+                parse('=');
+                Field<?> value = parseField();
+
+                if (set)
+                    result = DSL.jsonSet(result, path, value);
+                else if (insert && (parseKeywordIf("IGNORE ON EXISTING") || true))
+                    result = DSL.jsonInsert(result, path, value);
+                else if (replace)
+                    result = DSL.jsonReplace(result, path, value);
+            }
+            while (!parseIf(')'));
+
+            return result;
+        }
+
+        return null;
+    }
+
+    /**
+     * [#20624] Snowflake's, BigQuery's and Spanner's <code>PARSE_JSON(s)</code>
+     * and Trino's <code>JSON_PARSE(s)</code>
+     */
+    private final Field<?> parseFieldParseJSON(Field<?> f) {
+        String s = inlineString(f);
+        return s != null ? inline(json(s)) : cast(f, JSON);
     }
 
     private final JSONValue.Behaviour parseJSONValueBehaviourIf() {
@@ -11021,6 +11358,22 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             parse('(');
             Field arg1 = toField(parseNumericOp());
             Field arg2 = parseIf(',') ? toField(parseNumericOp()) : null;
+
+            if (arg2 != null && parseIf(',')) {
+                if (parseKeywordIf("ROUND_DOWN")) {
+                    parse(')');
+                    return trunc(arg1, arg2);
+                }
+
+                Integer function = inlineInteger(parseField());
+                parse(')');
+
+                if (function == null)
+                    throw expected("ROUND_DOWN", "Integer literal");
+                else
+                    return function == 0 ? round(arg1, arg2) : trunc(arg1, arg2);
+            }
+
             parse(')');
 
             return arg2 == null ? round(arg1) : round(arg1, arg2);
@@ -11548,8 +11901,7 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
     private final Field<?> parseFieldDateAddIf() {
         boolean sub = false;
 
-        // SQL Server style
-        if (parseFunctionNameIf("DATEADD")) {
+        if (parseFunctionNameIf("DATEADD", "TIMESTAMPADD")) {
             parse('(');
             DatePart part = parseDatePart();
             parse(',');
@@ -11561,8 +11913,7 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             return DSL.dateAdd(date, interval, part);
         }
 
-        // MySQL style
-        else if (parseFunctionNameIf("DATE_ADD") || (sub = parseFunctionNameIf("DATE_SUB"))) {
+        else if (parseFunctionNameIf("DATE_ADD", "TIMESTAMP_ADD") || (sub = parseFunctionNameIf("DATE_SUB", "TIMESTAMP_SUB"))) {
             boolean s = sub;
 
             parse('(');
@@ -11620,6 +11971,18 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                 throw unsupportedClause();
         }
 
+        else if (parseFunctionNameIf("TIMESTAMP_DIFF")) {
+            parse('(');
+            Field<Date> d1 = (Field<Date>) parseField();
+            parse(',');
+            Field<Date> d2 = (Field<Date>) parseField();
+            parse(',');
+            DatePart datePart = parseDatePart();
+            parse(')');
+
+            return DSL.dateDiff(datePart, d2, d1);
+        }
+
 
 
 
@@ -11633,6 +11996,34 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
 
 
         return null;
+    }
+
+    private final Field<?> parseFieldTimestampDiff() {
+        parse('(');
+
+        int p = position();
+        int b = bindIndex;
+        DatePart part = parseDatePartIf();
+
+        if (part != null && parseIf(',')) {
+            Field<Date> d1 = (Field<Date>) parseField();
+
+            if (parseIf(',')) {
+                Field<Date> d2 = (Field<Date>) parseField();
+                parse(')');
+
+                return DSL.dateDiff(part, d1, d2);
+            }
+        }
+
+        position(p);
+        bindIndex = b;
+        Field<Timestamp> t1 = (Field<Timestamp>) parseField();
+        parse(',');
+        Field<Timestamp> t2 = (Field<Timestamp>) parseField();
+        parse(')');
+
+        return DSL.timestampDiff(t1, t2);
     }
 
     private final Date parseDateLiteral() {
@@ -11803,6 +12194,24 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     parseKeywordIf("SS") ||
                     parseKeywordIf("S"))
                     return DatePart.SECOND;
+                else if (parseKeywordIf("SQL_TSI_FRAC_SECOND"))
+                    return DatePart.NANOSECOND;
+                else if (parseKeywordIf("SQL_TSI_SECOND"))
+                    return DatePart.SECOND;
+                else if (parseKeywordIf("SQL_TSI_MINUTE"))
+                    return DatePart.MINUTE;
+                else if (parseKeywordIf("SQL_TSI_HOUR"))
+                    return DatePart.HOUR;
+                else if (parseKeywordIf("SQL_TSI_DAY"))
+                    return DatePart.DAY;
+                else if (parseKeywordIf("SQL_TSI_WEEK"))
+                    return DatePart.WEEK;
+                else if (parseKeywordIf("SQL_TSI_MONTH"))
+                    return DatePart.MONTH;
+                else if (parseKeywordIf("SQL_TSI_QUARTER"))
+                    return DatePart.QUARTER;
+                else if (parseKeywordIf("SQL_TSI_YEAR"))
+                    return DatePart.YEAR;
 
                 break;
 
@@ -12932,8 +13341,8 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         return ordered;
     }
 
-    private final OrderedAggregateFunction<String> parseListaggFunctionIf() {
-        OrderedAggregateFunction<String> ordered;
+    private final OrderedAggregateFunction<?> parseListaggFunctionIf() {
+        OrderedAggregateFunction<?> ordered;
 
         if (parseFunctionNameIf("LISTAGG", "STRING_AGG")) {
             parse('(');
@@ -12941,7 +13350,9 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             Field<?> field = parseField();
 
             if (parseIf(','))
-                ordered = distinct ? listAggDistinct(field, parseStringLiteral()) : listAgg(field, parseStringLiteral());
+                ordered = distinct
+                    ? listAggDistinct(field, parseStringLiteral())
+                    : listAgg(field, parseStringLiteral());
             else
                 ordered = distinct ? listAggDistinct(field) : listAgg(field);
 
@@ -13039,6 +13450,8 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                 return varPop(arg);
             case VAR_SAMP:
                 return varSamp(arg);
+            case MODE:
+                return mode(arg);
 
             default:
                 throw exception("Unsupported computational operation");
@@ -13855,8 +14268,15 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         Integer length = null;
 
         if (parseIf('(')) {
-            if (!parseKeywordIf("MAX"))
-                length = asInt(parseUnsignedIntegerLiteral());
+            if (!parseKeywordIf("MAX")) {
+                long l = parseUnsignedIntegerLiteral();
+
+                // [#10378] [#20676] Standard large object length multipliers
+                if (in.isLob() || alternative.isLob())
+                    l = parseLargeObjectLengthMultiplierIf(l);
+
+                length = asInt(l);
+            }
 
             if (in == VARCHAR || in == CHAR)
                 if (!parseKeywordIf("BYTE"))
@@ -13867,6 +14287,23 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
 
         DataType<?> result = alternativeIfTrue.getAsBoolean() ? alternative : in;
         return length == null ? result : result.length(length);
+    }
+
+    private final long parseLargeObjectLengthMultiplierIf(long length) {
+        long multiplier =
+              parseKeywordIf("K") ? 1L << 10
+            : parseKeywordIf("M") ? 1L << 20
+            : parseKeywordIf("G") ? 1L << 30
+            : parseKeywordIf("T") ? 1L << 40
+            : parseKeywordIf("P") ? 1L << 50
+            : 1L;
+
+        // [#20676] DataType::length is an int, so larger values are capped
+        return multiplier == 1L
+             ? length
+             : length > Integer.MAX_VALUE / multiplier
+             ? Integer.MAX_VALUE
+             : length * multiplier;
     }
 
     private final DataType<?> parseDataTypeCollation(DataType<?> result) {
@@ -14914,6 +15351,8 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
 
                 else if (parseFunctionNameIf("STDDEV_SAMP", "STDEV", "STDEV_SAMP"))
                     return ComputationalOperation.STDDEV_SAMP;
+                else if (parseFunctionNameIf("STATS_MODE"))
+                    return ComputationalOperation.MODE;
 
                 break;
 
@@ -15487,6 +15926,7 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         VAR_POP,
         VAR_SAMP,
         MEDIAN,
+        MODE,
 //        COLLECT,
 //        FUSION,
 //        INTERSECTION;

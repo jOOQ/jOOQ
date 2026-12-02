@@ -768,6 +768,7 @@ import org.jooq.TableLike;
 import org.jooq.TableAsofJoinStep;
 import org.jooq.TableOnStep;
 import org.jooq.TableOptionalOnStep;
+import org.jooq.TableOptions;
 import org.jooq.TableOuterJoinStep;
 import org.jooq.TablePartitionByStep;
 import org.jooq.TableSampleRepeatableStep;
@@ -4769,6 +4770,33 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     // -----------------------------------------------------------------------------------------------------------------
     // Statement clause parsing
     // -----------------------------------------------------------------------------------------------------------------
@@ -7303,6 +7331,52 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     private final DDLQuery parseCreateDomain() {
         boolean ifNotExists = parseKeywordIf("IF NOT EXISTS");
         Domain<?> domainName = parseDomainName();
@@ -8502,6 +8576,7 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             }
         }
         else if ((result = parseTemplateIf(DSL::table)) != null) {}
+        else if ((result = parseTableValuedFunctionIf()) != null) {}
         else {
             result = parseTableName();
 
@@ -15447,6 +15522,38 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         return lookupTable(positionBeforeName, name);
     }
 
+    /**
+     * [#16200] Parse a call to a user-defined table valued function, e.g.
+     * <code>f(1, 'a')</code> or <code>s.f()</code>, which isn't otherwise
+     * known to the parser.
+     */
+    private final Table<?> parseTableValuedFunctionIf() {
+        int p = position();
+        Name name = parseNameIf();
+
+        if (name == null || !parseIf('(')) {
+            position(p);
+            return null;
+        }
+
+
+
+
+
+
+
+
+
+        Field<?>[] arguments = EMPTY_FIELD;
+
+        if (!parseIf(')')) {
+            arguments = parseList(',', c -> c.parseField()).toArray(EMPTY_FIELD);
+            parse(')');
+        }
+
+        return new TableImpl<>(name, null, null, arguments, null, TableOptions.function());
+    }
+
     private final Field<?> parseFieldNameOrSequenceExpression() {
         int positionBeforeName = position();
         Name name = parseName();
@@ -16188,8 +16295,15 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         LengthUnit lengthUnit = null;
 
         if (parseIf('(')) {
-            if (!parseKeywordIf("MAX"))
-                length = asInt(parseUnsignedIntegerLiteral());
+            if (!parseKeywordIf("MAX")) {
+                long l = parseUnsignedIntegerLiteral();
+
+                // [#10378] [#20676] Standard large object length multipliers
+                if (in.isLob() || alternative.isLob())
+                    l = parseLargeObjectLengthMultiplierIf(l);
+
+                length = asInt(l);
+            }
 
             if (in.isString()) {
                 if (parseKeywordIf("BYTE", "OCTETS"))
@@ -16205,6 +16319,23 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         return length == null
              ? result
              : result.length(length, lengthUnit);
+    }
+
+    private final long parseLargeObjectLengthMultiplierIf(long length) {
+        long multiplier =
+              parseKeywordIf("K") ? 1L << 10
+            : parseKeywordIf("M") ? 1L << 20
+            : parseKeywordIf("G") ? 1L << 30
+            : parseKeywordIf("T") ? 1L << 40
+            : parseKeywordIf("P") ? 1L << 50
+            : 1L;
+
+        // [#20676] DataType::length is an int, so larger values are capped
+        return multiplier == 1L
+             ? length
+             : length > Integer.MAX_VALUE / multiplier
+             ? Integer.MAX_VALUE
+             : length * multiplier;
     }
 
     private final DataType<?> parseDataTypeCollation(DataType<?> result) {
@@ -18198,6 +18329,8 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
     private final IgnoreComment         icRaw;
     private int                         markerStart            = -1;
     private int                         markerStop             = -1;
+
+
 
 
 

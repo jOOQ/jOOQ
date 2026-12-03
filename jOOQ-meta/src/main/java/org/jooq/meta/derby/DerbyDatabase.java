@@ -127,6 +127,7 @@ import org.jetbrains.annotations.NotNull;
 /**
  * @author Lukas Eder
  */
+@SuppressWarnings("removal")
 public class DerbyDatabase extends AbstractDatabase implements ResultQueryDatabase {
 
     @Override

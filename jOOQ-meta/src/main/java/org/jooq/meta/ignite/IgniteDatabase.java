@@ -49,6 +49,7 @@ import org.jooq.meta.jdbc.JDBCDatabase;
  *
  * @author Lukas Eder
  */
+@SuppressWarnings("removal")
 public class IgniteDatabase extends JDBCDatabase {
 
     @Override

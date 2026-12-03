@@ -71,6 +71,7 @@ import org.jooq.meta.jaxb.LambdaConverter;
 import org.jooq.tools.JooqLogger;
 import org.jooq.tools.StringUtils;
 
+@SuppressWarnings("removal")
 public abstract class AbstractTypedElementDefinition<T extends Definition>
 extends
     AbstractContainerElementDefinition<T>

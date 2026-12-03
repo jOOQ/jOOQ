@@ -3296,6 +3296,11 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
 
 
                         ;
+                    else if (parseProKeywordIf("TABLE FUNCTION"))
+
+
+
+                        ;
                     else if (parseKeywordIf("PACKAGE"))
                         throw notImplemented("CREATE PACKAGE", "https://github.com/jOOQ/jOOQ/issues/9190");
                     else if (parseProKeywordIf("PROC", "PROCEDURE"))
@@ -3314,7 +3319,7 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
 
                         ;
                     else
-                        throw expected("ALIAS", "FUNCTION", "PACKAGE", "PROCEDURE", "PRIVATE SYNONYM", "PUBLIC ALIAS", "PUBLIC SYNONYM", "SYNONYM", "TRIGGER", "VIEW");
+                        throw expected("ALIAS", "FUNCTION", "PACKAGE", "PROCEDURE", "PRIVATE SYNONYM", "PUBLIC ALIAS", "PUBLIC SYNONYM", "SYNONYM", "TABLE FUNCTION", "TRIGGER", "VIEW");
                 }
 
                 break;
@@ -3364,7 +3369,12 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                 break;
 
             case 'T':
-                if (parseKeywordIf("TABLE"))
+                if (parseProKeywordIf("TABLE FUNCTION"))
+
+
+
+                    ;
+                else if (parseKeywordIf("TABLE"))
                     return parseCreateTable(null);
                 else if (parseKeywordIf("TEMP TABLE", "TEMPORARY TABLE"))
                     return parseCreateTable(TableScope.TEMPORARY);
@@ -3415,6 +3425,7 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             "SEQUENCE",
             "SYNONYM",
             "TABLE",
+            "TABLE FUNCTION",
             "TEMP TABLE",
             "TEMPORARY TABLE",
             "TRIGGER",
@@ -3624,7 +3635,12 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                 break;
 
             case 'T':
-                if (parseKeywordIf("TABLE"))
+                if (parseProKeywordIf("TABLE FUNCTION"))
+
+
+
+                    ;
+                else if (parseKeywordIf("TABLE"))
                     return parseDropTable(null);
                 else if (parseKeywordIf("TEMPORARY TABLE"))
                     return parseDropTable(TableScope.TEMPORARY);
@@ -3692,6 +3708,7 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             "SEQUENCE",
             "SYNONYM",
             "TABLE",
+            "TABLE FUNCTION",
             "TEMPORARY TABLE",
             "TRIGGER",
             "TYPE",
@@ -6903,6 +6920,87 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             true
         );
     }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

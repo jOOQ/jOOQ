@@ -655,6 +655,7 @@ import org.jooq.DeleteWhereStep;
 import org.jooq.DerivedColumnList;
 import org.jooq.Domain;
 import org.jooq.DropDomainCascadeStep;
+// ...
 import org.jooq.DropIndexCascadeStep;
 import org.jooq.DropIndexOnStep;
 import org.jooq.DropSchemaStep;
@@ -6920,6 +6921,14 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             true
         );
     }
+
+
+
+
+
+
+
+
 
 
 

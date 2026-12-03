@@ -44,7 +44,7 @@ class History extends TableImpl<HistoryRecord> {
      * The column <code>JOOQ_MIGRATION_HISTORY.ID</code>. The database version
      * ID.
      */
-    final TableField<HistoryRecord, Integer> ID = createField(DSL.name("ID"), SQLDataType.INTEGER.nullable(false).identity(true), this, "The database version ID.");
+    final TableField<HistoryRecord, Integer> ID = createField(DSL.name("ID"), SQLDataType.INTEGER.nullable(false).generatedByDefaultAsIdentity(), this, "The database version ID.");
 
     /**
      * The column <code>JOOQ_MIGRATION_HISTORY.MIGRATED_AT</code>. The date/time

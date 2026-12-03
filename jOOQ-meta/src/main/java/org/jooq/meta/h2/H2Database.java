@@ -158,6 +158,7 @@ import org.jooq.tools.csv.CSVReader;
  *
  * @author Espen Stromsnes
  */
+@SuppressWarnings("removal")
 public class H2Database extends AbstractDatabase implements ResultQueryDatabase {
 
     private static final long DEFAULT_SEQUENCE_CACHE    = 32;

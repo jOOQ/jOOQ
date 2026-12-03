@@ -2423,7 +2423,7 @@ public class JavaGenerator extends AbstractGenerator {
             ||  kotlin && getStrategy().getJavaMemberOverride(column, Mode.RECORD);
 
         if (!kotlin && !printDeprecationIfUnknownType(out, typeFull))
-            out.javadoc("Setter for <code>%s</code>.[[before= ][%s]]", name, list(escapeEntities(comment(column))));
+            out.javadocAndAnnotations(column, "Setter for <code>%s</code>.[[before= ][%s]]", name, list(escapeEntities(comment(column))));
 
         if (scala)
             out.println("%s%sdef %s(value: %s): %s", visibility(override), override ? "override " : "", setter, type, setterReturnType);
@@ -2455,7 +2455,7 @@ public class JavaGenerator extends AbstractGenerator {
          ||  kotlin && getStrategy().getJavaMemberOverride(column, Mode.RECORD);
 
         if (!kotlin && !printDeprecationIfUnknownType(out, typeFull))
-            out.javadoc("Getter for <code>%s</code>.[[before= ][%s]]", name, list(escapeEntities(comment(column))));
+            out.javadocAndAnnotations(column, "Getter for <code>%s</code>.[[before= ][%s]]", name, list(escapeEntities(comment(column))));
 
         printValidationAnnotation(out, column);
         printNullableOrNonnullAnnotation(out, column);
@@ -3001,7 +3001,7 @@ public class JavaGenerator extends AbstractGenerator {
         // We cannot have covariant setters for arrays because of type erasure
         if (!(generateInterfaces() && (isArray || isUDTOrTable))) {
             if (!kotlin && !printDeprecationIfUnknownType(out, typeFull))
-                out.javadoc("Setter for <code>%s</code>.[[before= ][%s]]", name, list(escapeEntities(comment(column))));
+                out.javadocAndAnnotations(column, "Setter for <code>%s</code>.[[before= ][%s]]", name, list(escapeEntities(comment(column))));
 
             if (scala) {
                 out.println("%s%sdef %s(value: %s): %s = {", visibility(override), override ? "override " : "", setter, type, setterReturnType);
@@ -3048,7 +3048,7 @@ public class JavaGenerator extends AbstractGenerator {
             final UDTDefinition udt = column.getDatabase().getUDT(column.getType().getSchema(), column.getType().getUserType());
 
             if (!printDeprecationIfUnknownType(out, columnTypeFull))
-                out.javadoc("Setter for <code>%s</code>.[[before= ][%s]]", name, list(escapeEntities(comment(column))));
+                out.javadocAndAnnotations(column, "Setter for <code>%s</code>.[[before= ][%s]]", name, list(escapeEntities(comment(column))));
 
             if (!generateImmutableInterfaces() || udt != null && udt.isInTypeHierarchy())
                 out.override();
@@ -3320,7 +3320,7 @@ public class JavaGenerator extends AbstractGenerator {
 
         if (!kotlin) {
             if (!printDeprecationIfUnknownType(out, columnTypeFull))
-                out.javadoc("Getter for <code>%s</code>.[[before= ][%s]]", name, list(escapeEntities(comment(column))));
+                out.javadocAndAnnotations(column, "Getter for <code>%s</code>.[[before= ][%s]]", name, list(escapeEntities(comment(column))));
 
             if (column instanceof ColumnDefinition)
                 printColumnJPAAnnotation(out, (ColumnDefinition) column);
@@ -3690,7 +3690,7 @@ public class JavaGenerator extends AbstractGenerator {
         final String name = column.getQualifiedOutputName();
 
         if (!kotlin && !printDeprecationIfUnknownType(out, typeFull))
-            out.javadoc("Setter for <code>%s</code>.[[before= ][%s]]", name, list(escapeEntities(comment(column))));
+            out.javadocAndAnnotations(column, "Setter for <code>%s</code>.[[before= ][%s]]", name, list(escapeEntities(comment(column))));
 
         if (scala)
             out.println("%sdef %s(value: %s): %s", visibilityPublic(), setter, type, setterReturnType);
@@ -3745,7 +3745,7 @@ public class JavaGenerator extends AbstractGenerator {
         final String name = column.getQualifiedOutputName();
 
         if (!kotlin && !printDeprecationIfUnknownType(out, typeFull))
-            out.javadoc("Getter for <code>%s</code>.[[before= ][%s]]", name, list(escapeEntities(comment(column))));
+            out.javadocAndAnnotations(column, "Getter for <code>%s</code>.[[before= ][%s]]", name, list(escapeEntities(comment(column))));
         else if (kotlin && !StringUtils.isBlank(comment(column)))
             out.javadoc(escapeEntities(comment(column)));
 
@@ -4294,7 +4294,7 @@ public class JavaGenerator extends AbstractGenerator {
 
 
             if (!printDeprecationIfUnknownType(out, attrTypeFull))
-                out.javadoc("The attribute <code>%s</code>.[[before= ][%s]]", attribute.getQualifiedOutputName(), list(escapeEntities(comment(attribute))));
+                out.javadocAndAnnotations(attribute, "The attribute <code>%s</code>.[[before= ][%s]]", attribute.getQualifiedOutputName(), list(escapeEntities(comment(attribute))));
 
             if (attrUdtPathType != null) {
                 final String attrPathType = attrUdtPathType;
@@ -6565,7 +6565,7 @@ public class JavaGenerator extends AbstractGenerator {
                         continue;
 
                     if (!StringUtils.isBlank(comment(column)))
-                        out.javadoc(escapeEntities(comment(column)));
+                        out.javadocAndAnnotations(column, escapeEntities(comment(column)));
 
                     out.println("private %s%s %s;",
                         generateImmutablePojos() ? "final " : "",
@@ -7085,7 +7085,7 @@ public class JavaGenerator extends AbstractGenerator {
 
         // Getter
         if (!printDeprecationIfUnknownType(out, columnTypeFull))
-            out.javadoc("Getter for <code>%s</code>.[[before= ][%s]]", name, list(escapeEntities(comment(column))));
+            out.javadocAndAnnotations(column, "Getter for <code>%s</code>.[[before= ][%s]]", name, list(escapeEntities(comment(column))));
 
         if (column instanceof ColumnDefinition)
             printColumnJPAAnnotation(out, (ColumnDefinition) column);
@@ -7304,7 +7304,7 @@ public class JavaGenerator extends AbstractGenerator {
         // We cannot have covariant setters for arrays because of type erasure
         if (!(generateInterfaces() && (isArray || isUDTOrTable))) {
             if (!printDeprecationIfUnknownType(out, columnTypeFull))
-                out.javadoc("Setter for <code>%s</code>.[[before= ][%s]]", name, list(escapeEntities(comment(column))));
+                out.javadocAndAnnotations(column, "Setter for <code>%s</code>.[[before= ][%s]]", name, list(escapeEntities(comment(column))));
 
             if (scala) {
                 out.println("%sdef %s(%s: %s): %s = {", visibility(), columnSetter, scalaWhitespaceSuffix(columnMember), columnType, columnSetterReturnType);
@@ -9570,7 +9570,7 @@ public class JavaGenerator extends AbstractGenerator {
             final String columnId = out.ref(getStrategy().getJavaIdentifier(column), 2);
 
             if (!printDeprecationIfUnknownType(out, columnTypeFull))
-                out.javadoc("The embeddable component <code>%s</code>.[[before= ][%s]]", column.getQualifiedOutputName(), list(escapeEntities(comment(column))));
+                out.javadocAndAnnotations(column, "The embeddable component <code>%s</code>.[[before= ][%s]]", column.getQualifiedOutputName(), list(escapeEntities(comment(column))));
 
             if (scala)
                 out.println("%sval %s: %s[R, %s] = embeddableField(%s)",
@@ -11259,7 +11259,7 @@ public class JavaGenerator extends AbstractGenerator {
                 final List<String> binding = out.ref(list(parameter.getType(resolver(out)).getBinding()));
 
                 if (!printDeprecationIfUnknownType(out, paramTypeFull))
-                    out.javadoc("The parameter <code>%s</code>.[[before= ][%s]]", parameter.getQualifiedOutputName(), list(escapeEntities(comment(parameter))));
+                    out.javadocAndAnnotations(parameter, "The parameter <code>%s</code>.[[before= ][%s]]", parameter.getQualifiedOutputName(), list(escapeEntities(comment(parameter))));
 
                 if (kotlin)
                     out.println("%sval %s: %s<%s?> = %s.createParameter(\"%s\", %s, %s" + converterTemplate(converter) + converterTemplate(binding) + ")",

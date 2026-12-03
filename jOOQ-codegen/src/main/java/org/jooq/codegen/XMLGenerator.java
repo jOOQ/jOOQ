@@ -98,6 +98,7 @@ import org.jooq.util.xml.jaxb.View;
 /**
  * @author Lukas Eder
  */
+@SuppressWarnings("removal")
 public class XMLGenerator extends AbstractGenerator {
 
     private static final JooqLogger log = JooqLogger.getLogger(XMLGenerator.class);

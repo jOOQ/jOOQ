@@ -84,6 +84,7 @@ import org.jooq.meta.XMLSchemaCollectionDefinition;
 /**
  * @author Lukas Eder
  */
+@SuppressWarnings("removal")
 public class CUBRIDDatabase extends AbstractDatabase {
 
     @Override

@@ -118,6 +118,7 @@ import org.jooq.meta.derby.sys.tables.Systriggers;
 /**
  * @author Lukas Eder
  */
+@SuppressWarnings("removal")
 public class DerbyDatabase extends AbstractDatabase implements ResultQueryDatabase {
 
     @Override

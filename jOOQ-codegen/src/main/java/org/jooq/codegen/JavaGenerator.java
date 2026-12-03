@@ -246,6 +246,7 @@ import org.jooq.tools.reflect.ReflectException;
  *
  * @author Lukas Eder
  */
+@SuppressWarnings("removal")
 public class JavaGenerator extends AbstractGenerator {
 
     private static final JooqLogger               log                          = JooqLogger.getLogger(JavaGenerator.class);

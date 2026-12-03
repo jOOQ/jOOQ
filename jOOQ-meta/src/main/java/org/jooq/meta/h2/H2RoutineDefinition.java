@@ -70,6 +70,7 @@ import org.jooq.util.h2.H2DataType;
  * @author Espen Stromsnes
  * @author Lukas Eder
  */
+@SuppressWarnings("removal")
 public class H2RoutineDefinition extends AbstractRoutineDefinition {
 
     private final String specificName; // internal name for the function used by H2

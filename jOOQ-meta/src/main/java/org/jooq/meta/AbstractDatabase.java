@@ -173,6 +173,7 @@ import org.jetbrains.annotations.ApiStatus.Internal;
  *
  * @author Lukas Eder
  */
+@SuppressWarnings("removal")
 public abstract class AbstractDatabase implements Database {
 
     private static final JooqLogger                                              log                                  = JooqLogger.getLogger(AbstractDatabase.class);

@@ -3790,6 +3790,7 @@ public class Generate implements Serializable, XMLAppendable
      * @deprecated
      * 
      */
+    @Deprecated
     public Generate withInstanceFields(Boolean value) {
         setInstanceFields(value);
         return this;
@@ -4069,6 +4070,7 @@ public class Generate implements Serializable, XMLAppendable
      * @deprecated Activate the legacy Scala sealed trait enum emulation
      * 
      */
+    @Deprecated
     public Generate withEnumsAsScalaSealedTraits(Boolean value) {
         setEnumsAsScalaSealedTraits(value);
         return this;

@@ -552,6 +552,7 @@ public class CustomType implements Serializable, XMLAppendable
      * @deprecated Use ForcedType only
      * 
      */
+    @Deprecated
     public CustomType withHidden(Boolean value) {
         setHidden(value);
         return this;
@@ -561,6 +562,7 @@ public class CustomType implements Serializable, XMLAppendable
      * @deprecated Use ForcedType only
      * 
      */
+    @Deprecated
     public CustomType withRedacted(Boolean value) {
         setRedacted(value);
         return this;
@@ -580,6 +582,7 @@ public class CustomType implements Serializable, XMLAppendable
      * @deprecated Use ForcedType only
      * 
      */
+    @Deprecated
     public CustomType withAuditInsertTimestamp(Boolean value) {
         setAuditInsertTimestamp(value);
         return this;
@@ -589,6 +592,7 @@ public class CustomType implements Serializable, XMLAppendable
      * @deprecated Use ForcedType only
      * 
      */
+    @Deprecated
     public CustomType withAuditInsertUser(Boolean value) {
         setAuditInsertUser(value);
         return this;
@@ -598,6 +602,7 @@ public class CustomType implements Serializable, XMLAppendable
      * @deprecated Use ForcedType only
      * 
      */
+    @Deprecated
     public CustomType withAuditUpdateTimestamp(Boolean value) {
         setAuditUpdateTimestamp(value);
         return this;
@@ -607,6 +612,7 @@ public class CustomType implements Serializable, XMLAppendable
      * @deprecated Use ForcedType only
      * 
      */
+    @Deprecated
     public CustomType withAuditUpdateUser(Boolean value) {
         setAuditUpdateUser(value);
         return this;
@@ -626,6 +632,7 @@ public class CustomType implements Serializable, XMLAppendable
      * @deprecated Use ForcedType only
      * 
      */
+    @Deprecated
     public CustomType withGenericConverter(Boolean value) {
         setGenericConverter(value);
         return this;
@@ -635,6 +642,7 @@ public class CustomType implements Serializable, XMLAppendable
      * @deprecated Use ForcedType only
      * 
      */
+    @Deprecated
     public CustomType withAutoConverter(Boolean value) {
         setAutoConverter(value);
         return this;
@@ -644,6 +652,7 @@ public class CustomType implements Serializable, XMLAppendable
      * @deprecated Use ForcedType only
      * 
      */
+    @Deprecated
     public CustomType withEnumConverter(Boolean value) {
         setEnumConverter(value);
         return this;
@@ -653,6 +662,7 @@ public class CustomType implements Serializable, XMLAppendable
      * @deprecated Use ForcedType only
      * 
      */
+    @Deprecated
     public CustomType withXmlConverter(Boolean value) {
         setXmlConverter(value);
         return this;
@@ -662,6 +672,7 @@ public class CustomType implements Serializable, XMLAppendable
      * @deprecated Use ForcedType only
      * 
      */
+    @Deprecated
     public CustomType withJsonConverter(Boolean value) {
         setJsonConverter(value);
         return this;
@@ -701,6 +712,7 @@ public class CustomType implements Serializable, XMLAppendable
      * @deprecated Use ForcedType only
      * 
      */
+    @Deprecated
     public CustomType withGenericBinding(Boolean value) {
         setGenericBinding(value);
         return this;

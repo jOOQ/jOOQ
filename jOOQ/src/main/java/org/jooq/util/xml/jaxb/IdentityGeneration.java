@@ -33,6 +33,7 @@ public enum IdentityGeneration {
      * @deprecated - historic alternative for <code>BY DEFAULT</code>, do not reuse.
      * 
      */
+    @Deprecated
     YES("YES");
     private final String value;
 

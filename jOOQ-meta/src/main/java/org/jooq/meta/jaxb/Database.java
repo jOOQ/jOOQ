@@ -2733,6 +2733,7 @@ public class Database implements Serializable, XMLAppendable
      * jOOQ 4.0.
      * 
      */
+    @Deprecated
     public Database withIgnoreProcedureReturnValues(Boolean value) {
         setIgnoreProcedureReturnValues(value);
         return this;
@@ -2991,6 +2992,7 @@ public class Database implements Serializable, XMLAppendable
      * for Oracle.
      * 
      */
+    @Deprecated
     public Database withTableValuedFunctions(Boolean value) {
         setTableValuedFunctions(value);
         return this;

@@ -82,6 +82,7 @@ import liquibase.resource.ResourceAccessor;
  *             "https://blog.jooq.org/using-testcontainers-to-generate-jooq-code/">https://blog.jooq.org/using-testcontainers-to-generate-jooq-code/</a>
  */
 @Deprecated
+@SuppressWarnings("removal")
 public class LiquibaseDatabase extends AbstractInterpretingDatabase {
 
     private static final JooqLogger          log = JooqLogger.getLogger(LiquibaseDatabase.class);

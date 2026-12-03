@@ -40,7 +40,6 @@ package org.jooq.meta;
 
 import static java.lang.Boolean.FALSE;
 import static java.lang.Boolean.TRUE;
-import static org.jooq.tools.Convert.convert;
 import static org.jooq.tools.StringUtils.isEmpty;
 
 import java.math.BigDecimal;
@@ -74,6 +73,7 @@ import org.jooq.tools.ClassUtils;
 import org.jooq.tools.JooqLogger;
 import org.jooq.tools.StringUtils;
 
+@SuppressWarnings("removal")
 public abstract class AbstractTypedElementDefinition<T extends Definition>
 extends
     AbstractContainerElementDefinition<T>
@@ -238,11 +238,11 @@ implements
                 Matcher matcher = LENGTH_PRECISION_SCALE_PATTERN.matcher(name);
                 if (matcher.find()) {
                     if (!isEmpty(matcher.group(1))) {
-                        length = precision = convert(matcher.group(1), int.class);
+                        length = precision = org.jooq.tools.Convert.convert(matcher.group(1), int.class);
                     }
                     else {
-                        precision = convert(matcher.group(2), int.class);
-                        scale = convert(matcher.group(3), int.class);
+                        precision = org.jooq.tools.Convert.convert(matcher.group(2), int.class);
+                        scale = org.jooq.tools.Convert.convert(matcher.group(3), int.class);
                     }
                 }
 

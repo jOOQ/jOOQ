@@ -57,6 +57,7 @@ import org.jooq.impl.TableImpl;
  *
  * @author Lukas Eder
  */
+@SuppressWarnings("removal")
 public abstract class AbstractTableDefinition
 extends
     AbstractElementContainerDefinition<ColumnDefinition>

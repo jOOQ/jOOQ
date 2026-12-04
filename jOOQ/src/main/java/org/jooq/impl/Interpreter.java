@@ -3433,6 +3433,23 @@ final class Interpreter {
             this.sort = sort;
         }
 
+        // [#20726] The sort field's name is always the referenced field's current name,
+        //          such that renaming the field cascades to indexes
+        @Override
+        final UnqualifiedName name() {
+            return field.name();
+        }
+
+        @Override
+        final Name qualifiedName() {
+            return field.qualifiedName();
+        }
+
+        @Override
+        final boolean nameEquals(UnqualifiedName other) {
+            return field.nameEquals(other);
+        }
+
         @Override
         final void onDrop() {}
 

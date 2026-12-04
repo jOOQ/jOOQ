@@ -80,6 +80,9 @@ public enum DDLFlag {
 
     /**
      * Whether <code>UDT</code> statements should be generated.
+     * <p>
+     * This includes <code>CREATE TYPE … AS ENUM</code> statements for named
+     * enum types (see {@link Meta#getEnums()}).
      */
     UDT,
 

@@ -1044,7 +1044,35 @@ public class PostgresDatabase extends AbstractDatabase implements ResultQueryDat
 
     @Override
     public ResultQuery<Record6<String, String, String, String, String, Integer>> enums(List<String> schemas) {
-        return null;
+        switch (create().family()) {
+
+
+
+
+
+            default: {
+
+                // [#9509] This query is used by org.jooq.Meta (via MetaSQL), not
+                //         by getEnums0(), which also supports older versions of
+                //         PostgreSQL without pg_enum.enumsortorder (PG 9.1+).
+                //         Enum types without literals produce a single row with
+                //         a NULL literal.
+                return create()
+                    .select(
+                        inline(null, VARCHAR).as("catalog"),
+                        PG_TYPE.pgNamespace().NSPNAME,
+                        inline(null, VARCHAR).as("column_name"),
+                        PG_TYPE.TYPNAME,
+                        PG_ENUM.ENUMLABEL,
+                        rowNumber().over(partitionBy(PG_TYPE.OID).orderBy(PG_ENUM.ENUMSORTORDER)).as("position"))
+                    .from(PG_TYPE)
+                    .leftJoin(PG_ENUM)
+                        .on(PG_ENUM.ENUMTYPID.eq(PG_TYPE.OID))
+                    .where(PG_TYPE.TYPTYPE.eq(inline("e")))
+                    .and(PG_TYPE.pgNamespace().NSPNAME.in(schemas))
+                    .orderBy(2, 4, 6);
+            }
+        }
     }
 
     static record Identifier(String schema, String name, String comment) {}

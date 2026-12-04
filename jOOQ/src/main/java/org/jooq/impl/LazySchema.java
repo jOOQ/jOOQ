@@ -43,7 +43,9 @@ import java.util.stream.Stream;
 import org.jooq.Catalog;
 import org.jooq.Comment;
 import org.jooq.Context;
+import org.jooq.DataType;
 import org.jooq.Domain;
+import org.jooq.EnumType;
 import org.jooq.ForeignKey;
 import org.jooq.Index;
 import org.jooq.Internal;
@@ -213,6 +215,21 @@ public final class LazySchema extends AbstractNamed implements Schema {
         return schema().getDomain(name);
     }
 
+    @Override
+    public final List<DataType<? extends EnumType>> getEnums() {
+        return schema().getEnums();
+    }
+
+    @Override
+    public final DataType<? extends EnumType> getEnum(String name) {
+        return schema().getEnum(name);
+    }
+
+    @Override
+    public final DataType<? extends EnumType> getEnum(Name name) {
+        return schema().getEnum(name);
+    }
+
 
 
 
@@ -295,6 +312,11 @@ public final class LazySchema extends AbstractNamed implements Schema {
     @Override
     public final Stream<Domain<?>> domainStream() {
         return schema().domainStream();
+    }
+
+    @Override
+    public final Stream<DataType<? extends EnumType>> enumStream() {
+        return schema().enumStream();
     }
 
 

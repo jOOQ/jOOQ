@@ -37,12 +37,15 @@
  */
 package org.jooq.impl;
 
+import java.util.List;
+
 import org.jooq.CharacterSet;
 import org.jooq.Collation;
 import org.jooq.Configuration;
 import org.jooq.ConverterContext;
 import org.jooq.DataType;
 import org.jooq.Domain;
+import org.jooq.EnumType;
 import org.jooq.Field;
 import org.jooq.Generator;
 import org.jooq.Nullability;
@@ -165,5 +168,15 @@ final class DomainDataType<T> extends DefaultDataType<T> {
     @Override
     public final String getCastTypeName(Configuration configuration) {
         return baseType.getCastTypeName(configuration);
+    }
+
+    @Override
+    public final List<String> getLiteralStrings() {
+        return baseType.getLiteralStrings();
+    }
+
+    @Override
+    public final List<EnumType> getLiterals() {
+        return baseType.getLiterals();
     }
 }

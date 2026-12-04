@@ -6714,22 +6714,23 @@ final class Tools {
     }
 
     static final boolean storedEnumType(DataType<EnumType> enumType) {
-        return enums(enumType)[0].getName() != null;
+
+        // [#9509] Enum types without a Java class are always named
+        return enumType instanceof EnumLiteralsDataType || enums(enumType)[0].getName() != null;
     }
 
     static final EnumType[] enums(DataType<? extends EnumType> type) {
-        return enums(type.getType());
-    }
 
-    static final DataType<String> emulateEnumType(DataType<? extends EnumType> type) {
-        return emulateEnumType(type, enums(type));
+        // [#9509] Enum types without a Java class may need to compile one
+        List<EnumType> literals = type.getLiterals();
+        return literals == null ? null : literals.toArray(new EnumType[0]);
     }
 
     @SuppressWarnings({ "unchecked", "rawtypes" })
-    private static final DataType<String> emulateEnumType(DataType<? extends EnumType> type, EnumType[] enums) {
+    static final DataType<String> emulateEnumType(DataType<? extends EnumType> type) {
         int length = 0;
-        for (EnumType e : enums)
-            length = Math.max(length, e.getLiteral().length());
+        for (String l : type.getLiteralStrings())
+            length = Math.max(length, l.length());
 
         return VARCHAR(length).nullability(type.nullability()).defaultValue((Field) type.defaultValue());
     }

@@ -828,7 +828,6 @@ import org.jooq.impl.QOM.UEmpty;
 import org.jooq.impl.QOM.XMLPassingMechanism;
 import org.jooq.impl.ScopeStack.Value;
 import org.jooq.tools.StringUtils;
-import org.jooq.tools.reflect.Reflect;
 import org.jooq.types.DayToSecond;
 import org.jooq.types.Interval;
 import org.jooq.types.YearToMonth;
@@ -16606,31 +16605,8 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
 
         parse(')');
 
-        // [#7025] TODO, replace this by a dynamic enum data type encoding, once available
-        String className = "GeneratedEnum" + (literals.hashCode() & 0x7FFFFFF);
-        StringBuilder content = new StringBuilder();
-        content.append(
-                    "package org.jooq.impl;\n"
-                  + "enum ").append(className).append(" implements org.jooq.EnumType {\n");
-
-        for (int i = 0; i < literals.size(); i++)
-            content.append("  E").append(i).append("(\"").append(literals.get(i).replace("\"", "\\\"")).append("\"),\n");
-
-        content.append(
-                    "  ;\n"
-                  + "  final String literal;\n"
-                  + "  private ").append(className).append("(String literal) { this.literal = literal; }\n"
-                  + "  @Override\n"
-                  + "  public String getName() {\n"
-                  + "    return null;\n"
-                  + "  }\n"
-                  + "  @Override\n"
-                  + "  public String getLiteral() {\n"
-                  + "    return literal;\n"
-                  + "  }\n"
-                  + "}");
-
-        return VARCHAR(length).asEnumDataType(Reflect.compile("org.jooq.impl." + className, content.toString()).get());
+        // [#7025] [#9509] Inline enum types have no name
+        return VARCHAR(length).asEnumDataType(EnumLiteralsDataType.compile(AbstractName.NO_NAME, literals));
     }
 
     // -----------------------------------------------------------------------------------------------------------------

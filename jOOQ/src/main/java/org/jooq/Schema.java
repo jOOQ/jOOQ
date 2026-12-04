@@ -263,6 +263,34 @@ public interface Schema extends Named {
     @Nullable
     Domain<?> getDomain(Name name);
 
+    /**
+     * Stream all named enum types contained in this schema.
+     */
+    @NotNull
+    Stream<DataType<? extends EnumType>> enumStream();
+
+    /**
+     * List all named enum types contained in this schema.
+     * <p>
+     * See {@link Meta#getEnums()} for how enum types are represented.
+     */
+    @NotNull
+    List<DataType<? extends EnumType>> getEnums();
+
+    /**
+     * Get a named enum type by its name (case-sensitive) in this schema, or
+     * <code>null</code> if no such enum type exists.
+     */
+    @Nullable
+    DataType<? extends EnumType> getEnum(String name);
+
+    /**
+     * Get a named enum type by its qualified or unqualified name in this
+     * schema, or <code>null</code> if no such enum type exists.
+     */
+    @Nullable
+    DataType<? extends EnumType> getEnum(Name name);
+
 
 
 

@@ -351,6 +351,46 @@ public interface Meta extends Scope {
     @Support({ H2, POSTGRES })
     Domain<?> resolveDomain(Name name) throws DataAccessException;
 
+    /**
+     * Get all named enum types from the underlying meta data source.
+     * <p>
+     * Enum types are represented by their {@link DataType}, which
+     * {@link DataType#isEnum()}, whose {@link DataType#getQualifiedName()} is
+     * the enum type's name, and whose {@link DataType#getLiteralStrings()} are
+     * the enum type's literals. These data types may not be backed by a Java
+     * {@link EnumType} class, see {@link DataType#getLiterals()}.
+     * <p>
+     * Inline enum types that are declared directly on a column, such as
+     * MySQL's <code>ENUM('a', 'b')</code> column types, have no name and are
+     * not listed.
+     *
+     * @throws DataAccessException If something went wrong fetching the meta
+     *             objects
+     */
+    @NotNull
+    @Support({ POSTGRES, YUGABYTEDB })
+    List<DataType<? extends EnumType>> getEnums() throws DataAccessException;
+
+    /**
+     * Get all named enum types by name from the underlying meta data source.
+     *
+     * @throws DataAccessException If something went wrong fetching the meta
+     *             objects
+     */
+    @NotNull
+    @Support({ POSTGRES, YUGABYTEDB })
+    List<DataType<? extends EnumType>> getEnums(String name) throws DataAccessException;
+
+    /**
+     * Get all named enum types by name from the underlying meta data source.
+     *
+     * @throws DataAccessException If something went wrong fetching the meta
+     *             objects
+     */
+    @NotNull
+    @Support({ POSTGRES, YUGABYTEDB })
+    List<DataType<? extends EnumType>> getEnums(Name name) throws DataAccessException;
+
 
 
 

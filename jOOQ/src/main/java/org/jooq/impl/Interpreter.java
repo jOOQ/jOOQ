@@ -51,6 +51,7 @@ import static org.jooq.impl.DSL.schema;
 import static org.jooq.impl.FieldsImpl.internalFieldsRow0;
 import static org.jooq.impl.QOM.Cascade.CASCADE;
 import static org.jooq.impl.QOM.Cascade.RESTRICT;
+import static org.jooq.impl.SQLDataType.VARCHAR;
 import static org.jooq.impl.Tools.allMatch;
 import static org.jooq.impl.Tools.anyMatch;
 import static org.jooq.impl.Tools.map;
@@ -84,6 +85,7 @@ import org.jooq.Constraint;
 import org.jooq.DataType;
 import org.jooq.Delete;
 import org.jooq.Domain;
+import org.jooq.EnumType;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
 import org.jooq.Generator;
@@ -95,6 +97,7 @@ import org.jooq.Name;
 import org.jooq.Named;
 import org.jooq.Nullability;
 import org.jooq.OrderField;
+import org.jooq.Param;
 // ...
 import org.jooq.Query;
 import org.jooq.Record;
@@ -1462,6 +1465,12 @@ final class Interpreter {
             return;
         }
 
+        // [#20695] An empty enum type can't be distinguished from an empty UDT
+        if (!query.$values().isEmpty()) {
+            new MutableEnum((UnqualifiedName) type.getUnqualifiedName(), schema, map(query.$values(), v -> enumLiteral(query, v)));
+            return;
+        }
+
         MutableUDT mt = new MutableUDT((UnqualifiedName) type.getUnqualifiedName(), schema);
 
         for (Field<?> attribute : query.$attributes())
@@ -1470,6 +1479,13 @@ final class Interpreter {
                 (UnqualifiedName) attribute.getUnqualifiedName(),
                 attribute.getDataType()
             );
+    }
+
+    private static final String enumLiteral(Query query, Field<String> value) {
+        if (value instanceof Param<?> p && p.getValue() != null)
+            return String.valueOf(p.getValue());
+        else
+            throw unsupportedQuery(query);
     }
 
     private final void accept0(AlterTypeImpl query) {
@@ -1493,7 +1509,7 @@ final class Interpreter {
     private final void accept0(DropTypeImpl query) {
         for (Type<?> type : query.$types()) {
             MutableSchema schema = getSchema(type.getSchema());
-            MutableUDT existing = schema.udt(type);
+            MutableType existing = udtOrEnum(schema, type);
 
             if (existing == null) {
                 if (!query.$ifExists() && throwIfMetaLookupFails())
@@ -1501,21 +1517,28 @@ final class Interpreter {
             }
             else if (query.$cascade() != CASCADE) {
                 if (!existing.referencedByFields.isEmpty())
-                    throw exception("UDT " + type.getQualifiedName() + " is still being referenced by fields: " + existing.referencedByFields);
+                    throw exception("Type " + type.getQualifiedName() + " is still being referenced by fields: " + existing.referencedByFields);
                 else if (!existing.referencedByAttributes.isEmpty())
-                    throw exception("UDT " + type.getQualifiedName() + " is still being referenced by attributes: " + existing.referencedByAttributes);
+                    throw exception("Type " + type.getQualifiedName() + " is still being referenced by attributes: " + existing.referencedByAttributes);
                 else if (!existing.referencedByDomains.isEmpty())
-                    throw exception("UDT " + type.getQualifiedName() + " is still being referenced by domains: " + existing.referencedByDomains);
+                    throw exception("Type " + type.getQualifiedName() + " is still being referenced by domains: " + existing.referencedByDomains);
             }
         }
 
         for (Type<?> type : query.$types()) {
             MutableSchema schema = getSchema(type.getSchema());
-            MutableUDT existing = schema.udt(type);
+            MutableType existing = udtOrEnum(schema, type);
 
-            if (existing != null)
-                drop(schema.udts, existing);
+            if (existing instanceof MutableUDT u)
+                drop(schema.udts, u);
+            else if (existing instanceof MutableEnum e)
+                drop(schema.enums, e);
         }
+    }
+
+    private static final MutableType udtOrEnum(MutableSchema schema, Type<?> type) {
+        MutableType result = schema.udt(type);
+        return result != null ? result : schema.enumType(type);
     }
 
     private final void accept0(CreateDomainImpl<?> query) {
@@ -2292,6 +2315,7 @@ final class Interpreter {
         MutableCatalog        catalog;
         List<MutableTable>    tables    = new MutableNamedList<>();
         List<MutableUDT>      udts      = new MutableNamedList<>();
+        List<MutableEnum>     enums     = new MutableNamedList<>();
         List<MutableDomain>   domains   = new MutableNamedList<>();
         List<MutableSequence> sequences = new MutableNamedList<>();
 
@@ -2338,7 +2362,7 @@ final class Interpreter {
             return new AbstractList<MutableType>() {
                 @Override
                 public int size() {
-                    return domains.size() + udts.size();
+                    return domains.size() + udts.size() + enums.size();
                 }
 
                 @Override
@@ -2351,6 +2375,10 @@ final class Interpreter {
 
                     if (index < udts.size())
                         return udts.get(index);
+                    index -= udts.size();
+
+                    if (index < enums.size())
+                        return enums.get(index);
 
                     throw new IndexOutOfBoundsException("" + index0);
                 }
@@ -2393,6 +2421,10 @@ final class Interpreter {
             return find(udts, t);
         }
 
+        final MutableEnum enumType(Named t) {
+            return find(enums, t);
+        }
+
         final MutableDomain domain(Named d) {
             return find(domains, d);
         }
@@ -2423,6 +2455,11 @@ final class Interpreter {
             @Override
             public final List<UDT<?>> getUDTs() {
                 return map(udts, u -> u.interpretedUDT());
+            }
+
+            @Override
+            public final List<DataType<? extends EnumType>> getEnums() {
+                return map(enums, e -> e.interpretedEnum());
             }
 
             @Override
@@ -2604,7 +2641,7 @@ final class Interpreter {
                 super(MutableTable.this.name(), schema, null, (ForeignKey<?, Record>) null, null, null, null, MutableTable.this.comment(), MutableTable.this.options, null);
 
                 for (MutableField field : MutableTable.this.fields)
-                    createField(field.name(), field.type, field.comment() != null ? field.comment().getComment() : null);
+                    createField(field.name(), field.interpretedType(), field.comment() != null ? field.comment().getComment() : null);
             }
 
             @Override
@@ -2675,7 +2712,6 @@ final class Interpreter {
         final void onDrop() {
             schema.udts.remove(this);
             attributes.clear();
-            // TODO: Cascade
 
             super.onDrop();
         }
@@ -2689,8 +2725,70 @@ final class Interpreter {
                 super(MutableUDT.this.name(), schema, null, comment(), false);
 
                 for (MutableUDTField field : MutableUDT.this.attributes)
-                    createField(field.name(), field.type, this, field.comment() != null ? field.comment().getComment() : null);
+                    createField(field.name(), field.interpretedType(), this, field.comment() != null ? field.comment().getComment() : null);
             }
+        }
+    }
+
+    /**
+     * [#20695] An enum type, e.g. created by <code>CREATE TYPE … AS ENUM</code>.
+     */
+    private final class MutableEnum extends MutableType {
+        List<String> literals;
+
+        MutableEnum(UnqualifiedName name, MutableSchema schema, List<String> literals) {
+            super(name, schema);
+
+            this.literals = new ArrayList<>(literals);
+            schema.enums.add(this);
+        }
+
+        @Override
+        final void onDrop() {
+            schema.enums.remove(this);
+
+            super.onDrop();
+        }
+
+        /**
+         * [#9509] The enum type as exposed by {@link Schema#getEnums()},
+         * reflecting its current name, schema, and literals.
+         */
+        final EnumLiteralsDataType interpretedEnum() {
+
+            // [#10476] Fields referencing this enum type render it via EnumType.getName()
+            //          and EnumType.getSchema(), which produce quoted names. The enum
+            //          type is named the same way, e.g. when exporting DDL.
+            Name n = schema.name().empty()
+                ? DSL.name(name().last())
+                : DSL.name(schema.name().last(), name().last());
+
+            return new EnumLiteralsDataType(n, literals);
+        }
+
+        /**
+         * The {@link DataType} of fields, attributes, and domains referencing
+         * this enum type, applied to the referencing type's nullability and
+         * default, and reflecting the enum type's current name, schema, and
+         * literals.
+         * <p>
+         * Unlike {@link #interpretedEnum()}, this data type is backed by an
+         * {@link EnumType} class, compiled in memory, such that values of
+         * referencing fields can be bound and fetched.
+         */
+        final DataType<?> interpretedDataType(DataType<?> referencing) {
+            int length = 1;
+            for (String literal : literals)
+                length = Math.max(length, literal.length());
+
+            DataType<?> result = VARCHAR(length)
+                .asEnumDataType(interpretedEnum().enumClass())
+                .nullability(referencing.nullability());
+
+            if (referencing.defaulted())
+                result = result.defaultValue((Field) referencing.defaultValue());
+
+            return result;
         }
     }
 
@@ -2699,6 +2797,7 @@ final class Interpreter {
         List<MutableCheck> checks = new MutableNamedList<>();
         MutableDomain      referencedDomain;
         MutableUDT         referencedUdt;
+        MutableEnum        referencedEnum;
 
         MutableDomain(UnqualifiedName name, MutableSchema schema, DataType<?> type) {
             super(name, schema);
@@ -2708,11 +2807,14 @@ final class Interpreter {
 
             this.referencedDomain = schema.domain(type);
             this.referencedUdt = schema.udt(type);
+            this.referencedEnum = schema.enumType(type);
 
             if (this.referencedDomain != null)
                 this.referencedDomain.referencedByDomains.add(this);
             if (this.referencedUdt != null)
                 this.referencedUdt.referencedByDomains.add(this);
+            if (this.referencedEnum != null)
+                this.referencedEnum.referencedByDomains.add(this);
         }
 
         @Override
@@ -2724,6 +2826,8 @@ final class Interpreter {
                 this.referencedDomain.referencedByDomains.remove(this);
             if (this.referencedUdt != null)
                 this.referencedUdt.referencedByDomains.remove(this);
+            if (this.referencedEnum != null)
+                this.referencedEnum.referencedByDomains.remove(this);
 
             super.onDrop();
         }
@@ -2738,7 +2842,7 @@ final class Interpreter {
 
         private final class InterpretedDomain extends DomainImpl {
             InterpretedDomain(Schema schema) {
-                super(schema, MutableDomain.this.name(), comment(), type, interpretedChecks());
+                super(schema, MutableDomain.this.name(), comment(), referencedEnum != null ? referencedEnum.interpretedDataType(type) : type, interpretedChecks());
             }
         }
     }
@@ -3159,6 +3263,7 @@ final class Interpreter {
         DataType<?>   type;
         MutableDomain referencedDomain;
         MutableUDT    referencedUdt;
+        MutableEnum   referencedEnum;
 
         MutableTyped(UnqualifiedName name, MutableQualified qualifier, DataType<?> type) {
             super(name);
@@ -3166,6 +3271,15 @@ final class Interpreter {
             this.type = type;
             this.referencedDomain = qualifier.schema.domain(type);
             this.referencedUdt = qualifier.schema.udt(type);
+            this.referencedEnum = qualifier.schema.enumType(type);
+        }
+
+        /**
+         * [#20695] The type as exposed by interpreted meta data, resolving
+         * enum types lazily, such that they reflect the current enum type.
+         */
+        final DataType<?> interpretedType() {
+            return referencedEnum != null ? referencedEnum.interpretedDataType(type) : type;
         }
     }
 
@@ -3181,6 +3295,8 @@ final class Interpreter {
                 this.referencedDomain.referencedByFields.add(this);
             if (this.referencedUdt != null)
                 this.referencedUdt.referencedByFields.add(this);
+            if (this.referencedEnum != null)
+                this.referencedEnum.referencedByFields.add(this);
         }
 
         @Override
@@ -3191,6 +3307,8 @@ final class Interpreter {
                 this.referencedDomain.referencedByFields.remove(this);
             if (this.referencedUdt != null)
                 this.referencedUdt.referencedByFields.remove(this);
+            if (this.referencedEnum != null)
+                this.referencedEnum.referencedByFields.remove(this);
         }
 
         @Override
@@ -3211,6 +3329,8 @@ final class Interpreter {
                 this.referencedDomain.referencedByAttributes.add(this);
             if (this.referencedUdt != null)
                 this.referencedUdt.referencedByAttributes.add(this);
+            if (this.referencedEnum != null)
+                this.referencedEnum.referencedByAttributes.add(this);
         }
 
         @Override
@@ -3221,6 +3341,8 @@ final class Interpreter {
                 this.referencedDomain.referencedByAttributes.remove(this);
             if (this.referencedUdt != null)
                 this.referencedUdt.referencedByAttributes.remove(this);
+            if (this.referencedEnum != null)
+                this.referencedEnum.referencedByAttributes.remove(this);
         }
 
         @Override

@@ -39,6 +39,9 @@ package org.jooq.impl;
 
 import static java.lang.Boolean.FALSE;
 import static java.lang.Boolean.TRUE;
+import static java.util.Arrays.asList;
+import static java.util.Collections.emptyList;
+import static java.util.Collections.unmodifiableList;
 // ...
 // ...
 // ...
@@ -1263,6 +1266,22 @@ implements
     @Override
     public final boolean isEnum() {
         return EnumType.class.isAssignableFrom(tType0());
+    }
+
+    @Override
+    public /* non-final */ List<String> getLiteralStrings() {
+        List<EnumType> literals = getLiterals();
+        return literals == null ? null : unmodifiableList(Tools.map(literals, EnumType::getLiteral));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Override
+    public /* non-final */ List<EnumType> getLiterals() {
+        if (!isEnum())
+            return null;
+
+        EnumType[] literals = Tools.enums((Class<? extends EnumType>) tType0());
+        return literals == null ? emptyList() : unmodifiableList(asList(literals));
     }
 
     @Override

@@ -40,12 +40,14 @@ package org.jooq.impl;
 import static org.jooq.tools.StringUtils.defaultIfNull;
 
 import java.util.IdentityHashMap;
+import java.util.List;
 
 import org.jooq.Binding;
 import org.jooq.CharacterSet;
 import org.jooq.Collation;
 import org.jooq.Configuration;
 import org.jooq.DataType;
+import org.jooq.EnumType;
 import org.jooq.Field;
 import org.jooq.Generator;
 import org.jooq.Name;
@@ -625,5 +627,15 @@ final class DataTypeProxy<T> extends AbstractDataType<T> {
             overrideIdentity,
             overrideDefaultValue
         );
+    }
+
+    @Override
+    public final List<String> getLiteralStrings() {
+        return type.getLiteralStrings();
+    }
+
+    @Override
+    public final List<EnumType> getLiterals() {
+        return type.getLiterals();
     }
 }

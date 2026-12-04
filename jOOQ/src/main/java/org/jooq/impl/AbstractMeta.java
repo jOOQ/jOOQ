@@ -58,8 +58,10 @@ import java.util.function.Predicate;
 import org.jooq.Catalog;
 import org.jooq.Configuration;
 import org.jooq.DDLExportConfiguration;
+import org.jooq.DataType;
 import org.jooq.Dependencies;
 import org.jooq.Domain;
+import org.jooq.EnumType;
 import org.jooq.ForeignKey;
 import org.jooq.Index;
 import org.jooq.Meta;
@@ -92,6 +94,7 @@ abstract class AbstractMeta extends AbstractScope implements Meta, Serializable 
     private Cached<Table<?>>                  cachedTables;
     private Cached<UDT<?>>                    cachedUDTs;
     private Cached<Domain<?>>                 cachedDomains;
+    private Cached<DataType<? extends EnumType>>        cachedEnums;
     private Cached<Sequence<?>>               cachedSequences;
     private Cached<UniqueKey<?>>              cachedPrimaryKeys;
     private Cached<UniqueKey<?>>              cachedUniqueKeys;
@@ -438,6 +441,39 @@ abstract class AbstractMeta extends AbstractScope implements Meta, Serializable 
 
     List<Domain<?>> getDomains0() {
         return flatMap(getSchemas(), s -> s.getDomains());
+    }
+
+    @Override
+    public final List<DataType<? extends EnumType>> getEnums(String name) {
+        return getEnums(name(name));
+    }
+
+    @Override
+    public final List<DataType<? extends EnumType>> getEnums(Name name) {
+        return getCachedEnums().get(name);
+    }
+
+    @Override
+    public final List<DataType<? extends EnumType>> getEnums() {
+        return Collections.unmodifiableList(new ArrayList<>(getCachedEnums().qualified.values()));
+    }
+
+    private final Cached<DataType<? extends EnumType>> getCachedEnums() {
+        Cached<DataType<? extends EnumType>> e = cachedEnums;
+
+        if (e == null) {
+            e = new Cached<>(configuration());
+            e.init(() -> getEnums0().iterator());
+        }
+
+        if (caching())
+            cachedEnums = e;
+
+        return e;
+    }
+
+    List<DataType<? extends EnumType>> getEnums0() {
+        return flatMap(getSchemas(), s -> s.getEnums());
     }
 
 

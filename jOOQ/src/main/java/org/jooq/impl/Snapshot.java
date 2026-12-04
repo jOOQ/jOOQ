@@ -49,7 +49,9 @@ import java.util.function.Predicate;
 
 import org.jooq.Catalog;
 import org.jooq.Check;
+import org.jooq.DataType;
 import org.jooq.Domain;
+import org.jooq.EnumType;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
 import org.jooq.Index;
@@ -139,6 +141,7 @@ final class Snapshot extends AbstractMeta {
         private final List<SnapshotTable<?>>    tables;
         private final List<SnapshotSequence<?>> sequences;
         private final List<SnapshotUDT<?>>      udts;
+        private final List<DataType<? extends EnumType>>  enums;
 
 
 
@@ -151,6 +154,7 @@ final class Snapshot extends AbstractMeta {
             tables = map(schema.getTables(), t -> new SnapshotTable<>(this, t));
             sequences = map(schema.getSequences(), s -> new SnapshotSequence<>(this, s));
             udts = map(schema.getUDTs(), u -> new SnapshotUDT<>(this, u));
+            enums = new ArrayList<>(schema.getEnums());
 
 
 
@@ -180,6 +184,11 @@ final class Snapshot extends AbstractMeta {
         @Override
         public final List<UDT<?>> getUDTs() {
             return unmodifiableList(udts);
+        }
+
+        @Override
+        public final List<DataType<? extends EnumType>> getEnums() {
+            return unmodifiableList(enums);
         }
 
 

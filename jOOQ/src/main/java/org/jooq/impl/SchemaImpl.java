@@ -53,7 +53,9 @@ import java.util.stream.Stream;
 import org.jooq.Catalog;
 import org.jooq.Comment;
 import org.jooq.Context;
+import org.jooq.DataType;
 import org.jooq.Domain;
+import org.jooq.EnumType;
 import org.jooq.ForeignKey;
 import org.jooq.Index;
 import org.jooq.Name;
@@ -206,6 +208,16 @@ implements
         return find(name, getDomains());
     }
 
+    @Override
+    public final DataType<? extends EnumType> getEnum(String name) {
+        return find(name, getEnums());
+    }
+
+    @Override
+    public final DataType<? extends EnumType> getEnum(Name name) {
+        return find(name, getEnums());
+    }
+
 
 
 
@@ -316,6 +328,16 @@ implements
         return Collections.emptyList();
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Subclasses should override this method
+     */
+    @Override
+    public List<DataType<? extends EnumType>> getEnums() {
+        return Collections.emptyList();
+    }
+
 
 
 
@@ -383,6 +405,11 @@ implements
     @Override
     public final Stream<Domain<?>> domainStream() {
         return getDomains().stream();
+    }
+
+    @Override
+    public final Stream<DataType<? extends EnumType>> enumStream() {
+        return getEnums().stream();
     }
 
 

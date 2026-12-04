@@ -59,6 +59,7 @@ import static org.jooq.impl.Comparators.NAMED_COMP;
 import static org.jooq.impl.Comparators.TABLE_VIEW_COMP;
 import static org.jooq.impl.CreateSequenceImpl.NO_SUPPORT_AS;
 import static org.jooq.impl.DSL.constraint;
+import static org.jooq.impl.Tools.EMPTY_STRING;
 import static org.jooq.impl.Tools.map;
 import static org.jooq.tools.StringUtils.isEmpty;
 
@@ -93,7 +94,9 @@ import org.jooq.DDLExportConfiguration;
 import org.jooq.DDLExportConfiguration.InlineForeignKeyConstraints;
 import org.jooq.DDLFlag;
 import org.jooq.DSLContext;
+import org.jooq.DataType;
 import org.jooq.Domain;
+import org.jooq.EnumType;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
 import org.jooq.Index;
@@ -309,6 +312,14 @@ final class DDL {
                     : ctx.createType(udt.getQualifiedName());
 
         return s1.as(udt.fields());
+    }
+
+    final Query createEnum(DataType<? extends EnumType> e) {
+        CreateTypeStep s1 = configuration.createUDTIfNotExists()
+                    ? ctx.createTypeIfNotExists(e.getQualifiedName())
+                    : ctx.createType(e.getQualifiedName());
+
+        return s1.asEnum(e.getLiteralStrings().toArray(EMPTY_STRING));
     }
 
     @SuppressWarnings({ "rawtypes", "unchecked" })
@@ -683,10 +694,17 @@ final class DDL {
                     for (Constraint constraint : foreignKeys(table))
                         queries.add(ctx.alterTable(table).add(constraint));
 
-        if (configuration.flags().contains(UDT))
+        if (configuration.flags().contains(UDT)) {
+
+            // [#9509] Enum types may be referenced by UDTs, so they're created first
+            for (Schema schema : schemas)
+                for (DataType<? extends EnumType> e : sortIf(schema.getEnums(), !configuration.respectUDTOrder()))
+                    queries.add(createEnum(e));
+
             for (Schema schema : schemas)
                 for (UDT<?> udt : sortIf(schema.getUDTs(), !configuration.respectUDTOrder()))
                     queries.add(createType(udt));
+        }
 
         if (configuration.flags().contains(DOMAIN))
             for (Schema schema : schemas)

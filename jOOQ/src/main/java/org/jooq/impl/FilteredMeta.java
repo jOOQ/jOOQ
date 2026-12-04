@@ -46,7 +46,9 @@ import java.util.function.Predicate;
 
 import org.jooq.Catalog;
 import org.jooq.Check;
+import org.jooq.DataType;
 import org.jooq.Domain;
+import org.jooq.EnumType;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
 import org.jooq.Index;
@@ -488,6 +490,11 @@ final class FilteredMeta extends AbstractMeta {
             }
 
             return Collections.unmodifiableList(domains);
+        }
+
+        @Override
+        public final List<DataType<? extends EnumType>> getEnums() {
+            return delegate.getEnums();
         }
 
         @Override

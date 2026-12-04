@@ -49,6 +49,7 @@ import org.jooq.Converter;
 import org.jooq.ConverterContext;
 import org.jooq.Converters;
 import org.jooq.DataType;
+import org.jooq.EnumType;
 import org.jooq.Field;
 import org.jooq.Generator;
 import org.jooq.Nullability;
@@ -384,5 +385,14 @@ final class ConvertedDataType<T, U> extends AbstractDataTypeX<U> {
     static final DataType<?> delegate(DataType<?> type) {
         return type instanceof ConvertedDataType<?, ?> c ? c.delegate() : type;
     }
-}
 
+    @Override
+    public final List<String> getLiteralStrings() {
+        return delegate.getLiteralStrings();
+    }
+
+    @Override
+    public final List<EnumType> getLiterals() {
+        return delegate.getLiterals();
+    }
+}

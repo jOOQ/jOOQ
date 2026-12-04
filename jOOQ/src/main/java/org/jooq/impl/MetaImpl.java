@@ -85,6 +85,7 @@ import static org.jooq.impl.DSL.row;
 import static org.jooq.impl.MetaSQL.M_ATTRIBUTES;
 import static org.jooq.impl.MetaSQL.M_COMMENTS;
 import static org.jooq.impl.MetaSQL.M_CONSTRAINT_FLAGS;
+import static org.jooq.impl.MetaSQL.M_ENUMS;
 import static org.jooq.impl.MetaSQL.M_SEQUENCES;
 import static org.jooq.impl.MetaSQL.M_SEQUENCES_INCLUDING_SYSTEM_SEQUENCES;
 import static org.jooq.impl.MetaSQL.M_SOURCES;
@@ -129,6 +130,7 @@ import org.jooq.Configuration;
 import org.jooq.ConstraintEnforcementStep;
 import org.jooq.DSLContext;
 import org.jooq.DataType;
+import org.jooq.EnumType;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
 import org.jooq.Index;
@@ -186,6 +188,7 @@ final class MetaImpl extends AbstractMeta {
     private static final Set<SQLDialect> EXPRESSION_COLUMN_GENERATOR      = SQLDialect.supportedBy(MYSQL);
     private static final Set<SQLDialect> NO_SUPPORT_SCHEMAS               = SQLDialect.supportedBy(FIREBIRD, SQLITE);
     private static final Set<SQLDialect> NO_SUPPORT_INDEXES               = SQLDialect.supportedBy(TRINO);
+    private static final Set<SQLDialect> NO_SUPPORT_NAMED_ENUMS           = SQLDialect.supportedBy(MARIADB, MYSQL);
     private static final Set<SQLDialect> SUPPORTS_CATALOGS                = SQLDialect.supportedBy(DUCKDB);
     private static final Set<SQLDialect> RTRIM_META_SQL_STRINGS           = SQLDialect.supportedBy(FIREBIRD);
 
@@ -510,6 +513,7 @@ final class MetaImpl extends AbstractMeta {
         private transient volatile Map<Name, String>         sourceCache;
         private transient volatile Map<Name, String>         commentCache;
         private transient volatile Map<Name, Result<Record>> attributeCache;
+        private transient volatile Map<Name, Result<Record>> enumCache;
         private transient volatile Map<Name, GenerationMode> identityCache;
         private transient volatile Map<Name, Generator>      generatorCache;
         private transient volatile Map<Name, Result<Record>> checkCache;
@@ -1093,6 +1097,71 @@ final class MetaImpl extends AbstractMeta {
             // [#8475] TODO: Support package UDTs
             if (attributeCache != null)
                 return attributeCache.get(name(MetaSchema.this.getCatalog().getName(), MetaSchema.this.getName()));
+            else
+                return null;
+        }
+
+        @Override
+        public List<DataType<? extends EnumType>> getEnums() {
+            if (empty)
+                return emptyList();
+
+            Result<Record> enums = getEnums0();
+            List<DataType<? extends EnumType>> result = new ArrayList<>();
+
+            if (enums != null) {
+                Map<String, List<String>> literals = new LinkedHashMap<>();
+
+                // [#9509] The query produces these columns:
+                // catalog, schema, column (unused), type name, literal, position
+                // Rows are ordered by type name and position
+                for (Record r : enums) {
+                    String type = r.get(3, String.class);
+
+                    // [#9509] Inline enum types of columns have no type name
+                    if (type != null) {
+                        List<String> l = literals.computeIfAbsent(type, k -> new ArrayList<>());
+                        String literal = r.get(4, String.class);
+
+                        // [#9509] Enum types without literals have a single NULL literal
+                        if (literal != null)
+                            l.add(literal);
+                    }
+                }
+
+                literals.forEach((type, l) -> result.add(
+                    new EnumLiteralsDataType(getQualifiedName().append(type), l)
+                ));
+            }
+
+            return result;
+        }
+
+        private final Result<Record> getEnums0() {
+            if (enumCache == null) {
+                // [#9509] MySQL style dialects only have inline enum types on columns, which aren't named enum types
+                final String sql = NO_SUPPORT_NAMED_ENUMS.contains(dialect()) ? null : M_ENUMS(dialect());
+
+                if (sql != null) {
+                    handleExceptions(() -> {
+                        Result<Record> result = meta(() -> "Error while fetching enum types for schema: " + this, meta ->
+                            withCatalog(getCatalog(), ctx(meta), ctx ->
+                                ctx.resultQuery(sql, MetaSchema.this.getName()).fetch()
+                            )
+                        );
+
+                        Map<Record, Result<Record>> groups = result.intoGroups(new Field[] { result.field(0), result.field(1) });
+
+                        enumCache = new LinkedHashMap<>();
+                        groups.forEach((k, v) -> enumCache.put(
+                            name(k.get(0, String.class), k.get(1, String.class)), v
+                        ));
+                    });
+                }
+            }
+
+            if (enumCache != null)
+                return enumCache.get(name(MetaSchema.this.getCatalog().getName(), MetaSchema.this.getName()));
             else
                 return null;
         }

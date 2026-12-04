@@ -1758,6 +1758,35 @@ public interface DataType<T> extends Named {
     boolean isEnum();
 
     /**
+     * The literals of this enum data type, in the order in which they are
+     * declared, or <code>null</code> if this data type is not an enum type
+     * (see {@link #isEnum()}).
+     * <p>
+     * Unlike {@link #getLiterals()}, this never requires an {@link EnumType}
+     * class, so it is the preferred way to access the literals of enum types
+     * that aren't backed by a Java class, such as those returned by
+     * {@link Meta#getEnums()}.
+     */
+    @Nullable
+    List<String> getLiteralStrings();
+
+    /**
+     * The literals of this enum data type as {@link EnumType} values, in the
+     * order in which they are declared, or <code>null</code> if this data type
+     * is not an enum type (see {@link #isEnum()}).
+     * <p>
+     * <strong>Beware:</strong> Enum data types that aren't backed by a Java
+     * {@link EnumType} class, such as those returned by
+     * {@link Meta#getEnums()} or by interpreted meta data, compile such a
+     * class in memory when this method is first called. This requires the
+     * JDK's compiler at runtime (it isn't available on a JRE, for example),
+     * and it may be slow. Prefer {@link #getLiteralStrings()} if you only need
+     * the literals.
+     */
+    @Nullable
+    List<EnumType> getLiterals();
+
+    /**
      * Whether this data type is a JSON type.
      */
     boolean isJSON();

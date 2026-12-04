@@ -37,6 +37,8 @@
  */
 package org.jooq.impl;
 
+import java.util.List;
+
 import org.jooq.Binding;
 import org.jooq.CharacterSet;
 import org.jooq.Collation;
@@ -45,6 +47,7 @@ import org.jooq.ContextConverter;
 import org.jooq.Converter;
 import org.jooq.ConverterContext;
 import org.jooq.DataType;
+import org.jooq.EnumType;
 import org.jooq.Field;
 import org.jooq.Generator;
 import org.jooq.Nullability;
@@ -182,5 +185,15 @@ final class LegacyConvertedDataType<T, U> extends DefaultDataType<U> {
         return t instanceof LegacyConvertedDataType
             || t instanceof ArrayDataType && isInstance(((ArrayDataType<?>) t).getArrayComponentDataType())
             || t instanceof DataTypeProxy && isInstance(((DataTypeProxy<?>) t).type());
+    }
+
+    @Override
+    public final List<String> getLiteralStrings() {
+        return delegate.getLiteralStrings();
+    }
+
+    @Override
+    public final List<EnumType> getLiterals() {
+        return delegate.getLiterals();
     }
 }

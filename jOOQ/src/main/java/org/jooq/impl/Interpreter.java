@@ -1103,6 +1103,9 @@ final class Interpreter {
 
             initTable(existing, query.$fields(), query.$as(), TableOptions.view(query.$as()));
         }
+        else if (query.$comment() != null) {
+            existing.comment(query.$comment());
+        }
         else
             throw unsupportedQuery(query);
     }

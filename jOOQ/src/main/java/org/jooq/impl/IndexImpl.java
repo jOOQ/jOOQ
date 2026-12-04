@@ -46,6 +46,7 @@ import static org.jooq.SQLDialect.MYSQL;
 // ...
 // ...
 import static org.jooq.impl.DSL.name;
+import static org.jooq.impl.Tools.EMPTY_FIELD;
 import static org.jooq.impl.Tools.EMPTY_SORTFIELD;
 
 import java.util.Arrays;
@@ -54,6 +55,7 @@ import java.util.Set;
 
 import org.jooq.Condition;
 import org.jooq.Context;
+import org.jooq.Field;
 import org.jooq.Index;
 import org.jooq.Name;
 import org.jooq.OrderField;
@@ -70,6 +72,7 @@ class IndexImpl extends AbstractNamed implements Index, UNotYetImplemented {
 
     private final Table<?>                   table;
     private final SortField<?>[]             fields;
+    private final Field<?>[]                 include;
     private final Condition                  where;
     private final boolean                    unique;
 
@@ -78,15 +81,21 @@ class IndexImpl extends AbstractNamed implements Index, UNotYetImplemented {
     }
 
     IndexImpl(Name name, Table<?> table, OrderField<?>[] fields, Condition where, boolean unique) {
+        this(name, table, fields, EMPTY_FIELD, where, unique);
+    }
+
+    IndexImpl(Name name, Table<?> table, OrderField<?>[] fields, Field<?>[] include, Condition where, boolean unique) {
         super(name.empty() ? name : qualify(table, name), CommentImpl.NO_COMMENT);
 
         this.table = table;
         this.fields = Tools.sortFields(fields);
+        this.include = include;
         this.where = where;
         this.unique = unique;
     }
 
     final SortField<?>[] $fields() { return fields; }
+    final Field<?>[]     $include() { return include; }
     final boolean        $unique() { return unique; }
     final Condition      $where()  { return where; }
 
@@ -130,6 +139,11 @@ class IndexImpl extends AbstractNamed implements Index, UNotYetImplemented {
     @Override
     public final List<SortField<?>> getFields() {
         return Arrays.asList(fields);
+    }
+
+    @Override
+    public final List<Field<?>> getInclude() {
+        return Arrays.asList(include);
     }
 
     @Override

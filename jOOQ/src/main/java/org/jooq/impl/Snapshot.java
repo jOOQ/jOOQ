@@ -230,6 +230,10 @@ final class Snapshot extends AbstractMeta {
 
                     // [#9009] TODO NULLS FIRST / NULLS LAST
                 }, SortField[]::new),
+                map(index.getInclude(), field -> {
+                    Field<?> f = field(field.getName());
+                    return f != null ? f : field;
+                }, Field[]::new),
                 index.getWhere(),
                 index.getUnique()
             ));

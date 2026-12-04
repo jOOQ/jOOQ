@@ -68,6 +68,14 @@ public interface Index extends TableElement {
     List<SortField<?>> getFields();
 
     /**
+     * The non-key fields that are included in this covering index, e.g. using
+     * <code>CREATE INDEX … INCLUDE (…)</code>, or an empty list, if this
+     * index doesn't include any non-key fields.
+     */
+    @NotNull
+    List<Field<?>> getInclude();
+
+    /**
      * The condition of a filtered / partial index, or <code>null</code>, if
      * this is an ordinary index.
      */

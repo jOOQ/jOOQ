@@ -80,6 +80,7 @@ import org.jooq.CreateDomainAsStep;
 import org.jooq.CreateDomainConstraintStep;
 import org.jooq.CreateDomainDefaultStep;
 import org.jooq.CreateIndexIncludeStep;
+import org.jooq.CreateIndexWhereStep;
 import org.jooq.CreateSequenceAsStep;
 import org.jooq.CreateSequenceFlagsStep;
 import org.jooq.CreateTableOnCommitStep;
@@ -376,7 +377,8 @@ final class DDL {
                     : ctx.createIndex(i))
             .on(i.getTable(), i.getFields());
 
-        return i.getWhere() != null ? s1.where(i.getWhere()) : s1;
+        CreateIndexWhereStep s2 = i.getInclude().isEmpty() ? s1 : s1.include(i.getInclude());
+        return i.getWhere() != null ? s2.where(i.getWhere()) : s2;
     }
 
     final List<Query> createForeignKey(Table<?> table) {

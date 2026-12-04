@@ -48,6 +48,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import org.jooq.Check;
+import org.jooq.Field;
 import org.jooq.ForeignKey;
 import org.jooq.Index;
 import org.jooq.Key;
@@ -139,6 +140,20 @@ final class Comparators {
                 SortOrder d1 = s1.getOrder(); if (d1 == DEFAULT) d1 = ASC;
                 SortOrder d2 = s2.getOrder(); if (d2 == DEFAULT) d2 = ASC;
                 c = d1.compareTo(d2);
+                if (c != 0)
+                    return c;
+            }
+
+            // [#20702] Included fields
+            List<Field<?>> i1 = o1.getInclude();
+            List<Field<?>> i2 = o2.getInclude();
+
+            c = i1.size() - i2.size();
+            if (c != 0)
+                return c;
+
+            for (int i = 0; i < i1.size(); i++) {
+                c = i1.get(i).getName().compareTo(i2.get(i).getName());
                 if (c != 0)
                     return c;
             }

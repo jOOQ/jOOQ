@@ -542,12 +542,18 @@ final class Interpreter {
 
         indexLoop:
         while (it1.hasNext()) {
-            for (MutableSortField msf : it1.next().fields) {
+            MutableIndex index = it1.next();
+
+            for (MutableSortField msf : index.fields) {
                 if (fields.contains(msf.field)) {
                     it1.remove();
                     continue indexLoop;
                 }
             }
+
+            // [#20702] Dropping an included column drops the index, as in PostgreSQL
+            if (anyMatch(index.include, mf -> fields.contains(mf)))
+                it1.remove();
         }
 
         // Actual removal
@@ -1382,7 +1388,8 @@ final class Interpreter {
         }
 
         List<MutableSortField> mtf = mt.sortFields(query.$on());
-        mt.indexes.add(new MutableIndex((UnqualifiedName) index.getUnqualifiedName(), mt, mtf, query.$unique(), query.$where()));
+        List<MutableField> mti = mt.fields(query.$include(), true);
+        mt.indexes.add(new MutableIndex((UnqualifiedName) index.getUnqualifiedName(), mt, mtf, mti, query.$unique(), query.$where()));
     }
 
     private final void accept0(AlterIndexImpl query) {
@@ -3065,14 +3072,20 @@ final class Interpreter {
     private final class MutableIndex extends MutableNamed {
         MutableTable           table;
         List<MutableSortField> fields;
+        List<MutableField>     include;
         boolean                unique;
         Condition              where;
 
         MutableIndex(UnqualifiedName name, MutableTable table, List<MutableSortField> fields, boolean unique, Condition where) {
+            this(name, table, fields, new ArrayList<>(), unique, where);
+        }
+
+        MutableIndex(UnqualifiedName name, MutableTable table, List<MutableSortField> fields, List<MutableField> include, boolean unique, Condition where) {
             super(name);
 
             this.table = table;
             this.fields = fields;
+            this.include = include;
             this.unique = unique;
             this.where = where;
         }
@@ -3102,6 +3115,7 @@ final class Interpreter {
                     name(),
                     t,
                     map(fields, msf -> t.field(msf.name()).sort(msf.sort), SortField[]::new),
+                    map(include, mf -> t.field(mf.name()), Field[]::new),
                     where,
                     unique
                 ));

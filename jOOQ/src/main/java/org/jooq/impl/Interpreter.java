@@ -960,6 +960,8 @@ final class Interpreter {
             existing.name((UnqualifiedName) query.$renameTo().getUnqualifiedName());
         else if (query.$as() != null)
             initTable(existing, query.$fields(), query.$as(), TableOptions.view(query.$as()));
+        else if (query.$comment() != null)
+            existing.comment(query.$comment());
         else
             throw unsupportedQuery(query);
     }

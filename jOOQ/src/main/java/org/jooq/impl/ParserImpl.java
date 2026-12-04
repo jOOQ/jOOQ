@@ -570,6 +570,7 @@ import org.jooq.AlterTableDropStep;
 import org.jooq.AlterTableFinalStep;
 import org.jooq.AlterTableStep;
 import org.jooq.AlterTypeStep;
+import org.jooq.AlterViewStep;
 import org.jooq.ArrayAggOrderByStep;
 import org.jooq.Block;
 import org.jooq.CaseConditionStep;
@@ -4736,28 +4737,31 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         }
         else if (fields.length > 0)
             throw expected("AS");
-        else if (parseKeywordIf("RENAME")) {
-            parseKeyword("AS", "TO");
-            Table<?> newName = parseTableName();
 
-            return (
-                  ifExists
-                ? materialized
-                    ? dsl.alterMaterializedViewIfExists(oldName)
-                    : dsl.alterViewIfExists(oldName)
-                : materialized
-                    ? dsl.alterMaterializedView(oldName)
-                    : dsl.alterView(oldName)
-            ).renameTo(newName);
+        AlterViewStep s1 = ifExists
+            ? materialized
+                ? dsl.alterMaterializedViewIfExists(oldName)
+                : dsl.alterViewIfExists(oldName)
+            : materialized
+                ? dsl.alterMaterializedView(oldName)
+                : dsl.alterView(oldName);
+
+        if (parseKeywordIf("RENAME")) {
+            parseKeyword("AS", "TO");
+            return s1.renameTo(parseTableName());
         }
         else if (parseKeywordIf("OWNER TO") && parseUser() != null)
             return IGNORE.get();
         else if (parseKeywordIf("SET"))
-            return (materialized
-                ? dsl.alterMaterializedView(oldName)
-                : dsl.alterView(oldName)).comment(parseOptionsDescription());
+            return s1.comment(parseOptionsDescription());
+
+        // [#20705] ALTER VIEW .. COMMENT, like ALTER TABLE .. COMMENT
+        else if (parseKeywordIf("COMMENT")) {
+            parseEqualOrIsIf();
+            return s1.comment(parseComment());
+        }
         else
-            throw expected("AS", "OWNER TO", "RENAME", "SET");
+            throw expected("AS", "COMMENT", "OWNER TO", "RENAME", "SET");
     }
 
     private final Comment parseOptionsDescription() {

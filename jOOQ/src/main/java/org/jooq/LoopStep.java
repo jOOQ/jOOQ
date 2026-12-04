@@ -86,4 +86,3 @@ package org.jooq;
 
 
 
-

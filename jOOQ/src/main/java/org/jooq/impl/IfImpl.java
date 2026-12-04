@@ -337,4 +337,3 @@ package org.jooq.impl;
 
 
 
-

@@ -102,4 +102,3 @@ package org.jooq;
 
 
 
-

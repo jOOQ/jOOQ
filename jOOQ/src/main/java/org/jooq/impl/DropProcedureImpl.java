@@ -266,4 +266,3 @@ package org.jooq.impl;
 
 
 
-

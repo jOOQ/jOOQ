@@ -650,6 +650,9 @@ final class Interpreter {
             else
                 throw unsupportedQuery(query);
         }
+        else if (query.$comment() != null) {
+            existing.comment(query.$comment());
+        }
         else if (query.$renameTo() != null && checkNotExists(schema, query.$renameTo())) {
             existing.name((UnqualifiedName) query.$renameTo().getUnqualifiedName());
         }

@@ -381,6 +381,8 @@ implements
     final Field<?>                 $renameColumnTo()                   { return renameColumnTo; }
     final Constraint               $renameConstraint()                 { return renameConstraint; }
     final Constraint               $renameConstraintTo()               { return renameConstraintTo; }
+    final Index                    $renameIndex()                      { return renameIndex; }
+    final Index                    $renameIndexTo()                    { return renameIndexTo; }
     final List<Field<?>>           $dropColumns()                      { return dropColumns; }
     final Cascade                  $dropCascade()                      { return dropCascade; }
     final Constraint               $dropConstraint()                   { return dropConstraint; }

@@ -762,6 +762,16 @@ final class Interpreter {
             else
                 mc.name((UnqualifiedName) query.$renameConstraintTo().getUnqualifiedName());
         }
+        else if (query.$renameIndex() != null) {
+            MutableIndex index = index(table, query.$renameIndex(), false, true);
+
+            if (index == null)
+                return;
+            else if (index(table, query.$renameIndexTo(), false, false) == null)
+                index.name((UnqualifiedName) query.$renameIndexTo().getUnqualifiedName());
+            else if (throwIfMetaLookupFails())
+                throw alreadyExists(query.$renameIndexTo());
+        }
         else if (query.$alterConstraint() != null) {
             MutableConstraint c = existing.constraint(query.$alterConstraint(), true);
 

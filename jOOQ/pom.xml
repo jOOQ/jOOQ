@@ -30,6 +30,7 @@
 
     <build>
         <plugins>
+
             <!-- [jOOQ/jOOQ#20683] jOOQ's own API still supports and references many dialects
                  and types that are deprecated for removal (e.g. in @Support annotations), which
                  produces thousands of [removal] warnings that hide relevant ones. Other modules
@@ -43,6 +44,7 @@
                     </compilerArgs>
                 </configuration>
             </plugin>
+
 
             <plugin>
                 <groupId>org.apache.felix</groupId>
@@ -103,8 +105,7 @@
                     <configuration>
     
                         <!-- [#13703] Validate at least HTML correctness -->
-                        <additionalparam>-Xdoclint:html</additionalparam>
-                        <additionalOptions>-Xdoclint:html</additionalOptions>
+                        <doclint>html</doclint>
                     </configuration>
                 </plugin>
             </plugins>

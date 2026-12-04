@@ -723,8 +723,7 @@
                         <locale>en</locale>
 
                         <!-- Avoid running into Java 8's very restrictive doclint issues -->
-                        <additionalparam>-Xdoclint:none</additionalparam>
-                        <additionalOptions>-Xdoclint:none</additionalOptions>
+                        <doclint>none</doclint>
                     </configuration>
                 </plugin>
 
@@ -821,7 +820,7 @@
                 </plugin>
 
                 <plugin>
-                    <groupId>org.eclipse.xtend</groupId>
+                    <groupId>org.eclipse.xtext</groupId>
                     <artifactId>xtend-maven-plugin</artifactId>
                     <version>${xtend.version}</version>
 

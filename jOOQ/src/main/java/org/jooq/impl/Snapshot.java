@@ -45,6 +45,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.ListIterator;
 import java.util.function.Predicate;
 
 import org.jooq.Catalog;
@@ -250,17 +251,19 @@ final class Snapshot extends AbstractMeta {
 
             // TODO: Is there a better way than temporarily keeping the wrong
             //       ReferenceImpl in this list until we "know better"?
-            for (int i = 0; i < foreignKeys.size(); i++) {
-                ForeignKey<R, ?> fk = foreignKeys.get(i);
+            // Use a ListIterator, so that removing an element doesn't skip
+            // the element that follows it.
+            for (ListIterator<ForeignKey<R, ?>> it = foreignKeys.listIterator(); it.hasNext();) {
+                ForeignKey<R, ?> fk = it.next();
                 UniqueKey<?> uk = lookupUniqueKey(fk);
 
                 // [#10823] [#11287] There are numerous reasons why a UNIQUE
                 // constraint may not be known to our meta model. Let's just
                 // prevent exceptions here
                 if (uk == null)
-                    foreignKeys.remove(i);
+                    it.remove();
                 else
-                    foreignKeys.set(i, copyFK(this, uk, fk));
+                    it.set(copyFK(this, uk, fk));
             }
         }
 

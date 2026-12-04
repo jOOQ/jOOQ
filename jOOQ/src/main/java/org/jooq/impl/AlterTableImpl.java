@@ -353,6 +353,7 @@ implements
     final boolean                  $ifExistsColumn()                   { return ifExistsColumn; }
     final boolean                  $ifExistsConstraint()               { return ifExistsConstraint; }
     final boolean                  $ifNotExistsColumn()                { return ifNotExistsColumn; }
+    final Comment                  $comment()                          { return comment; }
     final List<TableElement>       $add()                              { return add; }
     final Field<?>                 $addColumn()                        { return addColumn; }
     final DataType<?>              $addColumnType()                    { return addColumnType; }

@@ -5352,6 +5352,13 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             return storageStep;
     }
 
+    private final boolean parseEqualOrIsIf() {
+        if (!parseIf('='))
+            parseKeywordIf("IS");
+
+        return true;
+    }
+
     private static final record ParseInlineConstraints(DataType<?> type, Comment fieldComment, boolean primary, boolean identity, boolean hidden, boolean readonly) {}
 
     private final ParseInlineConstraints parseInlineConstraints(

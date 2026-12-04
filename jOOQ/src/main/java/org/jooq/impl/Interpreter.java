@@ -725,6 +725,9 @@ final class Interpreter {
                 : query.$changeColumnType().nullability()
             );
         }
+        else if (query.$comment() != null) {
+            existing.comment(query.$comment());
+        }
         else if (query.$renameTo() != null && checkNotExists(schema, query.$renameTo())) {
             existing.name((UnqualifiedName) query.$renameTo().getUnqualifiedName());
         }

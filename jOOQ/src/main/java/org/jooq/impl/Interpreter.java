@@ -1706,10 +1706,12 @@ final class Interpreter {
         else if (query.$dropDefault()) {
             existing.type = existing.type.defaultValue((Field) null);
         }
-
-        // TODO: Implement these
-        // else if (query.$setNotNull()) {}
-        // else if (query.$dropNotNull()) {}
+        else if (query.$setNotNull()) {
+            existing.type = existing.type.notNull();
+        }
+        else if (query.$dropNotNull()) {
+            existing.type = existing.type.null_();
+        }
         else
             throw unsupportedQuery(query);
     }

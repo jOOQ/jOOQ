@@ -6041,8 +6041,16 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             }
         }
         else if (parseKeywordIf("FROM")) {
+            DataType<?> dataType = parseDataType();
+
+            // [#10239] SQL Server alias types support NULL / NOT NULL constraints
+            if (parseKeywordIf("NOT NULL"))
+                dataType = dataType.notNull();
+            else if (parseKeywordIf("NULL"))
+                dataType = dataType.null_();
+
             return (ifNotExists ? dsl.createDomainIfNotExists(name) : dsl.createDomain(name))
-                .as(parseDataType());
+                .as(dataType);
         }
         else
             throw expected("AS", "FROM");
@@ -7499,22 +7507,13 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         Domain<?> domainName = parseDomainName();
         parseKeyword("AS");
         DataType<?> dataType = parseDataType();
-
-        CreateDomainDefaultStep<?> s1 = ifNotExists
-           ? dsl.createDomainIfNotExists(domainName).as(dataType)
-           : dsl.createDomain(domainName).as(dataType);
-
-        CreateDomainConstraintStep s2 = parseKeywordIf("DEFAULT")
-           ? s1.default_((Field) parseField())
-           : s1;
-
+        Field<?> default_ = parseKeywordIf("DEFAULT") ? parseField() : null;
         List<Constraint> constraints = new ArrayList<>();
 
         constraintLoop:
         for (;;) {
             ConstraintTypeStep constraint = parseConstraintNameSpecificationIf();
 
-            // TODO: NOT NULL constraints
             if (parseKeywordIf("CHECK")) {
                 constraints.add(parseCheckSpecification(constraint));
                 continue constraintLoop;
@@ -7522,8 +7521,26 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             else if (constraint != null)
                 throw expected("CHECK", "CONSTRAINT");
 
+            // [#10239] The DataType's nullability models the domain's NOT NULL constraint
+            else if (parseKeywordIf("NOT NULL")) {
+                dataType = dataType.notNull();
+                continue constraintLoop;
+            }
+            else if (parseKeywordIf("NULL")) {
+                dataType = dataType.null_();
+                continue constraintLoop;
+            }
+
             break;
         }
+
+        CreateDomainDefaultStep<?> s1 = ifNotExists
+           ? dsl.createDomainIfNotExists(domainName).as(dataType)
+           : dsl.createDomain(domainName).as(dataType);
+
+        CreateDomainConstraintStep s2 = default_ != null
+           ? s1.default_((Field) default_)
+           : s1;
 
         if (!constraints.isEmpty())
             s2 = s2.constraints(constraints);

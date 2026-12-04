@@ -1491,7 +1491,7 @@ final class Interpreter {
     private final void accept0(AlterTypeImpl query) {
         Type<?> type = query.$type();
         MutableSchema schema = getSchema(type.getSchema());
-        MutableUDT existing = schema.udt(type);
+        MutableType existing = udtOrEnum(schema, type);
         if (existing == null) {
             if (!query.$ifExists() && throwIfMetaLookupFails())
                 throw notExists(type);
@@ -1499,11 +1499,78 @@ final class Interpreter {
             return;
         }
 
-        if (query.$renameTo() != null && checkNotExists(schema, query.$renameTo())) {
-            existing.name((UnqualifiedName) query.$renameTo().getUnqualifiedName());
+        if (query.$renameTo() != null) {
+            if (checkNotExists(schema, query.$renameTo()))
+                existing.name((UnqualifiedName) query.$renameTo().getUnqualifiedName());
+        }
+
+        // [#20700] ALTER TYPE .. SET SCHEMA
+        else if (query.$setSchema() != null) {
+            MutableSchema target = getSchema(query.$setSchema());
+
+            if (target == null || target == schema)
+                return;
+            else if (!checkNotExists(target, type))
+                return;
+
+            if (existing instanceof MutableUDT u) {
+                ((MutableNamedList<MutableUDT>) schema.udts).removeWithoutDrop(u);
+                target.udts.add(u);
+            }
+            else if (existing instanceof MutableEnum e) {
+                ((MutableNamedList<MutableEnum>) schema.enums).removeWithoutDrop(e);
+                target.enums.add(e);
+            }
+
+            existing.schema = target;
+        }
+
+        // [#20700] ALTER TYPE .. ADD VALUE
+        else if (query.$addValue() != null) {
+            MutableEnum e = enumType(query, existing);
+            String value = enumLiteral(query, query.$addValue());
+
+            if (e.literals.contains(value)) {
+                if (throwIfMetaLookupFails())
+                    throw exception("Enum literal already exists in type " + type.getQualifiedName() + ": " + value);
+                else
+                    return;
+            }
+
+            e.literals.add(value);
+        }
+
+        // [#20700] ALTER TYPE .. RENAME VALUE
+        else if (query.$renameValue() != null) {
+            MutableEnum e = enumType(query, existing);
+            String from = enumLiteral(query, query.$renameValue());
+            String to = enumLiteral(query, query.$renameValueTo());
+            int i = e.literals.indexOf(from);
+
+            if (i < 0) {
+                if (throwIfMetaLookupFails())
+                    throw exception("Enum literal does not exist in type " + type.getQualifiedName() + ": " + from);
+                else
+                    return;
+            }
+            else if (e.literals.contains(to)) {
+                if (throwIfMetaLookupFails())
+                    throw exception("Enum literal already exists in type " + type.getQualifiedName() + ": " + to);
+                else
+                    return;
+            }
+
+            e.literals.set(i, to);
         }
         else
             throw unsupportedQuery(query);
+    }
+
+    private final MutableEnum enumType(Query query, MutableType type) {
+        if (type instanceof MutableEnum e)
+            return e;
+        else
+            throw exception("Type is not an enum type: " + type.qualifiedName());
     }
 
     private final void accept0(DropTypeImpl query) {
@@ -1553,12 +1620,12 @@ final class Interpreter {
             return;
         }
 
+        // [#10239] NOT NULL constraints are modelled by the DataType's nullability
         MutableDomain md = new MutableDomain((UnqualifiedName) domain.getUnqualifiedName(), schema, query.$dataType());
 
         if (query.$default_() != null)
             md.type = md.type.default_((Field) query.$default_());
 
-        // TODO: Support NOT NULL constraints
         if (query.$constraints() != null)
             for (Constraint constraint : query.$constraints())
                 if (constraint instanceof QOM.Check c)
@@ -2033,7 +2100,9 @@ final class Interpreter {
     }
 
     private final boolean checkNotExists(MutableSchema schema, Type<?> type) {
-        MutableUDT mu = schema.udt(type);
+
+        // [#20700] All types share the same namespace
+        MutableType mu = schema.type(type);
 
         if (mu != null)
             if (throwIfMetaLookupFails())
@@ -3399,6 +3468,14 @@ final class Interpreter {
             N removed = delegate.remove(index);
             removed.onDrop();
             return removed;
+        }
+
+        /**
+         * Remove an element without dropping it, e.g. when moving it to
+         * another list.
+         */
+        final boolean removeWithoutDrop(N element) {
+            return delegate.remove(element);
         }
     }
 

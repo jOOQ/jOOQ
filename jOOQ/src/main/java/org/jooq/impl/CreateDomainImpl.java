@@ -168,6 +168,9 @@ implements
         return !NO_SUPPORT_IF_NOT_EXISTS.contains(ctx.dialect());
     }
 
+    // [#10239] Dialects without NOT NULL domain constraints, where they are emulated using CHECK (VALUE IS NOT NULL)
+    private static final Set<SQLDialect> EMULATE_NOT_NULL         = SQLDialect.supportedBy(H2, HSQLDB);
+
     @Override
     public final void accept(Context<?> ctx) {
         if (ifNotExists && !supportsIfNotExists(ctx))
@@ -197,17 +200,27 @@ implements
         if (default_ != null)
             ctx.sql(' ').visit(K_DEFAULT).sql(' ').visit(default_);
 
-        if (!Tools.isEmpty(constraints)) {
+        List<Constraint> c = constraints == null ? new ArrayList<>() : new ArrayList<>(constraints);
+
+        // [#10239] The DataType's nullability models the domain's NOT NULL constraint
+        if (!dataType.nullable()) {
+            if (EMULATE_NOT_NULL.contains(ctx.dialect()))
+                c.add(0, DSL.check(DSL.field("{0}", K_VALUE).isNotNull()));
+            else
+                ctx.sql(' ').visit(K_NOT_NULL);
+        }
+
+        if (!c.isEmpty()) {
             if (ctx.family() == FIREBIRD) {
-                ctx.formatSeparator().visit(DSL.check(DSL.and(Tools.map(constraints, c -> ((QOM.Check) c).$condition()))));
+                ctx.formatSeparator().visit(DSL.check(DSL.and(Tools.map(c, x -> ((QOM.Check) x).$condition()))));
             }
             else {
-                boolean indent = constraints.size() > 1;
+                boolean indent = c.size() > 1;
 
                 if (indent)
                     ctx.formatSeparator().formatIndentStart();
 
-                for (Constraint constraint : constraints)
+                for (Constraint constraint : c)
                     if (indent)
                         ctx.formatSeparator().visit(constraint);
                     else

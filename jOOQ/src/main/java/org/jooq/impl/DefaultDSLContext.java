@@ -4222,32 +4222,32 @@ public class DefaultDSLContext extends AbstractScope implements DSLContext, Seri
     }
 
     @Override
-    public org.jooq.DropSequenceFinalStep dropSequence(@Stringly.Name String sequence) {
+    public org.jooq.DropSequenceStep dropSequence(@Stringly.Name String sequence) {
         return new DropSequenceImpl(configuration(), DSL.sequence(DSL.name(sequence)), false);
     }
 
     @Override
-    public org.jooq.DropSequenceFinalStep dropSequence(Name sequence) {
+    public org.jooq.DropSequenceStep dropSequence(Name sequence) {
         return new DropSequenceImpl(configuration(), DSL.sequence(sequence), false);
     }
 
     @Override
-    public org.jooq.DropSequenceFinalStep dropSequence(Sequence<?> sequence) {
+    public org.jooq.DropSequenceStep dropSequence(Sequence<?> sequence) {
         return new DropSequenceImpl(configuration(), sequence, false);
     }
 
     @Override
-    public org.jooq.DropSequenceFinalStep dropSequenceIfExists(@Stringly.Name String sequence) {
+    public org.jooq.DropSequenceStep dropSequenceIfExists(@Stringly.Name String sequence) {
         return new DropSequenceImpl(configuration(), DSL.sequence(DSL.name(sequence)), true);
     }
 
     @Override
-    public org.jooq.DropSequenceFinalStep dropSequenceIfExists(Name sequence) {
+    public org.jooq.DropSequenceStep dropSequenceIfExists(Name sequence) {
         return new DropSequenceImpl(configuration(), DSL.sequence(sequence), true);
     }
 
     @Override
-    public org.jooq.DropSequenceFinalStep dropSequenceIfExists(Sequence<?> sequence) {
+    public org.jooq.DropSequenceStep dropSequenceIfExists(Sequence<?> sequence) {
         return new DropSequenceImpl(configuration(), sequence, true);
     }
 

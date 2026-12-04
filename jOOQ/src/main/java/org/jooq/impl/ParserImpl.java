@@ -660,6 +660,7 @@ import org.jooq.DropDomainCascadeStep;
 import org.jooq.DropIndexCascadeStep;
 import org.jooq.DropIndexOnStep;
 import org.jooq.DropSchemaStep;
+import org.jooq.DropSequenceStep;
 // ...
 import org.jooq.DropTableStep;
 // ...
@@ -5171,11 +5172,18 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         boolean ifExists = parseKeywordIf("IF EXISTS");
         Sequence<?> sequenceName = parseSequenceName();
         ifExists = ifExists || parseKeywordIf("IF EXISTS");
-        parseKeywordIf("RESTRICT");
 
-        return ifExists
+        DropSequenceStep s = ifExists
             ? dsl.dropSequenceIfExists(sequenceName)
             : dsl.dropSequence(sequenceName);
+
+        // [#20703] CASCADE and RESTRICT
+        if (parseKeywordIf("CASCADE"))
+            return s.cascade();
+        else if (parseKeywordIf("RESTRICT"))
+            return s.restrict();
+        else
+            return s;
     }
 
 

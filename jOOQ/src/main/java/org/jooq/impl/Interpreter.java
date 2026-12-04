@@ -1236,7 +1236,37 @@ final class Interpreter {
             return;
         }
 
+        // [#20703] Without explicit CASCADE or RESTRICT, referencing column defaults are left untouched,
+        //          for backwards compatibility. Only top level sequence functions are recognised, e.g.
+        //          DEFAULT nextval('s'), not nested ones, e.g. DEFAULT coalesce(nextval('s'), 0)
+        if (query.$cascade() != null) {
+            List<MutableField> referencingFields = new ArrayList<>();
+
+            for (MutableTable mt : tables())
+                for (MutableField mf : mt.fields)
+                    if (referencesSequence(mf.type.defaultValue(), existing))
+                        referencingFields.add(mf);
+
+            if (!referencingFields.isEmpty()) {
+                if (query.$cascade() == RESTRICT)
+                    throw exception("Sequence " + sequence.getQualifiedName() + " is still being referenced by column defaults: " + referencingFields);
+
+                for (MutableField mf : referencingFields)
+                    mf.type = mf.type.defaultValue((Field) null);
+            }
+        }
+
         schema.sequences.remove(existing);
+    }
+
+    private final boolean referencesSequence(Field<?> field, MutableSequence sequence) {
+        Sequence<?> s = SequenceImpl.sequence(field);
+
+        if (s == null)
+            return false;
+
+        MutableSchema schema = getSchema(s.getSchema());
+        return schema != null && schema.sequence(s) == sequence;
     }
 
 

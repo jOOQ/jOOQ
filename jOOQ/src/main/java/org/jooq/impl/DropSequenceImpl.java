@@ -53,6 +53,7 @@ import org.jooq.*;
 import org.jooq.Function1;
 import org.jooq.Record;
 import org.jooq.conf.ParamType;
+import org.jooq.impl.QOM.Cascade;
 import org.jooq.tools.StringUtils;
 
 import java.util.ArrayList;
@@ -75,21 +76,54 @@ extends
     AbstractDDLQuery
 implements
     QOM.DropSequence,
+    DropSequenceStep,
     DropSequenceFinalStep
 {
 
     final Sequence<?> sequence;
     final boolean     ifExists;
+          Cascade     cascade;
 
     DropSequenceImpl(
         Configuration configuration,
         Sequence<?> sequence,
         boolean ifExists
     ) {
+        this(
+            configuration,
+            sequence,
+            ifExists,
+            null
+        );
+    }
+
+    DropSequenceImpl(
+        Configuration configuration,
+        Sequence<?> sequence,
+        boolean ifExists,
+        Cascade cascade
+    ) {
         super(configuration);
 
         this.sequence = sequence;
         this.ifExists = ifExists;
+        this.cascade = cascade;
+    }
+
+    // -------------------------------------------------------------------------
+    // XXX: DSL API
+    // -------------------------------------------------------------------------
+
+    @Override
+    public final DropSequenceImpl cascade() {
+        this.cascade = Cascade.CASCADE;
+        return this;
+    }
+
+    @Override
+    public final DropSequenceImpl restrict() {
+        this.cascade = Cascade.RESTRICT;
+        return this;
     }
 
     // -------------------------------------------------------------------------
@@ -127,7 +161,11 @@ implements
 
         ctx.sql(' ').visit(sequence);
 
-        if (ctx.family() == DERBY)
+        if (cascade == Cascade.CASCADE)
+            ctx.sql(' ').visit(K_CASCADE);
+
+        // [#20703] Derby requires the RESTRICT keyword
+        else if (cascade == Cascade.RESTRICT || ctx.family() == DERBY)
             ctx.sql(' ').visit(K_RESTRICT);
     }
 
@@ -148,18 +186,29 @@ implements
     }
 
     @Override
+    public final Cascade $cascade() {
+        return cascade;
+    }
+
+    @Override
     public final QOM.DropSequence $sequence(Sequence<?> newValue) {
-        return $constructor().apply(newValue, $ifExists());
+        return $constructor().apply(newValue, $ifExists(), $cascade());
     }
 
     @Override
     public final QOM.DropSequence $ifExists(boolean newValue) {
-        return $constructor().apply($sequence(), newValue);
+        return $constructor().apply($sequence(), newValue, $cascade());
     }
 
-    public final Function2<? super Sequence<?>, ? super Boolean, ? extends QOM.DropSequence> $constructor() {
-        return (a1, a2) -> new DropSequenceImpl(configuration(), a1, a2);
+    @Override
+    public final QOM.DropSequence $cascade(Cascade newValue) {
+        return $constructor().apply($sequence(), $ifExists(), newValue);
     }
+
+    public final Function3<? super Sequence<?>, ? super Boolean, ? super Cascade, ? extends QOM.DropSequence> $constructor() {
+        return (a1, a2, a3) -> new DropSequenceImpl(configuration(), a1, a2, a3);
+    }
+
 
 
 

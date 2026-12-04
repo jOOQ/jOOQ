@@ -10876,7 +10876,7 @@ public class DSL {
      */
     @NotNull @CheckReturnValue
     @Support({ CUBRID, DERBY, DUCKDB, FIREBIRD, H2, HSQLDB, MARIADB, POSTGRES, YUGABYTEDB })
-    public static org.jooq.DropSequenceFinalStep dropSequence(@Stringly.Name String sequence) {
+    public static org.jooq.DropSequenceStep dropSequence(@Stringly.Name String sequence) {
         return dsl().dropSequence(sequence);
     }
 
@@ -10891,7 +10891,7 @@ public class DSL {
      */
     @NotNull @CheckReturnValue
     @Support({ CUBRID, DERBY, DUCKDB, FIREBIRD, H2, HSQLDB, MARIADB, POSTGRES, YUGABYTEDB })
-    public static org.jooq.DropSequenceFinalStep dropSequence(Name sequence) {
+    public static org.jooq.DropSequenceStep dropSequence(Name sequence) {
         return dsl().dropSequence(sequence);
     }
 
@@ -10906,7 +10906,7 @@ public class DSL {
      */
     @NotNull @CheckReturnValue
     @Support({ CUBRID, DERBY, DUCKDB, FIREBIRD, H2, HSQLDB, MARIADB, POSTGRES, YUGABYTEDB })
-    public static org.jooq.DropSequenceFinalStep dropSequence(Sequence<?> sequence) {
+    public static org.jooq.DropSequenceStep dropSequence(Sequence<?> sequence) {
         return dsl().dropSequence(sequence);
     }
 
@@ -10921,7 +10921,7 @@ public class DSL {
      */
     @NotNull @CheckReturnValue
     @Support({ CUBRID, DUCKDB, FIREBIRD, H2, HSQLDB, MARIADB, POSTGRES, YUGABYTEDB })
-    public static org.jooq.DropSequenceFinalStep dropSequenceIfExists(@Stringly.Name String sequence) {
+    public static org.jooq.DropSequenceStep dropSequenceIfExists(@Stringly.Name String sequence) {
         return dsl().dropSequenceIfExists(sequence);
     }
 
@@ -10936,7 +10936,7 @@ public class DSL {
      */
     @NotNull @CheckReturnValue
     @Support({ CUBRID, DUCKDB, FIREBIRD, H2, HSQLDB, MARIADB, POSTGRES, YUGABYTEDB })
-    public static org.jooq.DropSequenceFinalStep dropSequenceIfExists(Name sequence) {
+    public static org.jooq.DropSequenceStep dropSequenceIfExists(Name sequence) {
         return dsl().dropSequenceIfExists(sequence);
     }
 
@@ -10951,7 +10951,7 @@ public class DSL {
      */
     @NotNull @CheckReturnValue
     @Support({ CUBRID, DUCKDB, FIREBIRD, H2, HSQLDB, MARIADB, POSTGRES, YUGABYTEDB })
-    public static org.jooq.DropSequenceFinalStep dropSequenceIfExists(Sequence<?> sequence) {
+    public static org.jooq.DropSequenceStep dropSequenceIfExists(Sequence<?> sequence) {
         return dsl().dropSequenceIfExists(sequence);
     }
 

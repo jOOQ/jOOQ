@@ -11918,7 +11918,7 @@ public interface DSLContext extends Scope {
      */
     @NotNull @CheckReturnValue
     @Support({ CUBRID, DERBY, DUCKDB, FIREBIRD, H2, HSQLDB, MARIADB, POSTGRES, YUGABYTEDB })
-    DropSequenceFinalStep dropSequence(@Stringly.Name String sequence);
+    DropSequenceStep dropSequence(@Stringly.Name String sequence);
 
     /**
      * The <code>DROP SEQUENCE</code> statement.
@@ -11927,7 +11927,7 @@ public interface DSLContext extends Scope {
      */
     @NotNull @CheckReturnValue
     @Support({ CUBRID, DERBY, DUCKDB, FIREBIRD, H2, HSQLDB, MARIADB, POSTGRES, YUGABYTEDB })
-    DropSequenceFinalStep dropSequence(Name sequence);
+    DropSequenceStep dropSequence(Name sequence);
 
     /**
      * The <code>DROP SEQUENCE</code> statement.
@@ -11936,7 +11936,7 @@ public interface DSLContext extends Scope {
      */
     @NotNull @CheckReturnValue
     @Support({ CUBRID, DERBY, DUCKDB, FIREBIRD, H2, HSQLDB, MARIADB, POSTGRES, YUGABYTEDB })
-    DropSequenceFinalStep dropSequence(Sequence<?> sequence);
+    DropSequenceStep dropSequence(Sequence<?> sequence);
 
     /**
      * The <code>DROP SEQUENCE IF EXISTS</code> statement.
@@ -11945,7 +11945,7 @@ public interface DSLContext extends Scope {
      */
     @NotNull @CheckReturnValue
     @Support({ CUBRID, DUCKDB, FIREBIRD, H2, HSQLDB, MARIADB, POSTGRES, YUGABYTEDB })
-    DropSequenceFinalStep dropSequenceIfExists(@Stringly.Name String sequence);
+    DropSequenceStep dropSequenceIfExists(@Stringly.Name String sequence);
 
     /**
      * The <code>DROP SEQUENCE IF EXISTS</code> statement.
@@ -11954,7 +11954,7 @@ public interface DSLContext extends Scope {
      */
     @NotNull @CheckReturnValue
     @Support({ CUBRID, DUCKDB, FIREBIRD, H2, HSQLDB, MARIADB, POSTGRES, YUGABYTEDB })
-    DropSequenceFinalStep dropSequenceIfExists(Name sequence);
+    DropSequenceStep dropSequenceIfExists(Name sequence);
 
     /**
      * The <code>DROP SEQUENCE IF EXISTS</code> statement.
@@ -11963,7 +11963,7 @@ public interface DSLContext extends Scope {
      */
     @NotNull @CheckReturnValue
     @Support({ CUBRID, DUCKDB, FIREBIRD, H2, HSQLDB, MARIADB, POSTGRES, YUGABYTEDB })
-    DropSequenceFinalStep dropSequenceIfExists(Sequence<?> sequence);
+    DropSequenceStep dropSequenceIfExists(Sequence<?> sequence);
 
 
 

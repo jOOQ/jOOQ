@@ -68,6 +68,7 @@ import org.jooq.DataType;
 import org.jooq.Field;
 import org.jooq.Keyword;
 import org.jooq.Name;
+import org.jooq.QueryPart;
 import org.jooq.Record1;
 import org.jooq.SQLDialect;
 import org.jooq.Schema;
@@ -196,6 +197,15 @@ implements
             this.keyword = keyword;
             this.name = name;
         }
+    }
+
+    /**
+     * [#20703] The sequence referenced by a sequence function, such as
+     * <code>NEXTVAL</code> or <code>CURRVAL</code>, or <code>null</code>, if
+     * the argument isn't a sequence function.
+     */
+    static final Sequence<?> sequence(QueryPart part) {
+        return part instanceof SequenceFunction<?> f ? f.sequence : null;
     }
 
     private static class SequenceFunction<T extends Number> extends AbstractField<T> implements UNotYetImplemented {

@@ -2949,10 +2949,13 @@ public final class QOM {
     {
         @NotNull Sequence<?> $sequence();
         boolean $ifExists();
+        @Nullable Cascade $cascade();
         @CheckReturnValue
         @NotNull DropSequence $sequence(Sequence<?> sequence);
         @CheckReturnValue
         @NotNull DropSequence $ifExists(boolean ifExists);
+        @CheckReturnValue
+        @NotNull DropSequence $cascade(Cascade cascade);
     }
 
 

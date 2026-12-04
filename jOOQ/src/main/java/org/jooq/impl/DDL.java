@@ -42,6 +42,7 @@ import static java.util.Arrays.asList;
 import static org.jooq.DDLFlag.CHECK;
 import static org.jooq.DDLFlag.COMMENT;
 import static org.jooq.DDLFlag.DOMAIN;
+import static org.jooq.DDLFlag.ENUM;
 import static org.jooq.DDLFlag.FOREIGN_KEY;
 import static org.jooq.DDLFlag.INDEX;
 import static org.jooq.DDLFlag.PRIMARY_KEY;
@@ -315,7 +316,7 @@ final class DDL {
     }
 
     final Query createEnum(DataType<? extends EnumType> e) {
-        CreateTypeStep s1 = configuration.createUDTIfNotExists()
+        CreateTypeStep s1 = configuration.createEnumIfNotExists()
                     ? ctx.createTypeIfNotExists(e.getQualifiedName())
                     : ctx.createType(e.getQualifiedName());
 
@@ -653,6 +654,12 @@ final class DDL {
                 else
                     queries.add(ctx.createSchema(schema.getUnqualifiedName()));
 
+        // [#9509] Enum types may be referenced by tables, UDTs, and domains, so they're created first
+        if (configuration.flags().contains(ENUM))
+            for (Schema schema : schemas)
+                for (DataType<? extends EnumType> e : sortIf(schema.getEnums(), !configuration.respectEnumOrder()))
+                    queries.add(createEnum(e));
+
         // [#15291] There exist some corner cases where inline constraints don't work, including when there's an
         //          explicit or implicit CONSTRAINT .. USING INDEX clause where an index has to be created before
         //          the constraint.
@@ -694,17 +701,10 @@ final class DDL {
                     for (Constraint constraint : foreignKeys(table))
                         queries.add(ctx.alterTable(table).add(constraint));
 
-        if (configuration.flags().contains(UDT)) {
-
-            // [#9509] Enum types may be referenced by UDTs, so they're created first
-            for (Schema schema : schemas)
-                for (DataType<? extends EnumType> e : sortIf(schema.getEnums(), !configuration.respectUDTOrder()))
-                    queries.add(createEnum(e));
-
+        if (configuration.flags().contains(UDT))
             for (Schema schema : schemas)
                 for (UDT<?> udt : sortIf(schema.getUDTs(), !configuration.respectUDTOrder()))
                     queries.add(createType(udt));
-        }
 
         if (configuration.flags().contains(DOMAIN))
             for (Schema schema : schemas)

@@ -81,6 +81,7 @@ public final class DDLExportConfiguration {
     private final boolean                     createTableIfNotExists;
     private final boolean                     createIndexIfNotExists;
     private final boolean                     createUDTIfNotExists;
+    private final boolean                     createEnumIfNotExists;
     private final boolean                     createDomainIfNotExists;
     private final boolean                     createSequenceIfNotExists;
     private final boolean                     createViewIfNotExists;
@@ -99,6 +100,7 @@ public final class DDLExportConfiguration {
     private final boolean                     respectConstraintOrder;
     private final boolean                     respectIndexOrder;
     private final boolean                     respectUDTOrder;
+    private final boolean                     respectEnumOrder;
     private final boolean                     respectDomainOrder;
     private final boolean                     respectSequenceOrder;
 
@@ -131,6 +133,7 @@ public final class DDLExportConfiguration {
             false,
             false,
             false,
+            false,
 
 
 
@@ -140,6 +143,7 @@ public final class DDLExportConfiguration {
             false,
             false,
             true,
+            false,
             false,
             false,
             false,
@@ -167,6 +171,7 @@ public final class DDLExportConfiguration {
         boolean createTableIfNotExists,
         boolean createIndexIfNotExists,
         boolean createUDTIfNotExists,
+        boolean createEnumIfNotExists,
         boolean createDomainIfNotExists,
         boolean createSequenceIfNotExists,
         boolean createViewIfNotExists,
@@ -185,6 +190,7 @@ public final class DDLExportConfiguration {
         boolean respectConstraintOrder,
         boolean respectIndexOrder,
         boolean respectUDTOrder,
+        boolean respectEnumOrder,
         boolean respectDomainOrder,
         boolean respectSequenceOrder,
 
@@ -206,6 +212,7 @@ public final class DDLExportConfiguration {
         this.createTableIfNotExists = createTableIfNotExists;
         this.createIndexIfNotExists = createIndexIfNotExists;
         this.createUDTIfNotExists = createUDTIfNotExists;
+        this.createEnumIfNotExists = createEnumIfNotExists;
         this.createDomainIfNotExists = createDomainIfNotExists;
         this.createSequenceIfNotExists = createSequenceIfNotExists;
         this.createViewIfNotExists = createViewIfNotExists;
@@ -224,6 +231,7 @@ public final class DDLExportConfiguration {
         this.respectConstraintOrder = respectConstraintOrder;
         this.respectIndexOrder = respectIndexOrder;
         this.respectUDTOrder = respectUDTOrder;
+        this.respectEnumOrder = respectEnumOrder;
         this.respectDomainOrder = respectDomainOrder;
         this.respectSequenceOrder = respectSequenceOrder;
 
@@ -264,6 +272,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -281,6 +290,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -317,6 +327,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -334,6 +345,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -370,6 +382,7 @@ public final class DDLExportConfiguration {
             newCreateTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -387,6 +400,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -423,6 +437,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             newCreateIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -440,6 +455,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -476,6 +492,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             newCreateUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -493,6 +510,64 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
+            respectDomainOrder,
+            respectSequenceOrder,
+
+
+
+
+            defaultSequenceFlags,
+            includeConstraintsOnViews,
+            inlinePrimaryKeyConstraints,
+            inlineUniqueConstraints,
+            inlineCheckConstraints,
+            inlineForeignKeyConstraints
+        );
+    }
+
+    /**
+     * Whether to generate <code>CREATE TYPE IF NOT EXISTS … AS ENUM</code>
+     * statements for named enum types (see {@link Meta#getEnums()}).
+     * <p>
+     * Not all RDBMS support this flag. Check
+     * {@link DSLContext#createTypeIfNotExists(Type)} to see if your
+     * {@link SQLDialect} supports the clause.
+     */
+    public final boolean createEnumIfNotExists() {
+        return createEnumIfNotExists;
+    }
+
+    /**
+     * Whether to generate <code>CREATE TYPE IF NOT EXISTS … AS ENUM</code>
+     * statements for named enum types (see {@link Meta#getEnums()}).
+     */
+    public final DDLExportConfiguration createEnumIfNotExists(boolean newCreateEnumIfNotExists) {
+        return new DDLExportConfiguration(
+            flags,
+            createSchemaIfNotExists,
+            createTableIfNotExists,
+            createIndexIfNotExists,
+            createUDTIfNotExists,
+            newCreateEnumIfNotExists,
+            createDomainIfNotExists,
+            createSequenceIfNotExists,
+            createViewIfNotExists,
+            createMaterializedViewIfNotExists,
+            createOrReplaceView,
+            createOrReplaceMaterializedView,
+
+
+
+
+            respectCatalogOrder,
+            respectSchemaOrder,
+            respectTableOrder,
+            respectColumnOrder,
+            respectConstraintOrder,
+            respectIndexOrder,
+            respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -529,6 +604,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             newCreateDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -546,6 +622,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -582,6 +659,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             newCreateSequenceIfNotExists,
             createViewIfNotExists,
@@ -599,6 +677,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -635,6 +714,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             newCreateViewIfNotExists,
@@ -652,6 +732,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -688,6 +769,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -705,6 +787,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -741,6 +824,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -758,6 +842,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -794,6 +879,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -811,6 +897,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -825,6 +912,10 @@ public final class DDLExportConfiguration {
             inlineForeignKeyConstraints
         );
     }
+
+
+
+
 
 
 
@@ -951,6 +1042,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -968,6 +1060,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -1002,6 +1095,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -1019,6 +1113,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -1053,6 +1148,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -1070,6 +1166,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -1104,6 +1201,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -1121,6 +1219,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -1155,6 +1254,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -1172,6 +1272,7 @@ public final class DDLExportConfiguration {
             newRespectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -1206,6 +1307,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -1223,6 +1325,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             newRespectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -1257,6 +1360,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -1274,6 +1378,60 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             newRespectUDTOrder,
+            respectEnumOrder,
+            respectDomainOrder,
+            respectSequenceOrder,
+
+
+
+
+            defaultSequenceFlags,
+            includeConstraintsOnViews,
+            inlinePrimaryKeyConstraints,
+            inlineUniqueConstraints,
+            inlineCheckConstraints,
+            inlineForeignKeyConstraints
+        );
+    }
+
+    /**
+     * Whether to respect the enum type order produced by the {@link Meta}
+     * source when generating enum type DDL.
+     */
+    public final boolean respectEnumOrder() {
+        return respectEnumOrder;
+    }
+
+    /**
+     * Whether to respect the enum type order produced by the {@link Meta}
+     * source when generating enum type DDL.
+     */
+    public final DDLExportConfiguration respectEnumOrder(boolean newRespectEnumOrder) {
+        return new DDLExportConfiguration(
+            flags,
+            createSchemaIfNotExists,
+            createTableIfNotExists,
+            createIndexIfNotExists,
+            createUDTIfNotExists,
+            createEnumIfNotExists,
+            createDomainIfNotExists,
+            createSequenceIfNotExists,
+            createViewIfNotExists,
+            createMaterializedViewIfNotExists,
+            createOrReplaceView,
+            createOrReplaceMaterializedView,
+
+
+
+
+            respectCatalogOrder,
+            respectSchemaOrder,
+            respectTableOrder,
+            respectColumnOrder,
+            respectConstraintOrder,
+            respectIndexOrder,
+            respectUDTOrder,
+            newRespectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -1308,6 +1466,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -1325,6 +1484,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             newRespectDomainOrder,
             respectSequenceOrder,
 
@@ -1359,6 +1519,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -1376,6 +1537,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             newRespectSequenceOrder,
 
@@ -1390,6 +1552,10 @@ public final class DDLExportConfiguration {
             inlineForeignKeyConstraints
         );
     }
+
+
+
+
 
 
 
@@ -1512,6 +1678,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -1529,6 +1696,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -1561,6 +1729,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -1578,6 +1747,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -1612,6 +1782,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -1629,6 +1800,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -1663,6 +1835,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -1680,6 +1853,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -1714,6 +1888,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -1731,6 +1906,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 
@@ -1765,6 +1941,7 @@ public final class DDLExportConfiguration {
             createTableIfNotExists,
             createIndexIfNotExists,
             createUDTIfNotExists,
+            createEnumIfNotExists,
             createDomainIfNotExists,
             createSequenceIfNotExists,
             createViewIfNotExists,
@@ -1782,6 +1959,7 @@ public final class DDLExportConfiguration {
             respectConstraintOrder,
             respectIndexOrder,
             respectUDTOrder,
+            respectEnumOrder,
             respectDomainOrder,
             respectSequenceOrder,
 

@@ -79,10 +79,16 @@ public enum DDLFlag {
     INDEX,
 
     /**
-     * Whether <code>UDT</code> statements should be generated.
+     * Whether <code>CREATE TYPE … AS ENUM</code> statements should be
+     * generated for named enum types (see {@link Meta#getEnums()}).
      * <p>
-     * This includes <code>CREATE TYPE … AS ENUM</code> statements for named
-     * enum types (see {@link Meta#getEnums()}).
+     * Enum types are created before tables, UDTs, and domains, which may
+     * reference them.
+     */
+    ENUM,
+
+    /**
+     * Whether <code>UDT</code> statements should be generated.
      */
     UDT,
 

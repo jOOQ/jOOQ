@@ -99,10 +99,10 @@ implements
         switch (ctx.family()) {
 
 
-
             case CLICKHOUSE:
             case FIREBIRD:
                 return true;
+
 
 
 
@@ -142,10 +142,13 @@ implements
 
 
 
-
             case FIREBIRD:
                 ctx.visit(function(N_BASE64_DECODE, getDataType(), string));
                 break;
+
+
+
+
 
 
 

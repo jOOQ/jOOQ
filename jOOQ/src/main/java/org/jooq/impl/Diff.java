@@ -472,6 +472,12 @@ final class Diff extends AbstractScope {
                     else if (d2.getDataType().defaulted() && !d2.getDataType().defaultValue().equals(d1.getDataType().defaultValue()))
                         r.queries.add(ctx.alterDomain(d1).setDefault((Field) d2.getDataType().defaultValue()));
 
+                    // [#20738] NOT NULL constraints
+                    if (d1.getDataType().nullable() && !d2.getDataType().nullable())
+                        r.queries.add(ctx.alterDomain(d1).setNotNull());
+                    else if (!d1.getDataType().nullable() && d2.getDataType().nullable())
+                        r.queries.add(ctx.alterDomain(d1).dropNotNull());
+
                     appendChecks(r, d1, d1.getChecks(), d2.getChecks());
                 }
             }

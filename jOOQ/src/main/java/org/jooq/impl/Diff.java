@@ -304,6 +304,18 @@ final class Diff extends AbstractScope {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
     private final Drop<Sequence<?>> dropSequence() {
         return (r, s) -> r.queries.add(ctx.dropSequence(s));
     }

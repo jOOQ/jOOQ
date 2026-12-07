@@ -2805,6 +2805,34 @@ final class Interpreter {
                     createField(field.name(), field.interpretedType(), this, field.comment() != null ? field.comment().getComment() : null);
             }
         }
+
+        /**
+         * [#20735] The {@link DataType} of fields, attributes, and domains
+         * referencing this UDT, reflecting the UDT's current name and schema.
+         * <p>
+         * If the UDT has neither been renamed nor moved to another schema since
+         * the referencing type was declared, the referencing type is returned
+         * as is.
+         */
+        final DataType<?> interpretedDataType(DataType<?> referencing, MutableSchema referencingSchema) {
+            Name r = referencing.getQualifiedName();
+
+            if (schema == referencedTypeSchema(referencingSchema, referencing) && nameEquals((UnqualifiedName) r.unqualifiedName()))
+                return referencing;
+
+            // [#20735] Qualify the type if it was qualified before, or if it now lives in another schema
+            Name n = schema.name().empty() || (!r.qualified() && schema == referencingSchema)
+                ? DSL.name(name().last())
+                : DSL.name(schema.name().last(), name().last());
+
+            DataType<?> result = new DefaultDataType<>(referencing.getDialect(), (Class) referencing.getType(), n)
+                .nullability(referencing.nullability());
+
+            if (referencing.defaulted())
+                result = result.defaultValue((Field) referencing.defaultValue());
+
+            return result;
+        }
     }
 
     /**
@@ -2920,7 +2948,14 @@ final class Interpreter {
 
         private final class InterpretedDomain extends DomainImpl {
             InterpretedDomain(Schema schema) {
-                super(schema, MutableDomain.this.name(), comment(), referencedEnum != null ? referencedEnum.interpretedDataType(type) : type, interpretedChecks());
+                super(schema, MutableDomain.this.name(), comment(),
+                      referencedEnum != null
+                    ? referencedEnum.interpretedDataType(type)
+                    : referencedUdt != null
+                    ? referencedUdt.interpretedDataType(type, MutableDomain.this.schema)
+                    : type,
+                    interpretedChecks()
+                );
             }
         }
     }
@@ -3368,12 +3403,22 @@ final class Interpreter {
         }
 
         /**
-         * [#20695] The type as exposed by interpreted meta data, resolving
-         * enum types lazily, such that they reflect the current enum type.
+         * [#20695] [#20735] The type as exposed by interpreted meta data,
+         * resolving enum types and UDTs lazily, such that they reflect the
+         * current enum type or UDT.
          */
         final DataType<?> interpretedType() {
-            return referencedEnum != null ? referencedEnum.interpretedDataType(type) : type;
+            return referencedEnum != null
+                 ? referencedEnum.interpretedDataType(type)
+                 : referencedUdt != null
+                 ? referencedUdt.interpretedDataType(type, referencingSchema())
+                 : type;
         }
+
+        /**
+         * The schema of the object declaring this typed element.
+         */
+        abstract MutableSchema referencingSchema();
     }
 
     private final class MutableField extends MutableTyped {
@@ -3408,6 +3453,11 @@ final class Interpreter {
         final MutableNamed parent() {
             return table;
         }
+
+        @Override
+        final MutableSchema referencingSchema() {
+            return table.schema;
+        }
     }
 
     private final class MutableUDTField extends MutableTyped {
@@ -3441,6 +3491,11 @@ final class Interpreter {
         @Override
         final MutableNamed parent() {
             return udt;
+        }
+
+        @Override
+        final MutableSchema referencingSchema() {
+            return udt.schema;
         }
     }
 

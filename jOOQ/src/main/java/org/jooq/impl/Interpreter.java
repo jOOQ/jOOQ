@@ -2414,10 +2414,11 @@ final class Interpreter {
 
             }
 
-            // TODO: Cascade domains?
-
+            // [#20734] Dropping types cascades to referencing objects, including in other schemas
             tables.clear();
             domains.clear();
+            udts.clear();
+            enums.clear();
             sequences.clear();
 
 
@@ -2461,7 +2462,12 @@ final class Interpreter {
         }
 
         final boolean isEmpty() {
-            return tables.isEmpty();
+
+            // [#20734] Domains and types prevent DROP SCHEMA .. RESTRICT, too
+            return tables.isEmpty()
+                && domains.isEmpty()
+                && udts.isEmpty()
+                && enums.isEmpty();
         }
 
         final MutableTable table(Named t, boolean forLookup) {
@@ -2876,9 +2882,10 @@ final class Interpreter {
             this.type = type;
             schema.domains.add(this);
 
-            this.referencedDomain = schema.domain(type);
-            this.referencedUdt = schema.udt(type);
-            this.referencedEnum = schema.enumType(type);
+            MutableSchema typeSchema = referencedTypeSchema(schema, type);
+            this.referencedDomain = typeSchema == null ? null : typeSchema.domain(type);
+            this.referencedUdt = typeSchema == null ? null : typeSchema.udt(type);
+            this.referencedEnum = typeSchema == null ? null : typeSchema.enumType(type);
 
             if (this.referencedDomain != null)
                 this.referencedDomain.referencedByDomains.add(this);
@@ -3330,6 +3337,19 @@ final class Interpreter {
         }
     }
 
+    /**
+     * [#20734] The schema containing a referenced type: the type's own schema,
+     * if the type is qualified, or the referencing object's schema otherwise.
+     */
+    private final MutableSchema referencedTypeSchema(MutableSchema referencing, DataType<?> type) {
+        Name name = type.getQualifiedName();
+
+        if (name.qualified())
+            return getSchema(schema(name.qualifier()), false, false);
+        else
+            return referencing;
+    }
+
     private abstract class MutableTyped extends MutableNamed {
         DataType<?>   type;
         MutableDomain referencedDomain;
@@ -3340,9 +3360,11 @@ final class Interpreter {
             super(name);
 
             this.type = type;
-            this.referencedDomain = qualifier.schema.domain(type);
-            this.referencedUdt = qualifier.schema.udt(type);
-            this.referencedEnum = qualifier.schema.enumType(type);
+
+            MutableSchema typeSchema = referencedTypeSchema(qualifier.schema, type);
+            this.referencedDomain = typeSchema == null ? null : typeSchema.domain(type);
+            this.referencedUdt = typeSchema == null ? null : typeSchema.udt(type);
+            this.referencedEnum = typeSchema == null ? null : typeSchema.enumType(type);
         }
 
         /**

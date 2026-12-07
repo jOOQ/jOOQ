@@ -676,12 +676,13 @@ final class Interpreter {
 
             if (query.$alterColumnNullability() != null)
                 existingField.type = existingField.type.nullability(query.$alterColumnNullability());
+            // [#20730] ALTER COLUMN .. TYPE and MODIFY may change the referenced domain, UDT, or enum type
             else if (query.$alterColumnType() != null)
-                existingField.type = query.$alterColumnType().nullability(
+                existingField.changeType(query.$alterColumnType().nullability(
                       query.$alterColumnType().nullability() == Nullability.DEFAULT
                     ? existingField.type.nullability()
                     : query.$alterColumnType().nullability()
-                );
+                ));
             else if (query.$alterColumnDefault() != null)
                 existingField.type = existingField.type.default_((Field) query.$alterColumnDefault());
             else if (query.$alterColumnDropDefault())
@@ -719,11 +720,12 @@ final class Interpreter {
                 existingField.name((UnqualifiedName) query.$changeColumnTo().getUnqualifiedName());
             }
 
-            existingField.type = query.$changeColumnType().nullability(
+            // [#20730] CHANGE may change the referenced domain, UDT, or enum type
+            existingField.changeType(query.$changeColumnType().nullability(
                   query.$changeColumnType().nullability() == Nullability.DEFAULT
                 ? existingField.type.nullability()
                 : query.$changeColumnType().nullability()
-            );
+            ));
         }
         else if (query.$comment() != null) {
             existing.comment(query.$comment());
@@ -3097,23 +3099,51 @@ final class Interpreter {
     }
 
     private abstract class MutableTyped extends MutableNamed {
-        DataType<?>   type;
-        MutableDomain referencedDomain;
-        MutableUDT    referencedUdt;
+        final MutableQualified qualifier;
+        DataType<?>            type;
+        MutableDomain          referencedDomain;
+        MutableUDT             referencedUdt;
 
         MutableTyped(UnqualifiedName name, MutableQualified qualifier, DataType<?> type) {
             super(name);
 
+            this.qualifier = qualifier;
             this.type = type;
+            resolveReferences();
+        }
 
+        private final void resolveReferences() {
             MutableSchema typeSchema = referencedTypeSchema(qualifier.schema, type);
             this.referencedDomain = typeSchema == null ? null : typeSchema.domain(type);
             this.referencedUdt = typeSchema == null ? null : typeSchema.udt(type);
         }
 
         /**
-         * [#20735] The type as exposed by interpreted meta data, resolving
-         * UDTs lazily, such that they reflect the current UDT.
+         * [#20730] Change the type, updating the references to domains, UDTs,
+         * and enum types.
+         */
+        final void changeType(DataType<?> newType) {
+            unregisterReferences();
+            this.type = newType;
+            resolveReferences();
+            registerReferences();
+        }
+
+        /**
+         * Add this object to its referenced types' lists of referencing objects.
+         */
+        abstract void registerReferences();
+
+        /**
+         * Remove this object from its referenced types' lists of referencing
+         * objects, without dropping it.
+         */
+        abstract void unregisterReferences();
+
+        /**
+         * [#20695] [#20735] The type as exposed by interpreted meta data,
+         * resolving enum types and UDTs lazily, such that they reflect the
+         * current enum type or UDT.
          */
         final DataType<?> interpretedType() {
             return referencedUdt != null
@@ -3134,11 +3164,23 @@ final class Interpreter {
             super(name, table, type);
 
             this.table = table;
+            registerReferences();
+        }
 
+        @Override
+        final void registerReferences() {
             if (this.referencedDomain != null)
                 this.referencedDomain.referencedByFields.add(this);
             if (this.referencedUdt != null)
                 this.referencedUdt.referencedByFields.add(this);
+        }
+
+        @Override
+        final void unregisterReferences() {
+            if (this.referencedDomain != null)
+                ((MutableNamedList<MutableField>) this.referencedDomain.referencedByFields).removeWithoutDrop(this);
+            if (this.referencedUdt != null)
+                ((MutableNamedList<MutableField>) this.referencedUdt.referencedByFields).removeWithoutDrop(this);
         }
 
         @Override
@@ -3169,11 +3211,23 @@ final class Interpreter {
             super(name, udt, type);
 
             this.udt = udt;
+            registerReferences();
+        }
 
+        @Override
+        final void registerReferences() {
             if (this.referencedDomain != null)
                 this.referencedDomain.referencedByAttributes.add(this);
             if (this.referencedUdt != null)
                 this.referencedUdt.referencedByAttributes.add(this);
+        }
+
+        @Override
+        final void unregisterReferences() {
+            if (this.referencedDomain != null)
+                ((MutableNamedList<MutableUDTField>) this.referencedDomain.referencedByAttributes).removeWithoutDrop(this);
+            if (this.referencedUdt != null)
+                ((MutableNamedList<MutableUDTField>) this.referencedUdt.referencedByAttributes).removeWithoutDrop(this);
         }
 
         @Override
@@ -3262,6 +3316,14 @@ final class Interpreter {
             N removed = delegate.remove(index);
             removed.onDrop();
             return removed;
+        }
+
+        /**
+         * Remove an element without dropping it, e.g. when moving it to
+         * another list.
+         */
+        final boolean removeWithoutDrop(N element) {
+            return delegate.remove(element);
         }
     }
 

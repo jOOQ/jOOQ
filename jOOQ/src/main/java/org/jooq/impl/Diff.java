@@ -94,6 +94,7 @@ import org.jooq.AlterSequenceFlagsStep;
 import org.jooq.Catalog;
 import org.jooq.Check;
 import org.jooq.Configuration;
+import org.jooq.CreateIndexWhereStep;
 import org.jooq.DDLExportConfiguration;
 import org.jooq.DSLContext;
 import org.jooq.DataType;
@@ -833,7 +834,12 @@ final class Diff extends AbstractScope {
     }
 
     private final DiffResult appendIndexes(DiffResult result, Table<?> t1, List<? extends Index> l1, List<? extends Index> l2) {
-        final Create<Index> create = (r, i) -> r.queries.add((i.getUnique() ? ctx.createUniqueIndex(i) : ctx.createIndex(i)).on(t1, i.getFields()));
+        final Create<Index> create = (r, i) -> {
+            CreateIndexWhereStep s = (i.getUnique() ? ctx.createUniqueIndex(i) : ctx.createIndex(i)).on(t1, i.getFields());
+
+            // [#20739] Filtered indexes
+            r.queries.add(i.getWhere() != null ? s.where(i.getWhere()) : s);
+        };
         final Drop<Index> drop = (r, i) -> r.queries.add(ctx.dropIndex(i).on(t1));
 
         return append(result, l1, l2, INDEX_COMP, UNNAMED_INDEX_COMP,

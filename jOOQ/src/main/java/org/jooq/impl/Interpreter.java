@@ -2255,10 +2255,10 @@ final class Interpreter {
 
             }
 
-            // TODO: Cascade domains?
-
+            // [#20734] Dropping types cascades to referencing objects, including in other schemas
             tables.clear();
             domains.clear();
+            udts.clear();
             sequences.clear();
 
 
@@ -2298,7 +2298,11 @@ final class Interpreter {
         }
 
         final boolean isEmpty() {
-            return tables.isEmpty();
+
+            // [#20734] Domains and types prevent DROP SCHEMA .. RESTRICT, too
+            return tables.isEmpty()
+                && domains.isEmpty()
+                && udts.isEmpty();
         }
 
         final MutableTable table(Named t, boolean forLookup) {
@@ -2540,7 +2544,7 @@ final class Interpreter {
                 super(MutableTable.this.name(), schema, null, (ForeignKey<?, Record>) null, null, null, MutableTable.this.comment(), MutableTable.this.options);
 
                 for (MutableField field : MutableTable.this.fields)
-                    createField(field.name(), field.type, field.comment() != null ? field.comment().getComment() : null);
+                    createField(field.name(), field.interpretedType(), field.comment() != null ? field.comment().getComment() : null);
             }
 
             @Override
@@ -2625,8 +2629,36 @@ final class Interpreter {
                 super(MutableUDT.this.name(), schema, null, comment(), false);
 
                 for (MutableUDTField field : MutableUDT.this.attributes)
-                    createField(field.name(), field.type, this, field.comment() != null ? field.comment().getComment() : null);
+                    createField(field.name(), field.interpretedType(), this, field.comment() != null ? field.comment().getComment() : null);
             }
+        }
+
+        /**
+         * [#20735] The {@link DataType} of fields, attributes, and domains
+         * referencing this UDT, reflecting the UDT's current name and schema.
+         * <p>
+         * If the UDT has neither been renamed nor moved to another schema since
+         * the referencing type was declared, the referencing type is returned
+         * as is.
+         */
+        final DataType<?> interpretedDataType(DataType<?> referencing, MutableSchema referencingSchema) {
+            Name r = referencing.getQualifiedName();
+
+            if (schema == referencedTypeSchema(referencingSchema, referencing) && nameEquals((UnqualifiedName) r.unqualifiedName()))
+                return referencing;
+
+            // [#20735] Qualify the type if it was qualified before, or if it lives in another schema
+            Name n = schema.name().empty() || (!r.qualified() && schema == referencingSchema)
+                ? DSL.name(name().last())
+                : DSL.name(schema.name().last(), name().last());
+
+            DataType<?> result = new DefaultDataType<>(referencing.getDialect(), (Class) referencing.getType(), n)
+                .nullability(referencing.nullability());
+
+            if (referencing.defaulted())
+                result = result.defaultValue((Field) referencing.defaultValue());
+
+            return result;
         }
     }
 
@@ -2642,8 +2674,9 @@ final class Interpreter {
             this.type = type;
             schema.domains.add(this);
 
-            this.referencedDomain = schema.domain(type);
-            this.referencedUdt = schema.udt(type);
+            MutableSchema typeSchema = referencedTypeSchema(schema, type);
+            this.referencedDomain = typeSchema == null ? null : typeSchema.domain(type);
+            this.referencedUdt = typeSchema == null ? null : typeSchema.udt(type);
 
             if (this.referencedDomain != null)
                 this.referencedDomain.referencedByDomains.add(this);
@@ -2674,7 +2707,12 @@ final class Interpreter {
 
         private final class InterpretedDomain extends DomainImpl {
             InterpretedDomain(Schema schema) {
-                super(schema, MutableDomain.this.name(), comment(), type, interpretedChecks());
+                super(schema, MutableDomain.this.name(), comment(),
+                      referencedUdt != null
+                    ? referencedUdt.interpretedDataType(type, MutableDomain.this.schema)
+                    : type,
+                    interpretedChecks()
+                );
             }
         }
     }
@@ -3045,6 +3083,19 @@ final class Interpreter {
         }
     }
 
+    /**
+     * [#20734] The schema containing a referenced type: the type's own schema,
+     * if the type is qualified, or the referencing object's schema otherwise.
+     */
+    private final MutableSchema referencedTypeSchema(MutableSchema referencing, DataType<?> type) {
+        Name name = type.getQualifiedName();
+
+        if (name.qualified())
+            return getSchema(schema(name.qualifier()), false, false);
+        else
+            return referencing;
+    }
+
     private abstract class MutableTyped extends MutableNamed {
         DataType<?>   type;
         MutableDomain referencedDomain;
@@ -3054,9 +3105,26 @@ final class Interpreter {
             super(name);
 
             this.type = type;
-            this.referencedDomain = qualifier.schema.domain(type);
-            this.referencedUdt = qualifier.schema.udt(type);
+
+            MutableSchema typeSchema = referencedTypeSchema(qualifier.schema, type);
+            this.referencedDomain = typeSchema == null ? null : typeSchema.domain(type);
+            this.referencedUdt = typeSchema == null ? null : typeSchema.udt(type);
         }
+
+        /**
+         * [#20735] The type as exposed by interpreted meta data, resolving
+         * UDTs lazily, such that they reflect the current UDT.
+         */
+        final DataType<?> interpretedType() {
+            return referencedUdt != null
+                 ? referencedUdt.interpretedDataType(type, referencingSchema())
+                 : type;
+        }
+
+        /**
+         * The schema of the object declaring this typed element.
+         */
+        abstract MutableSchema referencingSchema();
     }
 
     private final class MutableField extends MutableTyped {
@@ -3087,6 +3155,11 @@ final class Interpreter {
         final MutableNamed parent() {
             return table;
         }
+
+        @Override
+        final MutableSchema referencingSchema() {
+            return table.schema;
+        }
     }
 
     private final class MutableUDTField extends MutableTyped {
@@ -3116,6 +3189,11 @@ final class Interpreter {
         @Override
         final MutableNamed parent() {
             return udt;
+        }
+
+        @Override
+        final MutableSchema referencingSchema() {
+            return udt.schema;
         }
     }
 

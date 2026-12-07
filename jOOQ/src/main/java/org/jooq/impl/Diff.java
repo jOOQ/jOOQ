@@ -924,7 +924,8 @@ final class Diff extends AbstractScope {
 
                     // [#10813] Don't rename constraints in MySQL
                     if (type != PRIMARY_KEY || !NO_SUPPORT_PK_NAMES.contains(ctx.dialect())) {
-                        rename(r, type == CHECK ? t1.getChecks() : t1.getKeys(), n1, n2,
+                        // [#20744] Look up name clashes among constraints of the same type
+                        rename(r, type == CHECK ? t1.getChecks() : type == FOREIGN_KEY ? t1.getReferences() : t1.getKeys(), n1, n2,
                             (_n1, _n2) -> ctx.alterTable(t1).renameConstraint(_n1).to(_n2)
                         );
                     }

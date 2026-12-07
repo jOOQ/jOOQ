@@ -136,14 +136,13 @@ implements
                 break;
         }
 
-        ctx.visit(CustomField.of(name, NUMERIC, c -> {
-            c.visit(distinct
-                ? aggregateDistinct(name, NUMERIC, arguments.toArray(EMPTY_FIELD))
-                : aggregate(name, NUMERIC, arguments.toArray(EMPTY_FIELD)));
-
-            acceptFilterClause(c);
-            acceptOverClause(c);
-        }));
+        // [#20591] Apply this function's FILTER and OVER clauses to the native
+        //          aggregate function, rather than rendering them verbatim, in
+        //          order to profit from FILTER emulations in dialects that
+        //          support PRODUCT() but not FILTER (e.g. SQL Server 2025)
+        ctx.visit(fo(distinct
+            ? aggregateDistinct(name, NUMERIC, arguments.toArray(EMPTY_FIELD))
+            : aggregate(name, NUMERIC, arguments.toArray(EMPTY_FIELD))));
     }
 
     private final void acceptEmulation(Context<?> ctx) {

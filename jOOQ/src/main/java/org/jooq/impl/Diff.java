@@ -876,8 +876,11 @@ final class Diff extends AbstractScope {
                 return;
             }
 
+            // [#20750] Handle name swaps like for table constraints
             if (UNQUALIFIED_COMP.compare(k1, k2) != 0)
-                r.queries.add(ctx.alterDomain(d1).renameConstraint(n1).to(n2));
+                rename(r, d1.getChecks(), n1, n2,
+                    (_n1, _n2) -> ctx.alterDomain(d1).renameConstraint(_n1).to(_n2)
+                );
         };
     }
 

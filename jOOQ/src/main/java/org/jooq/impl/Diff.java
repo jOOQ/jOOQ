@@ -88,7 +88,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.function.ToLongFunction;
 
 import org.jooq.AlterSequenceFlagsStep;
 import org.jooq.Catalog;
@@ -316,7 +315,9 @@ final class Diff extends AbstractScope {
         Sequence<?> s2,
         Sequence<?> s1,
         Function<? super Sequence<?>, ? extends Field<?>> flag,
-        ToLongFunction<? super Sequence<?>> defaultValue
+
+        // [#20745] Default values may be unknown (null), e.g. for non-integer sequence types
+        Function<? super Sequence<?>, Long> defaultValue
     ) {
         Field<?> sw2 = flag.apply(s2);
         Field<?> sw1 = flag.apply(s1);
@@ -324,8 +325,8 @@ final class Diff extends AbstractScope {
         if (Objects.equals(sw2, sw1))
             return true;
         else
-            return equivalentSequenceFlagValue(sw2, sw1, defaultValue.applyAsLong(s2))
-                || equivalentSequenceFlagValue(sw1, sw2, defaultValue.applyAsLong(s1));
+            return equivalentSequenceFlagValue(sw2, sw1, defaultValue.apply(s2))
+                || equivalentSequenceFlagValue(sw1, sw2, defaultValue.apply(s1));
     }
 
     private final boolean equivalentSequenceFlagValue(
@@ -333,7 +334,7 @@ final class Diff extends AbstractScope {
         Field<?> sw1,
         Long defaultValue
     ) {
-        return sw1 == null && isVal1(sw2, v -> Objects.equals(Convert.convert(v.getValue(), Long.class), defaultValue));
+        return sw1 == null && defaultValue != null && isVal1(sw2, v -> Objects.equals(Convert.convert(v.getValue(), Long.class), defaultValue));
     }
 
     private final Long defaultStartWithValue(Sequence<?> s) {

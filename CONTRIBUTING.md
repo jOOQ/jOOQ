@@ -1,7 +1,7 @@
 To PR or not to PR?
 ===================
 
-Thanks for offering your help. We really appreciate your intentions. But let's review whether a PR is really reasonable for what you're trying to do.
+Thanks for offering your help. We really appreciate your intentions. But let's review whether a PR is really reasonable for what you're trying to do. **Please keep in mind that Claude AI will likely make a better PR, too!**
 
 - **Did you discover a typo or minor bug that you think is really easy to fix?** A PR is perfect. Skip to [The ideal PR](#the-ideal-pr)
 - **Are you about to suggest a concrete implementation of a new feature, API, etc?** Please don't! We're very very likely to reject your PR and you will have wasted your time. Please use the [issue tracker](https://github.com/jOOQ/jOOQ/issues/new) or the [mailing list](https://groups.google.com/d/forum/jooq-user) to discuss your ideas first. Then, quite possibly, it's much more reasonable to leave the implementation to us. Here's why:

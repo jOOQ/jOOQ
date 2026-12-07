@@ -116,7 +116,7 @@ final class EnumLiteralsDataType extends AbstractDataTypeX<EnumType> {
     ) {
         super(name, NO_COMMENT);
 
-        this.literals = literals;
+        this.literals = literals == null ? new ArrayList<>() : literals;
         this.enumClass = enumClass;
         this.nullability = DefaultDataType.nullabilityDefault(nullability);
         this.hidden = hidden;

@@ -105,6 +105,7 @@ import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.OffsetTime;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -1270,15 +1271,13 @@ implements
 
     @Override
     public /* non-final */ List<String> getLiteralStrings() {
-        List<EnumType> literals = getLiterals();
-        return literals == null ? null : unmodifiableList(Tools.map(literals, EnumType::getLiteral));
+        return unmodifiableList(Tools.map(getLiterals(), EnumType::getLiteral));
     }
 
-    @SuppressWarnings("unchecked")
     @Override
     public /* non-final */ List<EnumType> getLiterals() {
         if (!isEnum())
-            return null;
+            return emptyList();
 
         EnumType[] literals = Tools.enums((Class<? extends EnumType>) tType0());
         return literals == null ? emptyList() : unmodifiableList(asList(literals));

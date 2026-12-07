@@ -1767,7 +1767,7 @@ public interface DataType<T> extends Named {
      * that aren't backed by a Java class, such as those returned by
      * {@link Meta#getEnums()}.
      */
-    @Nullable
+    @NotNull
     List<String> getLiteralStrings();
 
     /**
@@ -1783,7 +1783,7 @@ public interface DataType<T> extends Named {
      * and it may be slow. Prefer {@link #getLiteralStrings()} if you only need
      * the literals.
      */
-    @Nullable
+    @NotNull
     List<EnumType> getLiterals();
 
     /**

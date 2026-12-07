@@ -542,17 +542,25 @@ final class DDL {
 
         if (configuration.flags().contains(FOREIGN_KEY) && (table.getTableType() != VIEW || configuration.includeConstraintsOnViews()))
             for (ForeignKey<?, ?> key : sortKeysIf(table.getReferences(), !configuration.respectConstraintOrder()))
-                result.add(enforced(
-                    rules(
-                        constraint(key.getUnqualifiedName()).foreignKey(key.getFieldsArray())
-                            .references(key.getKey().getTable(), key.getKeyFieldsArray()),
-                        key.getDeleteRule(),
-                        key.getUpdateRule()
-                    ),
-                    key.enforced()
-                ));
+                result.add(foreignKey(key));
 
         return result;
+    }
+
+    /**
+     * [#20746] A foreign key constraint including its referential actions and
+     * enforcement and deferrability flags.
+     */
+    final Constraint foreignKey(ForeignKey<?, ?> key) {
+        return enforced(
+            rules(
+                constraint(key.getUnqualifiedName()).foreignKey(key.getFieldsArray())
+                    .references(key.getKey().getTable(), key.getKeyFieldsArray()),
+                key.getDeleteRule(),
+                key.getUpdateRule()
+            ),
+            key.enforced()
+        );
     }
 
     final List<Constraint> checks(Table<?> table) {

@@ -173,7 +173,10 @@ final class Diff extends AbstractScope {
     }
 
     final Queries queries() {
-        return ctx.queries(patch(appendCatalogs(new DiffResult(), meta1.getCatalogs(), meta2.getCatalogs())).queries);
+        DiffResult result = patch(appendCatalogs(new DiffResult(), meta1.getCatalogs(), meta2.getCatalogs()));
+
+        // [#20754] Cleanup that wasn't deferred to an enclosing scope
+        return ctx.queries(Tools.concat(result.queries, result.cleanup));
     }
 
     private final DiffResult patch(DiffResult result) {
@@ -1010,8 +1013,8 @@ final class Diff extends AbstractScope {
 
                     // [#10813] Don't rename constraints in MySQL
                     if (type != PRIMARY_KEY || !NO_SUPPORT_PK_NAMES.contains(ctx.dialect())) {
-                        // [#20744] Look up name clashes among constraints of the same type
-                        rename(r, type == CHECK ? t1.getChecks() : type == FOREIGN_KEY ? t1.getReferences() : t1.getKeys(), n1, n2,
+                        // [#20744] [#20754] Constraint names share a namespace, so look up name clashes among all constraint types
+                        rename(r, constraints(t1), n1, n2,
                             (_n1, _n2) -> ctx.alterTable(t1).renameConstraint(_n1).to(_n2)
                         );
                     }
@@ -1053,6 +1056,16 @@ final class Diff extends AbstractScope {
                     r.queries.add(ctx.alterTable(t1).alterConstraint(n1).deferrable().initiallyImmediate());
             }
         };
+    }
+
+    private final List<Named> constraints(Table<?> t) {
+        List<Named> result = new ArrayList<>();
+
+        result.addAll(t.getKeys());
+        result.addAll(t.getReferences());
+        result.addAll(t.getChecks());
+
+        return result;
     }
 
     private final void rename(
@@ -1249,9 +1262,12 @@ final class Diff extends AbstractScope {
         }
 
         if (dropMergeCreate) {
-            result.addAll(dropped);
-            result.addAll(merged);
-            result.addAll(created);
+
+            // [#20754] Temporary renames are cleaned up only once all objects of the enclosing
+            //          scope (e.g. all constraint types of a table) have been processed
+            result.addAllDeferCleanup(dropped);
+            result.addAllDeferCleanup(merged);
+            result.addAllDeferCleanup(created);
         }
 
         result.queries.sort(comparator);
@@ -1289,6 +1305,13 @@ final class Diff extends AbstractScope {
         void addAll(DiffResult other) {
             queries.addAll(other.queries);
             queries.addAll(other.cleanup);
+            addedFks.addAll(other.addedFks);
+            droppedFks.addAll(other.droppedFks);
+        }
+
+        void addAllDeferCleanup(DiffResult other) {
+            queries.addAll(other.queries);
+            cleanup.addAll(other.cleanup);
             addedFks.addAll(other.addedFks);
             droppedFks.addAll(other.droppedFks);
         }

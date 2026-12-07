@@ -85,6 +85,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -99,6 +100,7 @@ import org.jooq.Check;
 import org.jooq.Configuration;
 import org.jooq.CreateIndexWhereStep;
 import org.jooq.DDLExportConfiguration;
+import org.jooq.DDLFlag;
 import org.jooq.DSLContext;
 import org.jooq.DataType;
 import org.jooq.Domain;
@@ -236,7 +238,22 @@ final class Diff extends AbstractScope {
 
         // [#20748] Create new schemas first, as other schemas' objects may depend on their objects (e.g. domains)
         append(result, l1, l2, null, null,
-            (r, s) -> r.queries.addAll(Arrays.asList(ctx.ddl(s).queries())),
+            (r, s) -> {
+
+
+
+
+
+
+
+
+
+
+
+
+
+                r.queries.addAll(Arrays.asList(ctx.ddl(s).queries()));
+            },
             null,
             null
         );
@@ -246,7 +263,14 @@ final class Diff extends AbstractScope {
             (r, s) -> {
 
                 // [#20748] Domains aren't dropped with their schema, unless it is dropped with CASCADE
-                if (s.getTables().isEmpty() && s.getSequences().isEmpty() && s.getDomains().isEmpty()) {
+                boolean empty = s.getTables().isEmpty() && s.getSequences().isEmpty() && s.getDomains().isEmpty();
+
+
+
+
+
+
+                if (empty) {
                     if (!StringUtils.isEmpty(s.getName()))
                         r.queries.add(ctx.dropSchema(s));
                 }

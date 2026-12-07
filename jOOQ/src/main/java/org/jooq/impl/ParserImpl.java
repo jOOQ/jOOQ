@@ -6368,6 +6368,16 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                             AlterTableDropStep::restrict
                         );
                     }
+                    // [#20737] Unnamed CHECK constraints are dropped by their condition
+                    else if (parseKeywordIf("CHECK")) {
+                        if (parseIf('(')) {
+                            Condition condition = parseCondition();
+                            parse(')');
+                            return s1.drop(check(condition));
+                        }
+                        else
+                            return s1.dropConstraint(parseIdentifier());
+                    }
                     else if (parseKeywordIf("PRIMARY KEY")) {
                         Name identifier = !peekKeyword("CASCADE", "RESTRICT") ? parseIdentifierIf() : null;
                         return parseCascadeRestrictIf(

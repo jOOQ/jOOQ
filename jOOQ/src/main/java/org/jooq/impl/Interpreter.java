@@ -816,8 +816,19 @@ final class Interpreter {
                 if (constraint instanceof QOM.ForeignKey) {
                     throw exception("Cannot drop unnamed foreign key");
                 }
-                else if (constraint instanceof QOM.Check) {
-                    throw exception("Cannot drop unnamed check constraint");
+
+                // [#20737] Unnamed CHECK constraints are dropped by their condition
+                else if (constraint instanceof QOM.Check c) {
+                    Iterator<MutableCheck> chks = existing.checks.iterator();
+
+                    while (chks.hasNext()) {
+                        MutableCheck check = chks.next();
+
+                        if (check.condition.equals(c.$condition())) {
+                            chks.remove();
+                            break dropConstraint;
+                        }
+                    }
                 }
                 else if (constraint instanceof QOM.UniqueKey u) {
                     Iterator<MutableUniqueKey> uks = existing.uniqueKeys.iterator();

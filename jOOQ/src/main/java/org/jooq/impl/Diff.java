@@ -471,6 +471,13 @@ final class Diff extends AbstractScope {
                 replaceView(r, t1, t2, false);
                 return;
             }
+
+            // [#20752] Tables can't be altered to become temporary tables, or vice versa
+            else if (temporaryTableTypeDifference(t1, t2)) {
+                dropTable().drop(r, t1);
+                createTable().create(r, t2);
+                return;
+            }
             else {
 
                 // [#18044] [#18327] Ensure constraint / column drop / add order
@@ -497,6 +504,24 @@ final class Diff extends AbstractScope {
                     r.queries.add(ctx.commentOnMaterializedView(t2).is(c2));
                 else
                     r.queries.add(ctx.commentOnTable(t2).is(c2));
+        }
+
+        private boolean temporaryTableTypeDifference(Table<?> t1, Table<?> t2) {
+            TableType tt1 = temporaryTableType(t1);
+            TableType tt2 = temporaryTableType(t2);
+
+            // Unknown table types aren't considered a difference
+            return tt1 != null && tt2 != null && tt1 != tt2;
+        }
+
+        @SuppressWarnings("deprecation")
+        private TableType temporaryTableType(Table<?> t) {
+            TableType type = t.getTableType();
+
+            if (type == null || !type.isTable())
+                return null;
+            else
+                return type;
         }
 
         private void replaceView(DiffResult r, Table<?> v1, Table<?> v2, boolean canReplace) {

@@ -233,10 +233,20 @@ final class Diff extends AbstractScope {
     }
 
     private final DiffResult appendSchemas(DiffResult result, List<Schema> l1, List<Schema> l2) {
-        return append(result, l1, l2, null, null,
+
+        // [#20748] Create new schemas first, as other schemas' objects may depend on their objects (e.g. domains)
+        append(result, l1, l2, null, null,
             (r, s) -> r.queries.addAll(Arrays.asList(ctx.ddl(s).queries())),
+            null,
+            null
+        );
+
+        return append(result, l1, l2, null, null,
+            null,
             (r, s) -> {
-                if (s.getTables().isEmpty() && s.getSequences().isEmpty()) {
+
+                // [#20748] Domains aren't dropped with their schema, unless it is dropped with CASCADE
+                if (s.getTables().isEmpty() && s.getSequences().isEmpty() && s.getDomains().isEmpty()) {
                     if (!StringUtils.isEmpty(s.getName()))
                         r.queries.add(ctx.dropSchema(s));
                 }
@@ -256,6 +266,10 @@ final class Diff extends AbstractScope {
 
                     for (Sequence<?> seq : s.getSequences())
                         dropSequence().drop(r, seq);
+
+                    // [#20748] Domains may be used by the schema's tables, so they're dropped after them
+                    for (Domain<?> d : s.getDomains())
+                        r.queries.add(ctx.dropDomain(d));
 
 
 

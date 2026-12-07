@@ -130,6 +130,7 @@ import org.jooq.TableOptions.TableType;
 import org.jooq.UniqueKey;
 import org.jooq.conf.ParseUnknownFunctions;
 import org.jooq.conf.Settings;
+import org.jooq.impl.QOM.ForeignKeyRule;
 import org.jooq.impl.QOM.GenerationMode;
 import org.jooq.impl.QOM.LengthUnit;
 import org.jooq.tools.JooqLogger;
@@ -1113,20 +1114,39 @@ final class Diff extends AbstractScope {
 
     private final DiffResult appendForeignKeys(DiffResult result, final Table<?> t1, List<? extends ForeignKey<?, ?>> fk1, List<? extends ForeignKey<?, ?>> fk2) {
         final Create<ForeignKey<?, ?>> create = (r, fk) -> {
+
+            // [#20746] Include referential actions and other flags
             if (r.addedFks.add(fk))
-                r.queries.add(ctx.alterTable(t1).add(fk.constraint()));
+                r.queries.add(ctx.alterTable(t1).add(ddl.foreignKey(fk)));
         };
         final Drop<ForeignKey<?, ?>> drop = (r, fk) -> {
             if (r.droppedFks.add(fk))
                 r.queries.add(ctx.alterTable(t1).dropForeignKey(fk.constraint()));
         };
+        final Merge<ForeignKey<?, ?>> merge = keyMerge(t1, create, drop, FOREIGN_KEY);
 
         return append(result, fk1, fk2, FOREIGN_KEY_COMP, UNNAMED_FOREIGN_KEY_COMP,
             create,
             drop,
-            keyMerge(t1, create, drop, FOREIGN_KEY),
+            (r, k1, k2) -> {
+
+                // [#20746] Referential actions can't be altered, so the foreign key has to be re-created
+                if (!equivalentRule(k1.getDeleteRule(), k2.getDeleteRule())
+                        || !equivalentRule(k1.getUpdateRule(), k2.getUpdateRule())) {
+                    drop.drop(r, k1);
+                    create.create(r, k2);
+                }
+                else
+                    merge.merge(r, k1, k2);
+            },
             true
         );
+    }
+
+    private final boolean equivalentRule(ForeignKeyRule r1, ForeignKeyRule r2) {
+
+        // [#20746] An absent rule is the default rule, NO ACTION
+        return defaultIfNull(r1, ForeignKeyRule.NO_ACTION) == defaultIfNull(r2, ForeignKeyRule.NO_ACTION);
     }
 
     private final DiffResult appendChecks(DiffResult result, Table<?> t1, List<? extends Check<?>> c1, List<? extends Check<?>> c2) {

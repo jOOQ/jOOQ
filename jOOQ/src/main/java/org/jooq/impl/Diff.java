@@ -1045,22 +1045,18 @@ final class Diff extends AbstractScope {
                     allowRenames = !(ignoreRenames = true);
             }
 
-            if (UNQUALIFIED_COMP.compare(k1, k2) != 0) {
-                if (allowRenames) {
+            boolean renamed = UNQUALIFIED_COMP.compare(k1, k2) != 0;
 
-                    // [#10813] Don't rename constraints in MySQL
-                    if (type != PRIMARY_KEY || !NO_SUPPORT_PK_NAMES.contains(ctx.dialect())) {
-                        // [#20744] [#20754] Constraint names share a namespace, so look up name clashes among all constraint types
-                        rename(r, constraints(t1), n1, n2,
-                            (_n1, _n2) -> ctx.alterTable(t1).renameConstraint(_n1).to(_n2)
-                        );
-                    }
-                }
-                else if (!ignoreRenames) {
-                    drop.drop(r, k1);
-                    create.create(r, k2);
-                }
+            if (renamed && !allowRenames && !ignoreRenames) {
+                drop.drop(r, k1);
+                create.create(r, k2);
+
+                // [#20794] The re-created constraint already has the new flags
+                return;
             }
+
+            // [#20794] Alter the constraint while it still has its old name, i.e. before renaming it, as a
+            //          rename may be completed only later via temporary names [#18441]
 
             // TODO: We should have a common super type of Key and Check. Unfortunately, Constraint is already taken
             boolean e1 = k1 instanceof Check<?> c1 ? c1.enforced() : ((Key<?>) k1).enforced();
@@ -1091,6 +1087,17 @@ final class Diff extends AbstractScope {
                     r.queries.add(ctx.alterTable(t1).alterConstraint(n1).deferrable().initiallyDeferred());
                 else
                     r.queries.add(ctx.alterTable(t1).alterConstraint(n1).deferrable().initiallyImmediate());
+            }
+
+            if (renamed && allowRenames) {
+
+                // [#10813] Don't rename constraints in MySQL
+                if (type != PRIMARY_KEY || !NO_SUPPORT_PK_NAMES.contains(ctx.dialect())) {
+                    // [#20744] [#20754] Constraint names share a namespace, so look up name clashes among all constraint types
+                    rename(r, constraints(t1), n1, n2,
+                        (_n1, _n2) -> ctx.alterTable(t1).renameConstraint(_n1).to(_n2)
+                    );
+                }
             }
         };
     }

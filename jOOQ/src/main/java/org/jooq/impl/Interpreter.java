@@ -1725,6 +1725,23 @@ final class Interpreter {
         else if (query.$dropNotNull()) {
             existing.type = existing.type.null_();
         }
+
+        // [#20782] ALTER DOMAIN .. SET DATA TYPE changes only the data type,
+        //          not the domain's nullability or default. Referencing
+        //          columns, attributes, and domains reference the domain by
+        //          name, so they keep their references.
+        else if (query.$setDataType() != null) {
+            DataType<?> newType = query.$setDataType()
+                .nullability(existing.type.nullability())
+                .defaultValue((Field) existing.type.defaultValue());
+
+            MutableSchema typeSchema = referencedTypeSchema(schema, newType);
+            for (MutableDomain d = typeSchema == null ? null : typeSchema.domain(newType); d != null; d = d.referencedDomain)
+                if (d == existing)
+                    throw exception("Domain " + domain.getQualifiedName() + " cannot reference itself");
+
+            existing.changeType(newType);
+        }
         else
             throw unsupportedQuery(query);
     }
@@ -2923,17 +2940,44 @@ final class Interpreter {
             this.type = type;
             schema.domains.add(this);
 
+            resolveReferences();
+            registerReferences();
+        }
+
+        private final void resolveReferences() {
             MutableSchema typeSchema = referencedTypeSchema(schema, type);
             this.referencedDomain = typeSchema == null ? null : typeSchema.domain(type);
             this.referencedUdt = typeSchema == null ? null : typeSchema.udt(type);
             this.referencedEnum = typeSchema == null ? null : typeSchema.enumType(type);
+        }
 
+        private final void registerReferences() {
             if (this.referencedDomain != null)
                 this.referencedDomain.referencedByDomains.add(this);
             if (this.referencedUdt != null)
                 this.referencedUdt.referencedByDomains.add(this);
             if (this.referencedEnum != null)
                 this.referencedEnum.referencedByDomains.add(this);
+        }
+
+        private final void unregisterReferences() {
+            if (this.referencedDomain != null)
+                ((MutableNamedList<MutableDomain>) this.referencedDomain.referencedByDomains).removeWithoutDrop(this);
+            if (this.referencedUdt != null)
+                ((MutableNamedList<MutableDomain>) this.referencedUdt.referencedByDomains).removeWithoutDrop(this);
+            if (this.referencedEnum != null)
+                ((MutableNamedList<MutableDomain>) this.referencedEnum.referencedByDomains).removeWithoutDrop(this);
+        }
+
+        /**
+         * [#20782] Change the type, updating the references to domains, UDTs,
+         * and enum types.
+         */
+        final void changeType(DataType<?> newType) {
+            unregisterReferences();
+            this.type = newType;
+            resolveReferences();
+            registerReferences();
         }
 
         @Override

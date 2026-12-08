@@ -7614,12 +7614,14 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             return s1.setNotNull();
         else if (parseKeywordIf("DROP NOT NULL"))
             return s1.dropNotNull();
+        else if (parseKeywordIf("SET DATA TYPE", "TYPE"))
+            return s1.setDataType(parseDataType());
         else if (parseKeywordIf("OWNER TO")) {
             parseUser();
             return IGNORE.get();
         }
         else
-            throw expected("ADD", "DROP", "RENAME", "SET", "OWNER TO");
+            throw expected("ADD", "DROP", "RENAME", "SET", "OWNER TO", "TYPE");
     }
 
 

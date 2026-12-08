@@ -82,20 +82,21 @@ implements
     AlterDomainFinalStep
 {
 
-    final Domain<T>  domain;
-    final boolean    ifExists;
-          Constraint addConstraint;
-          Constraint dropConstraint;
-          boolean    dropConstraintIfExists;
-          Domain<?>  renameTo;
-          Constraint renameConstraint;
-          boolean    renameConstraintIfExists;
-          Field<T>   setDefault;
-          boolean    dropDefault;
-          boolean    setNotNull;
-          boolean    dropNotNull;
-          Cascade    cascade;
-          Constraint renameConstraintTo;
+    final Domain<T>   domain;
+    final boolean     ifExists;
+          Constraint  addConstraint;
+          Constraint  dropConstraint;
+          boolean     dropConstraintIfExists;
+          Domain<?>   renameTo;
+          Constraint  renameConstraint;
+          boolean     renameConstraintIfExists;
+          Field<T>    setDefault;
+          boolean     dropDefault;
+          boolean     setNotNull;
+          boolean     dropNotNull;
+          DataType<?> setDataType;
+          Cascade     cascade;
+          Constraint  renameConstraintTo;
 
     AlterDomainImpl(
         Configuration configuration,
@@ -117,6 +118,7 @@ implements
             false,
             false,
             null,
+            null,
             null
         );
     }
@@ -135,6 +137,7 @@ implements
         boolean dropDefault,
         boolean setNotNull,
         boolean dropNotNull,
+        DataType<?> setDataType,
         Cascade cascade,
         Constraint renameConstraintTo
     ) {
@@ -152,6 +155,7 @@ implements
         this.dropDefault = dropDefault;
         this.setNotNull = setNotNull;
         this.dropNotNull = dropNotNull;
+        this.setDataType = setDataType;
         this.cascade = cascade;
         this.renameConstraintTo = renameConstraintTo;
     }
@@ -280,6 +284,12 @@ implements
     }
 
     @Override
+    public final AlterDomainImpl<T> setDataType(DataType<?> setDataType) {
+        this.setDataType = setDataType;
+        return this;
+    }
+
+    @Override
     public final AlterDomainImpl<T> cascade() {
         this.cascade = Cascade.CASCADE;
         return this;
@@ -381,6 +391,10 @@ implements
         else if (dropNotNull) {
             ctx.visit(K_DROP_NOT_NULL);
         }
+        else if (setDataType != null) {
+            ctx.visit(ctx.family() == FIREBIRD ? K_TYPE : K_SET_DATA_TYPE).sql(' ');
+            Tools.toSQLDDLTypeDeclaration(ctx, setDataType);
+        }
     }
 
 
@@ -450,6 +464,11 @@ implements
     }
 
     @Override
+    public final DataType<?> $setDataType() {
+        return setDataType;
+    }
+
+    @Override
     public final Cascade $cascade() {
         return cascade;
     }
@@ -461,77 +480,84 @@ implements
 
     @Override
     public final QOM.AlterDomain<T> $domain(Domain<T> newValue) {
-        return $constructor().apply(newValue, $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), $cascade(), $renameConstraintTo());
+        return $constructor().apply(newValue, $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), $setDataType(), $cascade(), $renameConstraintTo());
     }
 
     @Override
     public final QOM.AlterDomain<T> $ifExists(boolean newValue) {
-        return $constructor().apply($domain(), newValue, $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), $cascade(), $renameConstraintTo());
+        return $constructor().apply($domain(), newValue, $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), $setDataType(), $cascade(), $renameConstraintTo());
     }
 
     @Override
     public final QOM.AlterDomain<T> $addConstraint(Constraint newValue) {
-        return $constructor().apply($domain(), $ifExists(), newValue, $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), $cascade(), $renameConstraintTo());
+        return $constructor().apply($domain(), $ifExists(), newValue, $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), $setDataType(), $cascade(), $renameConstraintTo());
     }
 
     @Override
     public final QOM.AlterDomain<T> $dropConstraint(Constraint newValue) {
-        return $constructor().apply($domain(), $ifExists(), $addConstraint(), newValue, $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), $cascade(), $renameConstraintTo());
+        return $constructor().apply($domain(), $ifExists(), $addConstraint(), newValue, $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), $setDataType(), $cascade(), $renameConstraintTo());
     }
 
     @Override
     public final QOM.AlterDomain<T> $dropConstraintIfExists(boolean newValue) {
-        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), newValue, $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), $cascade(), $renameConstraintTo());
+        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), newValue, $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), $setDataType(), $cascade(), $renameConstraintTo());
     }
 
     @Override
     public final QOM.AlterDomain<T> $renameTo(Domain<?> newValue) {
-        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), newValue, $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), $cascade(), $renameConstraintTo());
+        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), newValue, $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), $setDataType(), $cascade(), $renameConstraintTo());
     }
 
     @Override
     public final QOM.AlterDomain<T> $renameConstraint(Constraint newValue) {
-        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), newValue, $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), $cascade(), $renameConstraintTo());
+        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), newValue, $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), $setDataType(), $cascade(), $renameConstraintTo());
     }
 
     @Override
     public final QOM.AlterDomain<T> $renameConstraintIfExists(boolean newValue) {
-        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), newValue, $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), $cascade(), $renameConstraintTo());
+        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), newValue, $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), $setDataType(), $cascade(), $renameConstraintTo());
     }
 
     @Override
     public final QOM.AlterDomain<T> $setDefault(Field<T> newValue) {
-        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), newValue, $dropDefault(), $setNotNull(), $dropNotNull(), $cascade(), $renameConstraintTo());
+        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), newValue, $dropDefault(), $setNotNull(), $dropNotNull(), $setDataType(), $cascade(), $renameConstraintTo());
     }
 
     @Override
     public final QOM.AlterDomain<T> $dropDefault(boolean newValue) {
-        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), newValue, $setNotNull(), $dropNotNull(), $cascade(), $renameConstraintTo());
+        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), newValue, $setNotNull(), $dropNotNull(), $setDataType(), $cascade(), $renameConstraintTo());
     }
 
     @Override
     public final QOM.AlterDomain<T> $setNotNull(boolean newValue) {
-        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), newValue, $dropNotNull(), $cascade(), $renameConstraintTo());
+        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), newValue, $dropNotNull(), $setDataType(), $cascade(), $renameConstraintTo());
     }
 
     @Override
     public final QOM.AlterDomain<T> $dropNotNull(boolean newValue) {
-        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), newValue, $cascade(), $renameConstraintTo());
+        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), newValue, $setDataType(), $cascade(), $renameConstraintTo());
+    }
+
+    @Override
+    public final QOM.AlterDomain<T> $setDataType(DataType<?> newValue) {
+        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), newValue, $cascade(), $renameConstraintTo());
     }
 
     @Override
     public final QOM.AlterDomain<T> $cascade(Cascade newValue) {
-        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), newValue, $renameConstraintTo());
+        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), $setDataType(), newValue, $renameConstraintTo());
     }
 
     @Override
     public final QOM.AlterDomain<T> $renameConstraintTo(Constraint newValue) {
-        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), $cascade(), newValue);
+        return $constructor().apply($domain(), $ifExists(), $addConstraint(), $dropConstraint(), $dropConstraintIfExists(), $renameTo(), $renameConstraint(), $renameConstraintIfExists(), $setDefault(), $dropDefault(), $setNotNull(), $dropNotNull(), $setDataType(), $cascade(), newValue);
     }
 
-    public final Function14<? super Domain<T>, ? super Boolean, ? super Constraint, ? super Constraint, ? super Boolean, ? super Domain<?>, ? super Constraint, ? super Boolean, ? super Field<T>, ? super Boolean, ? super Boolean, ? super Boolean, ? super Cascade, ? super Constraint, ? extends QOM.AlterDomain<T>> $constructor() {
-        return (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14) -> new AlterDomainImpl(configuration(), a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14);
+    public final Function15<? super Domain<T>, ? super Boolean, ? super Constraint, ? super Constraint, ? super Boolean, ? super Domain<?>, ? super Constraint, ? super Boolean, ? super Field<T>, ? super Boolean, ? super Boolean, ? super Boolean, ? super DataType<?>, ? super Cascade, ? super Constraint, ? extends QOM.AlterDomain<T>> $constructor() {
+        return (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15) -> new AlterDomainImpl(configuration(), a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15);
     }
+
+
 
 
 

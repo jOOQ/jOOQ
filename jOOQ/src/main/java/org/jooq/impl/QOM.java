@@ -2150,6 +2150,7 @@ public final class QOM {
         boolean $dropDefault();
         boolean $setNotNull();
         boolean $dropNotNull();
+        @Nullable DataType<?> $setDataType();
         @Nullable Cascade $cascade();
         @Nullable Constraint $renameConstraintTo();
         @CheckReturnValue
@@ -2176,6 +2177,8 @@ public final class QOM {
         @NotNull AlterDomain<T> $setNotNull(boolean setNotNull);
         @CheckReturnValue
         @NotNull AlterDomain<T> $dropNotNull(boolean dropNotNull);
+        @CheckReturnValue
+        @NotNull AlterDomain<T> $setDataType(DataType<?> setDataType);
         @CheckReturnValue
         @NotNull AlterDomain<T> $cascade(Cascade cascade);
         @CheckReturnValue

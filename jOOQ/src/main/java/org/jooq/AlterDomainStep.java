@@ -218,4 +218,11 @@ public interface AlterDomainStep<T> {
     @Support({ POSTGRES })
     @NotNull @CheckReturnValue
     AlterDomainFinalStep dropNotNull();
+
+    /**
+     * Add the <code>SET DATA TYPE</code> clause to the <code>ALTER DOMAIN</code> statement.
+     */
+    @Support({ FIREBIRD })
+    @NotNull @CheckReturnValue
+    AlterDomainFinalStep setDataType(DataType<?> setDataType);
 }

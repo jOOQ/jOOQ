@@ -6658,6 +6658,12 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                 return (ifExists ? s1.alterIfExists(field) : s1.alter(field)).dropIdentity();
             else if (parseKeywordIf("DROP EXPRESSION", "DROP GENERATED"))
                 return (ifExists ? s1.alterIfExists(field) : s1.alter(field)).dropGenerated();
+
+            // [#16177] Different syntaxes to change a column's visibility
+            else if (parseKeywordIf("SET INVISIBLE", "SET NOT VISIBLE", "SET IMPLICITLY HIDDEN", "SET HIDDEN"))
+                return (ifExists ? s1.alterIfExists(field) : s1.alter(field)).setHidden();
+            else if (parseKeywordIf("SET NOT HIDDEN", "SET VISIBLE"))
+                return (ifExists ? s1.alterIfExists(field) : s1.alter(field)).setNotHidden();
             else if (parseKeywordIf("SET NOT NULL") || parseNotNullOptionalEnable())
                 return (ifExists ? s1.alterIfExists(field) : s1.alter(field)).setNotNull();
             else if (parseKeywordIf("SET DEFAULT", "DEFAULT"))
@@ -6687,6 +6693,20 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                 return (ifExists ? s1.renameColumnIfExists(field) : s1.renameColumn(field)).to(parseFieldName());
             else if (parseKeywordIf("TYPE", "SET DATA TYPE"))
                 ;
+
+        // [#16177] Oracle's MODIFY [ ( ] c [ IN ] VISIBLE [ ) ] and HANA's ALTER ( c [ NOT ] HIDDEN ) syntax
+        if (parseKeywordIf("INVISIBLE", "NOT VISIBLE", "IMPLICITLY HIDDEN", "HIDDEN")) {
+            if (paren)
+                parse(')');
+
+            return (ifExists ? s1.alterIfExists(field) : s1.alter(field)).setHidden();
+        }
+        else if (parseKeywordIf("NOT HIDDEN", "VISIBLE")) {
+            if (paren)
+                parse(')');
+
+            return (ifExists ? s1.alterIfExists(field) : s1.alter(field)).setNotHidden();
+        }
 
         DataType<?> t1 = parseDataType();
 

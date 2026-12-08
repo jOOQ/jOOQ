@@ -798,6 +798,13 @@ final class Diff extends AbstractScope {
                         || (type1.hasScale() && type2.hasScale() && scaleDifference(type1, type2)))
                         r.queries.add(ctx.alterTable(t1).alter(f1).set(type2));
 
+                    // [#16177] Change visibility. Some dialects (e.g. MariaDB) repeat the
+                    //          entire column definition, which must be the new one
+                    if (!type1.hidden() && type2.hidden())
+                        r.queries.add(ctx.alterTable(t1).alter(f2).setHidden());
+                    else if (type1.hidden() && !type2.hidden())
+                        r.queries.add(ctx.alterTable(t1).alter(f2).setNotHidden());
+
                     // [#9656] TODO: Change collation
                     // [#9656] TODO: Change character set
                 }

@@ -140,14 +140,18 @@ import static org.jooq.impl.Keywords.K_FOR;
 import static org.jooq.impl.Keywords.K_FORCE;
 import static org.jooq.impl.Keywords.K_FOREIGN_KEY;
 import static org.jooq.impl.Keywords.K_GENERATED;
+import static org.jooq.impl.Keywords.K_HIDDEN;
 import static org.jooq.impl.Keywords.K_IDENTITY;
 import static org.jooq.impl.Keywords.K_IF;
 import static org.jooq.impl.Keywords.K_IF_EXISTS;
 import static org.jooq.impl.Keywords.K_IF_NOT_EXISTS;
 import static org.jooq.impl.Keywords.K_IMMEDIATE;
+import static org.jooq.impl.Keywords.K_IMPLICITLY;
 import static org.jooq.impl.Keywords.K_INTEGRITY;
+import static org.jooq.impl.Keywords.K_INVISIBLE;
 import static org.jooq.impl.Keywords.K_LIKE;
 import static org.jooq.impl.Keywords.K_MODIFY;
+import static org.jooq.impl.Keywords.K_NOT;
 import static org.jooq.impl.Keywords.K_NOT_IN;
 import static org.jooq.impl.Keywords.K_NOT_NULL;
 import static org.jooq.impl.Keywords.K_NULL;
@@ -172,6 +176,7 @@ import static org.jooq.impl.Keywords.K_THEN;
 import static org.jooq.impl.Keywords.K_TO;
 import static org.jooq.impl.Keywords.K_TYPE;
 import static org.jooq.impl.Keywords.K_USING_INDEX;
+import static org.jooq.impl.Keywords.K_VISIBLE;
 import static org.jooq.impl.Keywords.K_WHEN;
 import static org.jooq.impl.Keywords.K_WITH_NO_DATACOPY;
 import static org.jooq.impl.QOM.Cascade.CASCADE;
@@ -329,6 +334,7 @@ implements
     private boolean                      alterColumnDropIdentity;
     private Field<?>                     alterColumnSetGenerated;
     private boolean                      alterColumnDropGenerated;
+    private Boolean                      alterColumnHidden;
     private Field<?>                     changeColumnFrom;
     private Field<?>                     changeColumnTo;
     private DataType<?>                  changeColumnType;
@@ -370,6 +376,7 @@ implements
     final boolean                  $alterColumnDropIdentity()          { return alterColumnDropIdentity; }
     final Field<?>                 $alterColumnSetGenerated()          { return alterColumnSetGenerated; }
     final boolean                  $alterColumnDropGenerated()         { return alterColumnDropGenerated; }
+    final Boolean                  $alterColumnHidden()                { return alterColumnHidden; }
     final Constraint               $alterConstraint()                  { return alterConstraint; }
     final Boolean                  $alterConstraintEnforced()          { return alterConstraintEnforced; }
     final Boolean                  $alterConstraintDeferrable()        { return alterConstraintDeferrable; }
@@ -984,6 +991,18 @@ implements
     @Override
     public final AlterTableImpl dropGenerated() {
         alterColumnDropGenerated = true;
+        return this;
+    }
+
+    @Override
+    public final AlterTableImpl setHidden() {
+        alterColumnHidden = true;
+        return this;
+    }
+
+    @Override
+    public final AlterTableImpl setNotHidden() {
+        alterColumnHidden = false;
         return this;
     }
 
@@ -1794,7 +1813,10 @@ implements
                 case MYSQL: {
 
                     // MySQL's CHANGE COLUMN clause has a mandatory RENAMING syntax...
-                    boolean change = alterColumnDefault == null && !alterColumnDropDefault;
+                    boolean change = alterColumnDefault == null && !alterColumnDropDefault
+
+                        // [#16177] MySQL supports ALTER COLUMN .. SET [ IN ] VISIBLE, MariaDB doesn't
+                        && (alterColumnHidden == null || family == MARIADB);
 
                     if (change)
                         ctx.visit(K_CHANGE_COLUMN);
@@ -2031,6 +2053,13 @@ implements
                         break;
                 }
             }
+            else if (alterColumnHidden != null) {
+                ctx.configuration().requireCommercial(() -> "Hidden columns are a commercial only jOOQ feature. If you wish to profit from this feature, please upgrade to the jOOQ Professional Edition");
+
+
+
+
+            }
             else if (alterColumnNullability != null) {
                 switch (ctx.family()) {
 
@@ -2142,6 +2171,66 @@ implements
             ctx.visit(K_DROP).sql(' ').visit(K_PRIMARY_KEY);
         }
     }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     private static final void acceptColumnType(Context<?> ctx, Table<?> table, DataType<?> type) {
         toSQLDDLTypeDeclaration(ctx, type);

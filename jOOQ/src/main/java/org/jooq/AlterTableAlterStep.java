@@ -63,7 +63,9 @@ import static org.jooq.SQLDialect.HSQLDB;
 // ...
 import static org.jooq.SQLDialect.MARIADB;
 // ...
+// ...
 import static org.jooq.SQLDialect.MYSQL;
+// ...
 // ...
 // ...
 // ...
@@ -224,5 +226,46 @@ public interface AlterTableAlterStep<T> {
     @NotNull @CheckReturnValue
     @Support({ H2, POSTGRES })
     AlterTableFinalStep dropGenerated();
+
+    /**
+     * Make the column a hidden column, i.e. a column that is not included in
+     * <code>SELECT *</code> and similar column list expansions, unless it is
+     * referenced explicitly.
+     * <p>
+     * In {@link SQLDialect#MARIADB}, this is emulated using a
+     * <code>CHANGE COLUMN</code> clause, which requires repeating the
+     * column's full definition. The definition is derived from the
+     * {@link Field#getDataType()} of the column passed to
+     * {@link AlterTableStep#alter(Field)}, so it must be known to jOOQ (e.g.
+     * from generated code), or the column will lose any attributes not
+     * reflected by the {@link DataType}.
+     * <p>
+     * This feature is implemented in commercial distributions only.
+     *
+     * @see DataType#hidden(boolean)
+     */
+    @NotNull @CheckReturnValue
+    @Support({ H2, MARIADB, MYSQL })
+    AlterTableFinalStep setHidden();
+
+    /**
+     * Make the column a non-hidden column, i.e. a column that is included in
+     * <code>SELECT *</code> and similar column list expansions.
+     * <p>
+     * In {@link SQLDialect#MARIADB}, this is emulated using a
+     * <code>CHANGE COLUMN</code> clause, which requires repeating the
+     * column's full definition. The definition is derived from the
+     * {@link Field#getDataType()} of the column passed to
+     * {@link AlterTableStep#alter(Field)}, so it must be known to jOOQ (e.g.
+     * from generated code), or the column will lose any attributes not
+     * reflected by the {@link DataType}.
+     * <p>
+     * This feature is implemented in commercial distributions only.
+     *
+     * @see DataType#hidden(boolean)
+     */
+    @NotNull @CheckReturnValue
+    @Support({ H2, MARIADB, MYSQL })
+    AlterTableFinalStep setNotHidden();
 
 }

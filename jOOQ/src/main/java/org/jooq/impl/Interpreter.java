@@ -714,6 +714,8 @@ final class Interpreter {
                 existingField.type = existingField.type.generatedAlwaysAs((Field) query.$alterColumnSetGenerated());
             else if (query.$alterColumnDropGenerated())
                 existingField.type = existingField.type.generatedAlwaysAs((Generator) null);
+            else if (query.$alterColumnHidden() != null)
+                existingField.type = existingField.type.hidden(query.$alterColumnHidden());
             else
                 throw unsupportedQuery(query);
         }

@@ -42,6 +42,7 @@ import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
 import static org.jooq.impl.DSL.createSchema;
 import static org.jooq.impl.DSL.createSchemaIfNotExists;
+import static org.jooq.impl.MigrationConflicts.ignoresConflicts;
 import static org.jooq.impl.Tools.anyMatch;
 import static org.jooq.impl.Tools.map;
 
@@ -53,6 +54,7 @@ import java.util.List;
 
 import org.jooq.Configuration;
 import org.jooq.DSLContext;
+import org.jooq.File;
 import org.jooq.Meta;
 import org.jooq.Queries;
 import org.jooq.Query;
@@ -61,6 +63,7 @@ import org.jooq.Version;
 import org.jooq.conf.InterpreterSearchSchema;
 import org.jooq.conf.MigrationSchema;
 import org.jooq.exception.DataDefinitionException;
+import org.jooq.impl.MigrationConflicts.GeneratedQuery;
 
 /**
  * @author Lukas Eder
@@ -71,12 +74,23 @@ final class VersionImpl extends AbstractNode<Version> implements Version {
     final Meta         meta;
     final List<Parent> parents;
 
+    /**
+     * [#20807] The {@link org.jooq.ContentType#SCHEMA} file that produced this
+     * version, if any.
+     */
+    final File         file;
+
     private VersionImpl(Configuration configuration, String id, Meta meta, Version root, List<Parent> parents) {
+        this(configuration, id, meta, root, parents, null);
+    }
+
+    private VersionImpl(Configuration configuration, String id, Meta meta, Version root, List<Parent> parents, File file) {
         super(configuration, id, null, null, root);
 
         this.ctx = configuration.dsl();
         this.meta = init(ctx, meta);
         this.parents = parents;
+        this.file = file;
     }
 
     private static final Meta init(DSLContext ctx, Meta meta) {
@@ -153,6 +167,19 @@ final class VersionImpl extends AbstractNode<Version> implements Version {
 
     @Override
     public final Queries migrateTo(Version version) {
+        return migrateTo(version, null);
+    }
+
+    /**
+     * Produce a migration to a new version, collecting the queries that have
+     * been generated from {@link org.jooq.ContentType#SCHEMA} files using
+     * {@link Meta#migrateTo(Meta)} (as opposed to having been requested
+     * explicitly by the user).
+     *
+     * @param generated The list collecting generated queries, or
+     *            <code>null</code> if generated queries needn't be collected.
+     */
+    final Queries migrateTo(Version version, List<GeneratedQuery> generated) {
         if (equals(version))
             return ctx.queries();
 
@@ -166,7 +193,7 @@ final class VersionImpl extends AbstractNode<Version> implements Version {
 
                 throw new DataDefinitionException("No forward path available between versions " + id() + " and " + version.id() + ". Use Settings.migrationAllowsUndo to enable this feature.");
 
-        return migrateTo(subgraph, ctx.queries());
+        return migrateTo(subgraph, ctx.queries(), generated);
     }
 
     private final VersionImpl subgraphTo(VersionImpl ancestor) {
@@ -177,7 +204,7 @@ final class VersionImpl extends AbstractNode<Version> implements Version {
                 if (list == null)
                     list = new ArrayList<>();
 
-                list.add(new Parent(new VersionImpl(ctx.configuration(), parent.version.id(), parent.version.meta, root, emptyList()), parent.queries));
+                list.add(new Parent(new VersionImpl(ctx.configuration(), parent.version.id(), parent.version.meta, root, emptyList(), parent.version.file), parent.queries));
             }
             else {
                 VersionImpl p = parent.version.subgraphTo(ancestor);
@@ -191,24 +218,67 @@ final class VersionImpl extends AbstractNode<Version> implements Version {
             }
         }
 
-        return list == null ? null : new VersionImpl(ctx.configuration(), id(), meta, root, list);
+        return list == null ? null : new VersionImpl(ctx.configuration(), id(), meta, root, list, file);
     }
 
-    private final Queries migrateTo(VersionImpl target, Queries result) {
+    private final Queries migrateTo(VersionImpl target, Queries result, List<GeneratedQuery> generated) {
         if (!target.forceApply())
-            return meta().migrateTo(target.meta());
+            return generated(meta().migrateTo(target.meta()), target.fileInSubgraph(), target.ignoresConflictsInSubgraph(), generated);
 
         // TODO: Avoid recursion here, and iterate, instead
         for (Parent parent : target.parents) {
-            result = migrateTo(parent.version, result);
+            result = migrateTo(parent.version, result, generated);
 
             if (parent.queries != null)
                 result = result.concat(parent.queries);
             else
-                result = result.concat(parent.version.meta().migrateTo(target.meta()));
+                result = result.concat(generated(parent.version.meta().migrateTo(target.meta()), target.file, ignoresConflicts(target.file), generated));
         }
 
         return result;
+    }
+
+    private static final Queries generated(Queries queries, File file, boolean ignoreConflicts, List<GeneratedQuery> generated) {
+        if (generated != null)
+            for (Query query : queries)
+                generated.add(new GeneratedQuery(query, file, ignoreConflicts));
+
+        return queries;
+    }
+
+    /**
+     * [#20807] The {@link org.jooq.ContentType#SCHEMA} file that produced a
+     * subgraph produced by {@link #subgraphTo(VersionImpl)}, if the subgraph
+     * consists of only a single version on top of its leaf versions, or
+     * <code>null</code> if the file can't be attributed unambiguously.
+     */
+    private final File fileInSubgraph() {
+        for (Parent parent : parents)
+            if (!parent.version.parents.isEmpty())
+                return null;
+
+        return file;
+    }
+
+    /**
+     * [#20807] Whether all the versions in a subgraph produced by
+     * {@link #subgraphTo(VersionImpl)} have been produced by
+     * {@link org.jooq.ContentType#SCHEMA} files that ignore conflicts.
+     * <p>
+     * The subgraph's leaf versions (the version from which a migration starts)
+     * are not taken into account.
+     */
+    private final boolean ignoresConflictsInSubgraph() {
+        if (parents.isEmpty())
+            return true;
+        else if (!ignoresConflicts(file))
+            return false;
+
+        for (Parent parent : parents)
+            if (!parent.version.ignoresConflictsInSubgraph())
+                return false;
+
+        return true;
     }
 
     private final boolean forceApply() {
@@ -232,6 +302,14 @@ final class VersionImpl extends AbstractNode<Version> implements Version {
 
     final Version commit(String newId, Meta newMeta, Queries migration) {
         return new VersionImpl(ctx.configuration(), newId, newMeta, root, this, migration);
+    }
+
+    /**
+     * [#20807] Commit a new {@link Meta} representation that has been produced
+     * by a {@link org.jooq.ContentType#SCHEMA} file.
+     */
+    final Version commit(String newId, Meta newMeta, File newFile) {
+        return new VersionImpl(ctx.configuration(), newId, newMeta, root, wrap(new Version[] { this }), newFile);
     }
 
     @Override

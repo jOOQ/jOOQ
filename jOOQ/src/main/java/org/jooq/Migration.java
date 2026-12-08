@@ -37,6 +37,9 @@
  */
 package org.jooq;
 
+import java.util.List;
+
+import org.jooq.conf.Settings;
 import org.jooq.exception.DataMigrationException;
 import org.jooq.exception.DataMigrationVerificationException;
 
@@ -88,6 +91,19 @@ public interface Migration extends Scope {
     Queries queries();
 
     /**
+     * The conflicts produced by this migration.
+     * <p>
+     * A migration with conflicts cannot be executed, unless conflicts are
+     * ignored via {@link Settings#isMigrationIgnoreConflicts()}, or resolved
+     * in the migration source. See {@link MigrationConflict} for details.
+     * <p>
+     * Conflicts are not reported for migrations that undo commits, as those
+     * are explicitly opted into via {@link Settings#isMigrationAllowUndo()}.
+     */
+    @NotNull
+    List<MigrationConflict> conflicts();
+
+    /**
      * The queries that describe the untracked schema objects.
      */
     @NotNull
@@ -117,6 +133,10 @@ public interface Migration extends Scope {
 
     /**
      * Verify the correctness of a migration.
+     * <p>
+     * Among other things, this verifies that the migration doesn't produce
+     * any {@link #conflicts()}, unless
+     * {@link Settings#isMigrationIgnoreConflicts()} is set.
      *
      * @throws DataMigrationVerificationException When something went wrong
      *             during the verification of the migration.

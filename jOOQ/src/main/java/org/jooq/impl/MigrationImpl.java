@@ -39,6 +39,8 @@ package org.jooq.impl;
 
 import static java.lang.Boolean.FALSE;
 import static java.lang.Boolean.TRUE;
+import static java.util.Collections.emptyList;
+import static java.util.Collections.unmodifiableList;
 import static org.jooq.ContentType.SCRIPT;
 import static org.jooq.impl.DSL.createSchemaIfNotExists;
 import static org.jooq.impl.DSL.dropSchemaIfExists;
@@ -64,6 +66,7 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -79,6 +82,7 @@ import org.jooq.Files;
 import org.jooq.HistoryVersion;
 import org.jooq.Meta;
 import org.jooq.Migration;
+import org.jooq.MigrationConflict;
 import org.jooq.MigrationContext;
 import org.jooq.MigrationListener;
 import org.jooq.Queries;
@@ -91,6 +95,7 @@ import org.jooq.conf.MigrationSchema;
 import org.jooq.exception.DataAccessException;
 import org.jooq.exception.DataMigrationException;
 import org.jooq.exception.DataMigrationVerificationException;
+import org.jooq.impl.MigrationConflicts.GeneratedQuery;
 import org.jooq.tools.JooqLogger;
 import org.jooq.tools.StopWatch;
 import org.jooq.tools.StringUtils;
@@ -108,6 +113,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
     Commit                  from;
     Queries                 queries;
     Commits                 commits;
+    List<MigrationConflict> conflicts;
 
     MigrationImpl(Configuration configuration, Commit to) {
         super(initCtx(
@@ -174,6 +180,74 @@ final class MigrationImpl extends AbstractScope implements Migration {
     }
 
     @Override
+    public final List<MigrationConflict> conflicts() {
+        if (conflicts == null)
+            conflicts = conflicts0();
+
+        return conflicts;
+    }
+
+    private final List<MigrationConflict> conflicts0() {
+
+        // [#20807] Undo migrations are explicitly opted into via Settings.migrationAllowUndo
+        if (undo())
+            return emptyList();
+
+        Files files = from().migrateTo(to());
+        List<GeneratedQuery> generated = new ArrayList<>();
+        ((VersionImpl) files.from()).migrateTo(files.to(), generated);
+
+        List<MigrationConflict> result = new ArrayList<>();
+        result.addAll(MigrationConflicts.conflicts(dsl(), generated));
+        result.addAll(MigrationConflicts.conflicts(files));
+        return unmodifiableList(result);
+    }
+
+    /**
+     * Whether this migration undoes commits, i.e. whether {@link #to()} is an
+     * ancestor of {@link #from()}.
+     */
+    private final boolean undo() {
+        return !from().equals(to()) && ((AbstractNode<Commit>) from()).commonAncestor(to()).equals(to());
+    }
+
+    private final void verifyConflicts(DefaultMigrationContext ctx) {
+        if (ctx.baseline() || TRUE.equals(ctx.settings().isMigrationIgnoreConflicts()))
+            return;
+
+        List<MigrationConflict> c = conflicts();
+
+        if (!c.isEmpty()) {
+            StringBuilder sb = new StringBuilder();
+
+            for (MigrationConflict conflict : c)
+                sb.append("- ").append(conflict.message()).append('\n');
+
+            throw new DataMigrationVerificationException(
+                """
+                Migration from {from} to {to} has {count} conflict(s):
+                {conflicts}
+                Conflicts are produced by potentially destructive statements that are generated from SCHEMA files,
+                or by INCREMENT or SCRIPT files containing a {marker} comment.
+
+                Possible remedies:
+                - Complement the SCHEMA files by explicit INCREMENT files, e.g. using Commits.amendSchemas() or the
+                  amendSchemas Maven goal. Review the generated INCREMENT files, replace potentially destructive
+                  statements by better ones (e.g. a RENAME instead of a DROP and ADD), and remove their {marker}
+                  comments.
+                - Add a {ignore} comment to the SCHEMA file that produces the conflict.
+                - Use Settings.migrationIgnoreConflicts to ignore all conflicts of this migration (at your own risk!)
+                """.replace("{from}", from().id())
+                   .replace("{to}", to().id())
+                   .replace("{count}", "" + c.size())
+                   .replace("{conflicts}", sb.toString())
+                   .replace("{marker}", MigrationConflict.MARKER)
+                   .replace("{ignore}", MigrationConflict.IGNORE_MARKER)
+            );
+        }
+    }
+
+    @Override
     public final Queries untracked() {
         return untracked(false, history.schemas()).apply();
     }
@@ -216,6 +290,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
         validateCommitProvider(ctx, from());
         validateCommitProvider(ctx, to());
         revertUntracked(ctx, null, currentRecord);
+        verifyConflicts(ctx);
 
         if (!to().valid() && !TRUE.equals(ctx.settings().isMigrationAllowInvalidCommits()))
             throw new DataMigrationVerificationException(
@@ -424,6 +499,10 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
             if (!FALSE.equals(dsl().settings().isMigrationAutoVerification()))
                 verify0(ctx);
+
+            // [#20807] Conflicts are always verified, even without auto verification
+            else
+                verifyConflicts(ctx);
 
             init(baseline);
 
@@ -750,6 +829,14 @@ final class MigrationImpl extends AbstractScope implements Migration {
         Query[] q = queries().queries();
         log.info("Pending queries from " + from().id() + " to " + to().id() + ": " + (q.length == 0 ? "none" : ""));
         log(q);
+
+        List<MigrationConflict> c = conflicts();
+        if (!c.isEmpty()) {
+            log.warn("Conflicts from " + from().id() + " to " + to().id() + ":");
+
+            for (MigrationConflict conflict : c)
+                log.warn("  " + conflict.message());
+        }
     }
 
     @Override

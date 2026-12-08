@@ -147,6 +147,47 @@ public interface Commits extends Iterable<Commit> {
     Commits load(MigrationsType migrations) throws DataMigrationVerificationException;
 
     /**
+     * Amend this commits graph by filling {@link ContentType#SCHEMA} steps
+     * with explicit {@link ContentType#INCREMENT} steps.
+     * <p>
+     * {@link ContentType#SCHEMA} files describe the state of a schema after a
+     * {@link Commit}. jOOQ generates the DDL that migrates to this state on
+     * the fly using {@link Meta#migrateTo(Meta)}, at the time a
+     * {@link Migration} is executed. This method produces a new commits graph
+     * where each commit whose {@link ContentType#SCHEMA} files produce such
+     * generated DDL is complemented by an additional
+     * {@link ContentType#INCREMENT} file containing that DDL. Increments are
+     * applied before {@link ContentType#SCHEMA} files within a commit, so the
+     * {@link ContentType#SCHEMA} files of the resulting commits don't produce
+     * any further DDL. This makes the DDL that a migration executes reviewable
+     * and independent of the jOOQ version that executes the migration.
+     * <p>
+     * Potentially destructive statements in the generated
+     * {@link ContentType#INCREMENT} files are preceded by a
+     * {@link MigrationConflict#MARKER} comment, unless the
+     * {@link ContentType#SCHEMA} file producing them contains a
+     * {@link MigrationConflict#IGNORE_MARKER}. Users can then either replace
+     * such statements by something better (e.g. replace a
+     * <code>DROP COLUMN</code> / <code>ADD COLUMN</code> pair by a
+     * <code>RENAME COLUMN</code> statement), or remove the marker after
+     * having reviewed the statement.
+     * <p>
+     * The generated files are named <code>[commit id]-schema.sql</code>.
+     * Merge commits and the root commit aren't amended. This graph itself is
+     * not modified.
+     * <p>
+     * This is EXPERIMENTAL functionality and subject to change in future jOOQ
+     * versions.
+     *
+     * @return A new commits graph containing the amended commits, or a copy of
+     *         this graph if no commit needed amending.
+     * @throws DataMigrationVerificationException If an amended commit already
+     *             contains a file of the same name.
+     */
+    @NotNull
+    Commits amendSchemas() throws DataMigrationVerificationException;
+
+    /**
      * Export XML content from this commits graph.
      */
     @NotNull

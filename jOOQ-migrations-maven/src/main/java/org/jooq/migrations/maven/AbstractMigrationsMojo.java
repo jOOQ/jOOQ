@@ -50,6 +50,8 @@ import org.jooq.CloseableDSLContext;
 import org.jooq.CommitProvider;
 import org.jooq.Configuration;
 import org.jooq.ContentType;
+import org.jooq.DSLContext;
+import org.jooq.MigrationConflict;
 import org.jooq.SQLDialect;
 import org.jooq.conf.InterpreterSearchSchema;
 import org.jooq.conf.MigrationSchema;
@@ -198,6 +200,18 @@ abstract class AbstractMigrationsMojo extends AbstractMojo {
     @Parameter(property = "jooq.migrate.revertUntracked")
     boolean revertUntracked;
 
+    /**
+     * Whether to automatically apply the
+     * {@link Settings#isMigrationIgnoreConflicts()} flag, ignoring all
+     * {@link MigrationConflict} instances, e.g. potentially destructive
+     * statements that are generated from {@link ContentType#SCHEMA} files.
+     * <p>
+     * <strong>This is a potentially destructive setting. Use at your own risk,
+     * preferably not in production!</strong>
+     */
+    @Parameter(property = "jooq.migrate.ignoreConflicts")
+    boolean ignoreConflicts;
+
     @Override
     public final void execute() throws MojoExecutionException {
         if (skip) {
@@ -217,87 +231,25 @@ abstract class AbstractMigrationsMojo extends AbstractMojo {
             // [#2886] Add the surrounding project's dependencies to the current classloader
             Thread.currentThread().setContextClassLoader(pluginClassLoader);
 
-            if (jdbc == null || jdbc.url == null)
-                throw new MojoExecutionException("JDBC URL is required");
+            if (jdbc == null || jdbc.url == null) {
+                if (requiresJdbc())
+                    throw new MojoExecutionException("JDBC URL is required");
 
-            String driver = driverClass(jdbc);
-            if (driver != null)
-                ClassUtils.loadClass(driver).getConstructor().newInstance();
-
-            try (CloseableDSLContext ctx = DSL.using(jdbc.url, defaultIfNull(jdbc.user, jdbc.username), jdbc.password)) {
-                if (dialect != null)
-                    ctx.configuration().set(dialect);
-
-                if (interpreterDialect != null)
-                    ctx.settings().setInterpreterDialect(interpreterDialect);
-
-                if (parseDialect != null)
-                    ctx.settings().setParseDialect(parseDialect);
-
-                if (revertUntracked)
-                    ctx.settings().setMigrationRevertUntracked(revertUntracked);
-
-                // Initialise Settings
-                // ---------------------------------------------------------------------
-                // TODO [#9506]: What are accepted constructor signatures?
-                if (commitProvider != null)
-                    ctx.configuration().set((CommitProvider) ClassUtils
-                        .loadClass(commitProvider)
-                        .getConstructor(Configuration.class)
-                        .newInstance(ctx.configuration())
-                    );
-
-                ctx.settings().getMigrationSchemata().addAll(schemata);
-
-                if (defaultCatalog != null || defaultSchema != null) {
-                    ctx.settings()
-                        .withMigrationDefaultSchema(new MigrationSchema()
-                            .withCatalog(defaultIfNull(defaultCatalog, ""))
-                            .withSchema(defaultIfNull(defaultSchema, ""))
-                        )
-
-                        // [#9506] TODO: This should be automatic, even for programmatic usage
-                        .withInterpreterSearchPath(new InterpreterSearchSchema()
-                            .withCatalog(defaultIfNull(defaultCatalog, ""))
-                            .withSchema(defaultIfNull(defaultSchema, ""))
-                        );
-                }
-
-                if (historyCatalog != null || historySchema != null)
-                    ctx.settings().setMigrationHistorySchema(new MigrationSchema()
-                        .withCatalog(defaultIfNull(historyCatalog, ""))
-                        .withSchema(defaultIfNull(historySchema, ""))
-                    );
-
-
-                ctx.settings()
-                    .withMigrationSchemataCreateSchemaIfNotExists(schemataCreateSchemaIfNotExists)
-                    .withMigrationHistorySchemaCreateSchemaIfNotExists(historySchemaCreateSchemaIfNotExists)
-
-                    // [#9506] [#17646] Users may use unnamed constraints in migration scripts.
-                    //                  When comparing the schema with the existing schema in the database,
-                    //                  we must ignore the database's synthetic constraint names.
-                    .withMigrationIgnoreUnnamedConstraintDiffs(true)
-                ;
-
-                // Initialise connection
-                // ---------------------------------------------------------------------
-                if (!isBlank(defaultCatalog))
-                    ctx.setCatalog(defaultCatalog).execute();
-
-                if (!isBlank(defaultSchema))
-                    ctx.setSchema(defaultSchema).execute();
-
-                // Run migration
-                // ---------------------------------------------------------------------
-                if (setupScript != null)
-                    ctx.execute(setupScript);
-
-                execute0(ctx.configuration());
-
-                if (cleanupScript != null)
-                    ctx.execute(cleanupScript);
+                // [#20807] Some goals work offline, without a database connection
+                execute(DSL.using(dialect != null ? dialect : SQLDialect.DEFAULT), false);
             }
+            else {
+                String driver = driverClass(jdbc);
+                if (driver != null)
+                    ClassUtils.loadClass(driver).getConstructor().newInstance();
+
+                try (CloseableDSLContext ctx = DSL.using(jdbc.url, defaultIfNull(jdbc.user, jdbc.username), jdbc.password)) {
+                    execute(ctx, true);
+                }
+            }
+        }
+        catch (MojoExecutionException ex) {
+            throw ex;
         }
         catch (Exception ex) {
             throw new MojoExecutionException("Error running jOOQ migration tool", ex);
@@ -317,6 +269,102 @@ abstract class AbstractMigrationsMojo extends AbstractMojo {
                 getLog().error("Couldn't close the classloader.", e);
             }
         }
+    }
+
+    /**
+     * Whether this goal requires a JDBC connection.
+     */
+    boolean requiresJdbc() {
+        return true;
+    }
+
+    private final void execute(DSLContext ctx, boolean connected) throws Exception {
+        if (dialect != null)
+            ctx.configuration().set(dialect);
+
+        if (interpreterDialect != null)
+            ctx.settings().setInterpreterDialect(interpreterDialect);
+
+        if (parseDialect != null)
+            ctx.settings().setParseDialect(parseDialect);
+
+        if (revertUntracked)
+            ctx.settings().setMigrationRevertUntracked(revertUntracked);
+
+        if (ignoreConflicts)
+            ctx.settings().setMigrationIgnoreConflicts(ignoreConflicts);
+
+        // Initialise Settings
+        // ---------------------------------------------------------------------
+        // TODO [#9506]: What are accepted constructor signatures?
+        if (commitProvider != null)
+            ctx.configuration().set((CommitProvider) ClassUtils
+                .loadClass(commitProvider)
+                .getConstructor(Configuration.class)
+                .newInstance(ctx.configuration())
+            );
+
+        ctx.settings().getMigrationSchemata().addAll(schemata);
+
+        if (defaultCatalog != null || defaultSchema != null) {
+            ctx.settings()
+                .withMigrationDefaultSchema(new MigrationSchema()
+                    .withCatalog(defaultIfNull(defaultCatalog, ""))
+                    .withSchema(defaultIfNull(defaultSchema, ""))
+                )
+
+                // [#9506] TODO: This should be automatic, even for programmatic usage
+                .withInterpreterSearchPath(new InterpreterSearchSchema()
+                    .withCatalog(defaultIfNull(defaultCatalog, ""))
+                    .withSchema(defaultIfNull(defaultSchema, ""))
+                );
+        }
+
+        if (historyCatalog != null || historySchema != null)
+            ctx.settings().setMigrationHistorySchema(new MigrationSchema()
+                .withCatalog(defaultIfNull(historyCatalog, ""))
+                .withSchema(defaultIfNull(historySchema, ""))
+            );
+
+
+        ctx.settings()
+            .withMigrationSchemataCreateSchemaIfNotExists(schemataCreateSchemaIfNotExists)
+            .withMigrationHistorySchemaCreateSchemaIfNotExists(historySchemaCreateSchemaIfNotExists)
+
+            // [#9506] [#17646] Users may use unnamed constraints in migration scripts.
+            //                  When comparing the schema with the existing schema in the database,
+            //                  we must ignore the database's synthetic constraint names.
+            .withMigrationIgnoreUnnamedConstraintDiffs(true)
+        ;
+
+        // Initialise connection
+        // ---------------------------------------------------------------------
+        if (connected && !isBlank(defaultCatalog))
+            ctx.setCatalog(defaultCatalog).execute();
+
+        if (connected && !isBlank(defaultSchema))
+            ctx.setSchema(defaultSchema).execute();
+
+        // Run migration
+        // ---------------------------------------------------------------------
+        if (connected && setupScript != null)
+            ctx.execute(setupScript);
+
+        execute0(ctx.configuration());
+
+        if (connected && cleanupScript != null)
+            ctx.execute(cleanupScript);
+    }
+
+    // [#9506] TODO: Move this utility into the library
+    final File file(String file) {
+        getLog().debug("Reading migrations directory: " + file);
+        File f = new File(file);
+
+        if (!f.isAbsolute())
+            f = new File(project.getBasedir(), file);
+
+        return f;
     }
 
     private String driverClass(Jdbc j) {

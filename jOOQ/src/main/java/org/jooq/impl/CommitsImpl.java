@@ -43,6 +43,7 @@ import static java.util.Comparator.comparing;
 import static java.util.stream.Collectors.toList;
 import static org.jooq.ContentType.INCREMENT;
 import static org.jooq.ContentType.SCRIPT;
+import static org.jooq.impl.Tools.anyMatch;
 import static org.jooq.impl.Tools.filter;
 import static org.jooq.impl.Tools.isEmpty;
 import static org.jooq.impl.Tools.map;
@@ -70,7 +71,9 @@ import org.jooq.Migrations;
 import org.jooq.Source;
 import org.jooq.Tag;
 import org.jooq.conf.MigrationDefaultContentType;
+import org.jooq.conf.SettingsTools;
 import org.jooq.exception.DataMigrationVerificationException;
+import org.jooq.impl.MigrationConflicts.GeneratedQuery;
 import org.jooq.migrations.xml.jaxb.ChangeType;
 import org.jooq.migrations.xml.jaxb.CommitType;
 import org.jooq.migrations.xml.jaxb.FileType;
@@ -436,6 +439,77 @@ final class CommitsImpl implements Commits {
 
     private final List<File> files(CommitType commit) {
         return map(commit.getFiles(), f -> migrations.file(f.getPath(), f.getChange() == ChangeType.DELETE ? null : f.getContent(), f.getContentType()));
+    }
+
+    @Override
+    public final Commits amendSchemas() {
+        Commits result = migrations.commits();
+        CommitImpl resultRoot = (CommitImpl) result.root();
+
+        // The root commit isn't amended, but its contents are retained
+        resultRoot.delta.putAll(((CommitImpl) root).delta);
+        resultRoot.files = null;
+        resultRoot.tags.addAll(root.tags());
+
+        Map<String, Commit> amended = new HashMap<>();
+        amended.put(root.id(), resultRoot);
+
+        for (Commit commit : this)
+            amend(result, amended, commit);
+
+        return result;
+    }
+
+    private final Commit amend(Commits result, Map<String, Commit> amended, Commit commit) {
+        Commit r = amended.get(commit.id());
+
+        if (r != null)
+            return r;
+
+        List<Commit> parents = commit.parents();
+        List<File> delta = new ArrayList<>(commit.delta());
+        List<GeneratedQuery> generated = ((CommitImpl) commit).generatedQueries();
+
+        if (!generated.isEmpty()) {
+            String path = commit.id() + "-schema.sql";
+
+            if (anyMatch(delta, f -> path.equals(f.path())))
+                throw new DataMigrationVerificationException(
+                    """
+                    Cannot amend commit {commit} with file {path}, as the commit already contains a file of the same name.
+                    This may happen if the SCHEMA files of a commit that has been amended before still produce a diff:
+                    {queries}
+                    """.replace("{commit}", commit.id())
+                       .replace("{path}", path)
+                       .replace("{queries}", "" + configuration.dsl().queries(map(generated, GeneratedQuery::query)))
+                );
+
+            delta.add(migrations.file(path, MigrationConflicts.increment(renderContext(), commit.id(), generated), INCREMENT));
+
+            if (log.isDebugEnabled())
+                log.debug("Amending commit", commit.id() + " with " + path);
+        }
+
+        Commit p1 = amend(result, amended, parents.get(0));
+
+        if (parents.size() == 1)
+            r = p1.commit(commit.id(), commit.message(), commit.author(), delta);
+        else if (parents.size() == 2)
+            r = p1.merge(commit.id(), commit.message(), commit.author(), amend(result, amended, parents.get(1)), delta);
+        else
+            throw new DataMigrationVerificationException("Merging more than two parents not yet supported");
+
+        for (Tag tag : commit.tags())
+            r = r.tag(tag.id(), tag.message());
+
+        r = r.valid(commit.valid());
+        result.add(r);
+        amended.put(r.id(), r);
+        return r;
+    }
+
+    private final org.jooq.DSLContext renderContext() {
+        return configuration.derive(SettingsTools.clone(configuration.settings()).withRenderFormatted(true)).dsl();
     }
 
     @Override

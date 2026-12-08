@@ -80,6 +80,7 @@ import org.jooq.Version;
 import org.jooq.exception.DataDefinitionException;
 import org.jooq.exception.DataMigrationVerificationException;
 import org.jooq.impl.DefaultParseContext.IgnoreQuery;
+import org.jooq.impl.MigrationConflicts.GeneratedQuery;
 import org.jooq.tools.StringUtils;
 
 import org.jetbrains.annotations.NotNull;
@@ -755,8 +756,11 @@ final class CommitImpl extends AbstractNode<Commit> implements Commit {
 
                 if (file instanceof IgnoreFile)
                     to = ((VersionImpl) to).commit(newId, meta, ctx.queries());
+
+                // [#20807] Remember the file that produced the version, in order to
+                //          attribute generated queries to it.
                 else
-                    to = to.commit(newId, meta);
+                    to = ((VersionImpl) to).commit(newId, meta, file);
             }
 
             // [#9506] Scripts must be ignored by the interpreter
@@ -767,6 +771,23 @@ final class CommitImpl extends AbstractNode<Commit> implements Commit {
         }
 
         return to;
+    }
+
+    /**
+     * [#20807] The queries that are generated from the
+     * {@link ContentType#SCHEMA} files of this commit, when migrating from its
+     * single parent.
+     * <p>
+     * This is empty for the root commit and for merge commits.
+     */
+    final List<GeneratedQuery> generatedQueries() {
+        if (parents.size() != 1)
+            return Collections.emptyList();
+
+        Files files = parents.get(0).migrateTo(this);
+        List<GeneratedQuery> result = new ArrayList<>();
+        ((VersionImpl) files.from()).migrateTo(files.to(), result);
+        return result;
     }
 
     private static final void moveAllButLast(Map<String, List<String>> keys, Set<String> remove) {

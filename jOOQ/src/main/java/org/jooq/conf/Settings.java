@@ -517,6 +517,8 @@ public class Settings
     protected Boolean migrationAllowUndo = false;
     @XmlElement(defaultValue = "false")
     protected Boolean migrationAllowInvalidCommits = false;
+    @XmlElement(defaultValue = "false")
+    protected Boolean migrationIgnoreConflicts = false;
     @XmlElement(defaultValue = "true")
     protected Boolean migrationAllowRename = true;
     @XmlElement(defaultValue = "true")
@@ -6644,6 +6646,30 @@ public class Settings
     }
 
     /**
+     * Whether conflicts produced by a migration should be ignored. <p>Conflicts are produced by potentially destructive statements that are generated from {@link org.jooq.ContentType#SCHEMA} files (as opposed to statements explicitly requested in {@link org.jooq.ContentType#INCREMENT} files), or by {@link org.jooq.ContentType#INCREMENT} files containing conflict markers. See {@link org.jooq.MigrationConflict} for details. <p><strong>This is a potentially destructive feature, which should not be turned on in production</strong>.
+     * 
+     * @return
+     *     possible object is
+     *     {@link Boolean }
+     *     
+     */
+    public Boolean isMigrationIgnoreConflicts() {
+        return migrationIgnoreConflicts;
+    }
+
+    /**
+     * Whether conflicts produced by a migration should be ignored. <p>Conflicts are produced by potentially destructive statements that are generated from {@link org.jooq.ContentType#SCHEMA} files (as opposed to statements explicitly requested in {@link org.jooq.ContentType#INCREMENT} files), or by {@link org.jooq.ContentType#INCREMENT} files containing conflict markers. See {@link org.jooq.MigrationConflict} for details. <p><strong>This is a potentially destructive feature, which should not be turned on in production</strong>.
+     * 
+     * @param value
+     *     allowed object is
+     *     {@link Boolean }
+     *     
+     */
+    public void setMigrationIgnoreConflicts(Boolean value) {
+        this.migrationIgnoreConflicts = value;
+    }
+
+    /**
      * Whether migrations are allowed to rename objects based on heuristics. <p><strong>Turning this flag off is potentially destructive. Please always check your generated migration output with integration tests!</strong>
      * 
      * @return
@@ -10230,6 +10256,15 @@ public class Settings
     }
 
     /**
+     * Whether conflicts produced by a migration should be ignored. <p>Conflicts are produced by potentially destructive statements that are generated from {@link org.jooq.ContentType#SCHEMA} files (as opposed to statements explicitly requested in {@link org.jooq.ContentType#INCREMENT} files), or by {@link org.jooq.ContentType#INCREMENT} files containing conflict markers. See {@link org.jooq.MigrationConflict} for details. <p><strong>This is a potentially destructive feature, which should not be turned on in production</strong>.
+     * 
+     */
+    public Settings withMigrationIgnoreConflicts(Boolean value) {
+        setMigrationIgnoreConflicts(value);
+        return this;
+    }
+
+    /**
      * Whether migrations are allowed to rename objects based on heuristics. <p><strong>Turning this flag off is potentially destructive. Please always check your generated migration output with integration tests!</strong>
      * 
      */
@@ -10919,6 +10954,7 @@ public class Settings
         builder.append("migrationDefaultContentType", migrationDefaultContentType);
         builder.append("migrationAllowUndo", migrationAllowUndo);
         builder.append("migrationAllowInvalidCommits", migrationAllowInvalidCommits);
+        builder.append("migrationIgnoreConflicts", migrationIgnoreConflicts);
         builder.append("migrationAllowRename", migrationAllowRename);
         builder.append("migrationAllowRenameConstraints", migrationAllowRenameConstraints);
         builder.append("migrationAllowRenameIndexes", migrationAllowRenameIndexes);
@@ -12921,6 +12957,15 @@ public class Settings
                 return false;
             }
         }
+        if (migrationIgnoreConflicts == null) {
+            if (other.migrationIgnoreConflicts!= null) {
+                return false;
+            }
+        } else {
+            if (!migrationIgnoreConflicts.equals(other.migrationIgnoreConflicts)) {
+                return false;
+            }
+        }
         if (migrationAllowRename == null) {
             if (other.migrationAllowRename!= null) {
                 return false;
@@ -13557,6 +13602,7 @@ public class Settings
         result = ((prime*result)+((migrationDefaultContentType == null)? 0 :migrationDefaultContentType.hashCode()));
         result = ((prime*result)+((migrationAllowUndo == null)? 0 :migrationAllowUndo.hashCode()));
         result = ((prime*result)+((migrationAllowInvalidCommits == null)? 0 :migrationAllowInvalidCommits.hashCode()));
+        result = ((prime*result)+((migrationIgnoreConflicts == null)? 0 :migrationIgnoreConflicts.hashCode()));
         result = ((prime*result)+((migrationAllowRename == null)? 0 :migrationAllowRename.hashCode()));
         result = ((prime*result)+((migrationAllowRenameConstraints == null)? 0 :migrationAllowRenameConstraints.hashCode()));
         result = ((prime*result)+((migrationAllowRenameIndexes == null)? 0 :migrationAllowRenameIndexes.hashCode()));

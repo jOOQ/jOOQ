@@ -90,17 +90,6 @@ public abstract class AbstractMigrateMojo extends AbstractMigrationsMojo {
 
     abstract void execute1(Migration migration) throws Exception;
 
-    // [#9506] TODO: Move this utility into the library
-    final File file(String file) {
-        getLog().debug("Reading migrations directory: " + file);
-        File f = new File(file);
-
-        if (!f.isAbsolute())
-            f = new File(project.getBasedir(), file);
-
-        return f;
-    }
-
     static final String fileName(String id, String fileName, String suffix) {
         String result = fileName != null ? fileName : id + "-" + suffix;
 

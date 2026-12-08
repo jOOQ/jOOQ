@@ -820,8 +820,15 @@ final class Interpreter {
             Constraint constraint = query.$dropConstraint();
 
             if (constraint.getUnqualifiedName().empty()) {
-                if (constraint instanceof QOM.ForeignKey) {
-                    throw exception("Cannot drop unnamed foreign key");
+                if (constraint instanceof QOM.ForeignKey f) {
+                    Iterator<MutableForeignKey> fks = existing.foreignKeys.iterator();
+
+                    while (fks.hasNext()) {
+                        if (unnamedForeignKeyMatches(fks.next(), f)) {
+                            fks.remove();
+                            break dropConstraint;
+                        }
+                    }
                 }
 
                 // [#20737] Unnamed CHECK constraints are dropped by their condition
@@ -918,6 +925,34 @@ final class Interpreter {
         }
         else
             throw unsupportedQuery(query);
+    }
+
+    /**
+     * [#20698] An unnamed foreign key matches a key by its fields, its
+     * referenced table, and its referenced fields. If no referenced fields are
+     * specified, the key must reference the primary key, as in SQL.
+     */
+    private final boolean unnamedForeignKeyMatches(MutableForeignKey key, QOM.ForeignKey f) {
+        if (!key.fieldsEquals(f.$fields()))
+            return false;
+
+        MutableSchema schema = getSchema(f.$referencesTable().getSchema());
+        MutableTable referencedTable = schema == null ? null : schema.table(f.$referencesTable(), true);
+
+        if (referencedTable == null || referencedTable != key.referencedKey.table)
+            return false;
+
+        List<? extends Field<?>> referencesFields = f.$referencesFields();
+        if (referencesFields.isEmpty())
+            return key.referencedKey == referencedTable.primaryKey;
+        else if (referencesFields.size() != key.referencedFields.size())
+            return false;
+
+        for (int i = 0; i < referencesFields.size(); i++)
+            if (!key.referencedFields.get(i).nameEquals((UnqualifiedName) referencesFields.get(i).getUnqualifiedName()))
+                return false;
+
+        return true;
     }
 
     private final Iterable<Field<?>> assertFields(Query query, Iterable<TableElement> fields) {

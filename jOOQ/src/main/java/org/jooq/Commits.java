@@ -177,6 +177,11 @@ public interface Commits extends Iterable<Commit> {
      * generated for merge commits and the root commit. This graph itself is
      * not modified.
      * <p>
+     * Generated increments are added to all commits, including commits that
+     * may have already been applied to a database. This changes the checksums
+     * of such commits, which can be accepted by setting a new
+     * {@link Migration#baseline()} at the currently installed version.
+     * <p>
      * This is EXPERIMENTAL functionality and subject to change in future jOOQ
      * versions.
      *

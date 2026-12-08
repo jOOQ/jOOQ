@@ -54,10 +54,12 @@ import static org.jooq.tools.StringUtils.isBlank;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -88,6 +90,7 @@ class HistoryImpl extends AbstractScope implements History {
 
     private static final JooqLogger log = JooqLogger.getLogger(HistoryImpl.class);
 
+
     final DSLContext                ctx;
     final DSLContext                historyCtx;
     final Commits                   commits;
@@ -101,6 +104,9 @@ class HistoryImpl extends AbstractScope implements History {
         this.ctx = configuration.dsl();
         this.historyCtx = initCtx(configuration, configuration.settings().getMigrationHistorySchema()).dsl();
         this.commits = configuration.commitProvider().provide();
+
+        // [#20810] Upgrade the history table before reading it
+        upgrade();
         this.versions = initVersions();
     }
 
@@ -225,17 +231,55 @@ class HistoryImpl extends AbstractScope implements History {
             : null;
     }
 
+    /**
+     * [#20810] The checksums that have been recorded by successful migrations,
+     * by commit ID, with later records taking precedence over earlier ones.
+     */
+    final Map<String, Map<String, String>> recordedChecksums() {
+        Map<String, Map<String, String>> result = new HashMap<>();
+
+        if (existsHistory())
+            for (String json : historyCtx
+                .select(HISTORY.CHECKSUMS)
+                .from(HISTORY)
+                .where(HISTORY.STATUS.eq(inline(SUCCESS)))
+                .and(HISTORY.CHECKSUMS.isNotNull())
+                .orderBy(HISTORY.ID.asc())
+                .fetch(HISTORY.CHECKSUMS))
+                result.putAll(MigrationChecksums.parse(json));
+
+        return result;
+    }
+
+    /**
+     * [#20810] Upgrade a history table that has been created by a previous
+     * jOOQ version to the current {@link History#HISTORY} definition, using
+     * an unrecorded migration through all versions of the history table. See
+     * {@link HistoryUpgrade}.
+     */
+    private final void upgrade() {
+        Table<?> table = historyTable();
+
+        if (table != null)
+            HistoryUpgrade.upgrade(historyCtx, table);
+    }
+
     final boolean existsHistory() {
+        return historyTable() != null;
+    }
+
+    private final Table<?> historyTable() {
         Table<HistoryRecord> h = historyCtx.map(HISTORY);
 
         // [#8301] Find a better way to test if our table already exists
         // [#9506] Cannot query table and catch exceptions as that would roll back migration transactions
-        return !historyCtx
+        List<Table<?>> tables = historyCtx
             .meta()
             .filterSchemas(s -> h.getSchema() == null || s.getName().equals(h.getSchema().getName()))
             .filterTables(t -> t.getName().equals(h.getName()))
-            .getTables()
-            .isEmpty();
+            .getTables();
+
+        return tables.isEmpty() ? null : tables.get(0);
     }
 
     private final List<HistoryVersion> initVersions() {

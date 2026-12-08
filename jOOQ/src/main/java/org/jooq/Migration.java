@@ -134,9 +134,17 @@ public interface Migration extends Scope {
     /**
      * Verify the correctness of a migration.
      * <p>
-     * Among other things, this verifies that the migration doesn't produce
-     * any {@link #conflicts()}, unless
-     * {@link Settings#isMigrationIgnoreConflicts()} is set.
+     * Among other things, this verifies that:
+     * <ul>
+     * <li>The migration doesn't produce any {@link #conflicts()}, unless
+     * {@link Settings#isMigrationIgnoreConflicts()} is set.</li>
+     * <li>The {@link ContentType#SCHEMA}, {@link ContentType#INCREMENT}, and
+     * {@link ContentType#SCRIPT} files of already applied commits haven't been
+     * modified, added, or removed since they were applied, by comparing their
+     * checksums with the ones recorded in the migration history. Valid commits
+     * only are verified. See {@link #baseline()} for how to accept modified
+     * checksums.</li>
+     * </ul>
      *
      * @throws DataMigrationVerificationException When something went wrong
      *             during the verification of the migration.
@@ -145,6 +153,11 @@ public interface Migration extends Scope {
 
     /**
      * Set the migration baseline to {@link #to()}.
+     * <p>
+     * A baseline records the checksums of all the commits up to
+     * {@link #to()} in the migration history. Setting a baseline at the
+     * currently installed version can thus be used to accept intentional
+     * modifications of already applied commits (see {@link #verify()}).
      *
      * @throws DataMigrationVerificationException When something went wrong
      *             during the creation of the baseline.

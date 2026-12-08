@@ -29,6 +29,12 @@ class History extends TableImpl<HistoryRecord> {
 
     /**
      * The reference instance of <code>JOOQ_MIGRATION_HISTORY</code>
+     * <p>
+     * [#20810] History tables created by previous jOOQ versions are upgraded
+     * by {@link HistoryUpgrade}. Any amendment to this table definition
+     * requires a new version in {@link HistoryUpgrade#VERSIONS} and the
+     * <code>/org/jooq/migrations/history</code> resources, which is enforced
+     * by <code>HistoryUpgradeTest</code>.
      */
     static final History HISTORY = new History();
 
@@ -135,6 +141,15 @@ class History extends TableImpl<HistoryRecord> {
      * info or error message explaining the resolution.
      */
     final TableField<HistoryRecord, String> RESOLUTION_MESSAGE = createField(DSL.name("RESOLUTION_MESSAGE"), SQLDataType.CLOB, this, "Any info or error message explaining the resolution.");
+
+    /**
+     * The column <code>JOOQ_MIGRATION_HISTORY.CHECKSUMS</code>. The checksums
+     * of the files of the commits that were applied by this migration, in JSON
+     * object format.
+     * <p>
+     * [#20810] This column was added in jOOQ 3.22.
+     */
+    final TableField<HistoryRecord, String> CHECKSUMS = createField(DSL.name("CHECKSUMS"), SQLDataType.CLOB, this, "The checksums of the files of the commits that were applied by this migration, in JSON object format.");
 
     private History(Name alias, Table<HistoryRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);

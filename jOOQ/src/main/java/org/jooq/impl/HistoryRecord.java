@@ -298,6 +298,25 @@ class HistoryRecord extends UpdatableRecordImpl<HistoryRecord> {
         return (Record1) super.key();
     }
 
+    /**
+     * Setter for <code>JOOQ_MIGRATION_HISTORY.CHECKSUMS</code>. The checksums
+     * of the files of the commits that were applied by this migration, in JSON
+     * object format.
+     */
+    HistoryRecord setChecksums(String value) {
+        set(16, value);
+        return this;
+    }
+
+    /**
+     * Getter for <code>JOOQ_MIGRATION_HISTORY.CHECKSUMS</code>. The checksums
+     * of the files of the commits that were applied by this migration, in JSON
+     * object format.
+     */
+    String getChecksums() {
+        return (String) get(16);
+    }
+
     // -------------------------------------------------------------------------
     // Constructors
     // -------------------------------------------------------------------------
@@ -312,7 +331,7 @@ class HistoryRecord extends UpdatableRecordImpl<HistoryRecord> {
     /**
      * Create a detached, initialised HistoryRecord
      */
-    HistoryRecord(Integer id, Timestamp migratedAt, String migratedFrom, String migratedTo, String migratedToMessage, String migratedToTags, Long migrationTime, String clientUserName, String clientHostName, String jooqVersion, String sql, Integer sqlCount, HistoryStatus status, String statusMessage, HistoryResolution resolution, String resolutionMessage) {
+    HistoryRecord(Integer id, Timestamp migratedAt, String migratedFrom, String migratedTo, String migratedToMessage, String migratedToTags, Long migrationTime, String clientUserName, String clientHostName, String jooqVersion, String sql, Integer sqlCount, HistoryStatus status, String statusMessage, HistoryResolution resolution, String resolutionMessage, String checksums) {
         super(History.HISTORY);
 
         setId(id);
@@ -331,6 +350,7 @@ class HistoryRecord extends UpdatableRecordImpl<HistoryRecord> {
         setStatusMessage(statusMessage);
         setResolution(resolution);
         setResolutionMessage(resolutionMessage);
+        setChecksums(checksums);
         resetTouchedOnNotNull();
     }
 }

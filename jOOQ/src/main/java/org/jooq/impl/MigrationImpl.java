@@ -40,6 +40,7 @@ package org.jooq.impl;
 import static java.lang.Boolean.FALSE;
 import static java.lang.Boolean.TRUE;
 import static java.util.Collections.emptyList;
+import static java.util.Collections.emptySet;
 import static java.util.Collections.unmodifiableList;
 import static org.jooq.ContentType.SCRIPT;
 import static org.jooq.impl.DSL.createSchemaIfNotExists;
@@ -108,6 +109,11 @@ import org.jooq.tools.json.JSONArray;
 final class MigrationImpl extends AbstractScope implements Migration {
 
     static final JooqLogger log = JooqLogger.getLogger(MigrationImpl.class);
+
+    /**
+     * The migration history, or <code>null</code> if this is an unrecorded
+     * migration (see {@link #MigrationImpl(Configuration, Commit, Commit)}).
+     */
     final HistoryImpl       history;
     final Commit            to;
     Commit                  from;
@@ -123,6 +129,26 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
         this.to = to;
         this.history = new HistoryImpl(configuration());
+    }
+
+    /**
+     * [#20810] Create an unrecorded migration between two explicit commits.
+     * <p>
+     * An unrecorded migration doesn't read or write any migration history.
+     * As such, it doesn't verify the history's state or checksums, and it
+     * doesn't verify or revert untracked objects. It is used e.g. to migrate
+     * the migration history table itself, which can't be recorded in itself.
+     * Conflicts and the validity of commits are still verified.
+     */
+    MigrationImpl(Configuration configuration, Commit from, Commit to) {
+        super(initCtx(
+            configuration.derive(new ThreadLocalTransactionProvider(configuration.systemConnectionProvider())),
+            configuration.settings().getMigrationDefaultSchema()
+        ));
+
+        this.to = to;
+        this.from = from;
+        this.history = null;
     }
 
     static final Schema schema(MigrationSchema schema) {
@@ -211,6 +237,38 @@ final class MigrationImpl extends AbstractScope implements Migration {
         return !from().equals(to()) && ((AbstractNode<Commit>) from()).commonAncestor(to()).equals(to());
     }
 
+    /**
+     * [#20810] The mismatches between the checksums recorded in the history and
+     * the actual checksums of the commits that are applied at a commit.
+     */
+    private final List<String> checksumMismatches(Commit current) {
+        return MigrationChecksums.mismatches(history.recordedChecksums(), commits(), current);
+    }
+
+    private final void verifyChecksums(Commit current) {
+        List<String> mismatches = checksumMismatches(current);
+
+        if (!mismatches.isEmpty()) {
+            StringBuilder sb = new StringBuilder();
+
+            for (String mismatch : mismatches)
+                sb.append("- ").append(mismatch).append('\n');
+
+            throw new DataMigrationVerificationException(
+                """
+                Checksum mismatch: The migration specification of commits that have already been applied has been modified:
+                {mismatches}
+                Possible remedies:
+                - Revert the changes, and move them to a new commit.
+                - If the changes are intentional (e.g. increments have been generated for already applied commits using
+                  Commits.generateIncrements()), set a new baseline at the currently installed version {current}, which
+                  records the current checksums.
+                """.replace("{mismatches}", sb.toString())
+                   .replace("{current}", current.id())
+            );
+        }
+    }
+
     private final void verifyConflicts(DefaultMigrationContext ctx) {
         if (ctx.baseline() || TRUE.equals(ctx.settings().isMigrationIgnoreConflicts()))
             return;
@@ -249,11 +307,17 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
     @Override
     public final Queries untracked() {
+        if (history == null)
+            return dsl().queries();
+
         return untracked(false, history.schemas()).apply();
     }
 
     @Override
     public final Queries revertUntracked() {
+        if (history == null)
+            return dsl().queries();
+
         return untracked(false, history.schemas()).revert();
     }
 
@@ -268,6 +332,19 @@ final class MigrationImpl extends AbstractScope implements Migration {
     }
 
     private final void verify0(DefaultMigrationContext ctx) {
+
+        // [#20810] Unrecorded migrations don't have any history to verify
+        if (history == null) {
+            if (commits().get(from().id()) == null)
+                throw new DataMigrationVerificationException("Commit is not available from CommitProvider: " + from().id());
+            if (commits().get(to().id()) == null)
+                throw new DataMigrationVerificationException("Commit is not available from CommitProvider: " + to().id());
+
+            verifyConflicts(ctx);
+            verifyValid(ctx);
+            return;
+        }
+
         HistoryRecord currentRecord = history.currentHistoryRecord(false);
 
         if (currentRecord != null) {
@@ -285,13 +362,20 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
             if (currentCommit == null)
                 throw new DataMigrationVerificationException("Version currently installed is not available from CommitProvider: " + currentRecord.getMigratedTo());
+
+            // [#20810] A baseline accepts the current checksums
+            if (!ctx.baseline())
+                verifyChecksums(currentCommit);
         }
 
         validateCommitProvider(ctx, from());
         validateCommitProvider(ctx, to());
         revertUntracked(ctx, null, currentRecord);
         verifyConflicts(ctx);
+        verifyValid(ctx);
+    }
 
+    private final void verifyValid(DefaultMigrationContext ctx) {
         if (!to().valid() && !TRUE.equals(ctx.settings().isMigrationAllowInvalidCommits()))
             throw new DataMigrationVerificationException(
                 """
@@ -471,7 +555,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
     }
 
     final DefaultMigrationContext migrationContext(boolean baseline) {
-        Set<Schema> schemas = history.schemas();
+        Set<Schema> schemas = history == null ? emptySet() : history.schemas();
 
         return new DefaultMigrationContext(
             configuration(),
@@ -479,7 +563,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
             from(),
             to(),
             queries0(baseline),
-            untracked(baseline, schemas),
+            history == null ? new Untracked(configuration(), null, null) : untracked(baseline, schemas),
             baseline
         );
     }
@@ -490,6 +574,10 @@ final class MigrationImpl extends AbstractScope implements Migration {
     }
 
     void execute0(boolean baseline) {
+        if (history == null) {
+            executeUnrecorded(baseline);
+            return;
+        }
 
         // TODO: Transactions don't really make sense in most dialects. In some, they do
         //       e.g. PostgreSQL supports transactional DDL. Check if we're getting this right.
@@ -514,6 +602,10 @@ final class MigrationImpl extends AbstractScope implements Migration {
                     if (history.available()
                         && history.current().version().id().equals(to().id())
                         && untracked == 0
+
+                        // [#20810] Record the current checksums, if they haven't been recorded yet, or if they changed
+                        && (!to().valid() || history.recordedChecksums().containsKey(to().id()))
+                        && checksumMismatches(to()).isEmpty()
                     ) {
                         if (log.isInfoEnabled())
                             log.info("Current version is already set to baseline version: " + to().id());
@@ -609,6 +701,36 @@ final class MigrationImpl extends AbstractScope implements Migration {
     }
 
     /**
+     * [#20810] Execute an unrecorded migration.
+     */
+    private final void executeUnrecorded(boolean baseline) {
+        if (baseline)
+            throw new DataMigrationVerificationException("Cannot set a baseline for an unrecorded migration");
+
+        run(() -> {
+            DefaultMigrationContext ctx = migrationContext(false);
+            MigrationListener listener = new MigrationListeners(configuration);
+
+            if (!FALSE.equals(dsl().settings().isMigrationAutoVerification()))
+                verify0(ctx);
+            else
+                verifyConflicts(ctx);
+
+            try {
+                listener.migrationStart(ctx);
+
+                if (log.isInfoEnabled())
+                    log.info("Version " + from().id() + " is being migrated to " + to().id() + " (unrecorded)");
+
+                execute(ctx, listener, queries());
+            }
+            finally {
+                listener.migrationEnd(ctx);
+            }
+        });
+    }
+
+    /**
      * An internal wrapper class for exceptions that allows for re-creating the
      * {@link HistoryRecord} in case it was rolled back.
      */
@@ -683,6 +805,9 @@ final class MigrationImpl extends AbstractScope implements Migration {
             .setSqlCount(ctx.untrackedQueries.queries().length  + ctx.migrationQueries.queries().length)
             .setStatus(status)
             .setStatusMessage(message)
+
+            // [#20810] The first migration and baselines record the checksums of all the applied commits
+            .setChecksums(MigrationChecksums.json(from0, to0, ctx.baseline() || !history.available()))
             .insert();
 
         return record;
@@ -785,7 +910,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
     @Override
     public final void logHistory() {
-        List<HistoryVersion> versions = collect(() -> history.iterator());
+        List<HistoryVersion> versions = history == null ? emptyList() : collect(() -> history.iterator());
 
         if (versions.isEmpty()) {
             log.info("No migration history available yet");

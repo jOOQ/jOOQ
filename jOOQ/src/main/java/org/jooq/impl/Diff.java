@@ -89,9 +89,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
@@ -583,6 +585,8 @@ final class Diff extends AbstractScope {
                     r.queries.add(ctx.commentOnMaterializedView(t2).is(c2));
                 else
                     r.queries.add(ctx.commentOnTable(t2).is(c2));
+
+            appendColumnComments(r, asList(t1.fields()), asList(t2.fields()));
         }
 
         private boolean temporaryTableTypeDifference(Table<?> t1, Table<?> t2) {
@@ -942,6 +946,30 @@ final class Diff extends AbstractScope {
             result.queries.add(ctx.alterTable(t1).add(add));
 
         return result;
+    }
+
+    /**
+     * [#20795] Comments of columns that exist in both versions of a table or
+     * view. Added columns are created with their comments, and dropped
+     * columns don't need comments.
+     */
+    private final void appendColumnComments(DiffResult r, List<? extends Field<?>> l1, List<? extends Field<?>> l2) {
+        Map<Name, Field<?>> fields1 = new HashMap<>();
+        for (Field<?> f1 : l1)
+            fields1.put(f1.getUnqualifiedName(), f1);
+
+        for (Field<?> f2 : l2) {
+            Field<?> f1 = fields1.get(f2.getUnqualifiedName());
+
+            if (f1 == null || isSynthetic(f2))
+                continue;
+
+            String c1 = defaultString(f1.getComment());
+            String c2 = defaultString(f2.getComment());
+
+            if (!c1.equals(c2))
+                r.queries.add(ctx.commentOnColumn(f2).is(c2));
+        }
     }
 
     private final DiffResult appendPrimaryKey(DiffResult result, final Table<?> t1, List<? extends UniqueKey<?>> pk1, List<? extends UniqueKey<?>> pk2) {

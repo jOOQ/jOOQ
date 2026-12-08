@@ -442,26 +442,26 @@ final class CommitsImpl implements Commits {
     }
 
     @Override
-    public final Commits amendSchemas() {
+    public final Commits generateIncrements() {
         Commits result = migrations.commits();
         CommitImpl resultRoot = (CommitImpl) result.root();
 
-        // The root commit isn't amended, but its contents are retained
+        // No increments are generated for the root commit, but its contents are retained
         resultRoot.delta.putAll(((CommitImpl) root).delta);
         resultRoot.files = null;
         resultRoot.tags.addAll(root.tags());
 
-        Map<String, Commit> amended = new HashMap<>();
-        amended.put(root.id(), resultRoot);
+        Map<String, Commit> generatedCommits = new HashMap<>();
+        generatedCommits.put(root.id(), resultRoot);
 
         for (Commit commit : this)
-            amend(result, amended, commit);
+            generateIncrements(result, generatedCommits, commit);
 
         return result;
     }
 
-    private final Commit amend(Commits result, Map<String, Commit> amended, Commit commit) {
-        Commit r = amended.get(commit.id());
+    private final Commit generateIncrements(Commits result, Map<String, Commit> generatedCommits, Commit commit) {
+        Commit r = generatedCommits.get(commit.id());
 
         if (r != null)
             return r;
@@ -471,13 +471,13 @@ final class CommitsImpl implements Commits {
         List<GeneratedQuery> generated = ((CommitImpl) commit).generatedQueries();
 
         if (!generated.isEmpty()) {
-            String path = commit.id() + "-schema.sql";
+            String path = commit.id() + "-generated-increment.sql";
 
             if (anyMatch(delta, f -> path.equals(f.path())))
                 throw new DataMigrationVerificationException(
                     """
-                    Cannot amend commit {commit} with file {path}, as the commit already contains a file of the same name.
-                    This may happen if the SCHEMA files of a commit that has been amended before still produce a diff:
+                    Cannot generate increment {path} for commit {commit}, as the commit already contains a file of the same name.
+                    This may happen if the SCHEMA files of a commit whose increments have been generated before still produce a diff:
                     {queries}
                     """.replace("{commit}", commit.id())
                        .replace("{path}", path)
@@ -487,15 +487,15 @@ final class CommitsImpl implements Commits {
             delta.add(migrations.file(path, MigrationConflicts.increment(renderContext(), commit.id(), generated), INCREMENT));
 
             if (log.isDebugEnabled())
-                log.debug("Amending commit", commit.id() + " with " + path);
+                log.debug("Generating increment", path + " for commit " + commit.id());
         }
 
-        Commit p1 = amend(result, amended, parents.get(0));
+        Commit p1 = generateIncrements(result, generatedCommits, parents.get(0));
 
         if (parents.size() == 1)
             r = p1.commit(commit.id(), commit.message(), commit.author(), delta);
         else if (parents.size() == 2)
-            r = p1.merge(commit.id(), commit.message(), commit.author(), amend(result, amended, parents.get(1)), delta);
+            r = p1.merge(commit.id(), commit.message(), commit.author(), generateIncrements(result, generatedCommits, parents.get(1)), delta);
         else
             throw new DataMigrationVerificationException("Merging more than two parents not yet supported");
 
@@ -504,7 +504,7 @@ final class CommitsImpl implements Commits {
 
         r = r.valid(commit.valid());
         result.add(r);
-        amended.put(r.id(), r);
+        generatedCommits.put(r.id(), r);
         return r;
     }
 

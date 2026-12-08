@@ -231,8 +231,8 @@ final class MigrationImpl extends AbstractScope implements Migration {
                 or by INCREMENT or SCRIPT files containing a {marker} comment.
 
                 Possible remedies:
-                - Complement the SCHEMA files by explicit INCREMENT files, e.g. using Commits.amendSchemas() or the
-                  amendSchemas Maven goal. Review the generated INCREMENT files, replace potentially destructive
+                - Complement the SCHEMA files by explicit INCREMENT files, e.g. using Commits.generateIncrements() or
+                  the generateIncrements Maven goal. Review the generated INCREMENT files, replace potentially destructive
                   statements by better ones (e.g. a RENAME instead of a DROP and ADD), and remove their {marker}
                   comments.
                 - Add a {ignore} comment to the SCHEMA file that produces the conflict.

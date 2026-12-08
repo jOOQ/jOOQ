@@ -147,8 +147,8 @@ public interface Commits extends Iterable<Commit> {
     Commits load(MigrationsType migrations) throws DataMigrationVerificationException;
 
     /**
-     * Amend this commits graph by filling {@link ContentType#SCHEMA} steps
-     * with explicit {@link ContentType#INCREMENT} steps.
+     * Generate explicit {@link ContentType#INCREMENT} steps for the
+     * {@link ContentType#SCHEMA} steps of this commits graph.
      * <p>
      * {@link ContentType#SCHEMA} files describe the state of a schema after a
      * {@link Commit}. jOOQ generates the DDL that migrates to this state on
@@ -172,20 +172,23 @@ public interface Commits extends Iterable<Commit> {
      * <code>RENAME COLUMN</code> statement), or remove the marker after
      * having reviewed the statement.
      * <p>
-     * The generated files are named <code>[commit id]-schema.sql</code>.
-     * Merge commits and the root commit aren't amended. This graph itself is
+     * The generated files are named
+     * <code>[commit id]-generated-increment.sql</code>. No increments are
+     * generated for merge commits and the root commit. This graph itself is
      * not modified.
      * <p>
      * This is EXPERIMENTAL functionality and subject to change in future jOOQ
      * versions.
      *
-     * @return A new commits graph containing the amended commits, or a copy of
-     *         this graph if no commit needed amending.
-     * @throws DataMigrationVerificationException If an amended commit already
-     *             contains a file of the same name.
+     * @return A new commits graph containing the commits with generated
+     *         increments, or a copy of this graph if no increments needed to
+     *         be generated.
+     * @throws DataMigrationVerificationException If a commit that needs a
+     *             generated increment already contains a file of the same
+     *             name.
      */
     @NotNull
-    Commits amendSchemas() throws DataMigrationVerificationException;
+    Commits generateIncrements() throws DataMigrationVerificationException;
 
     /**
      * Export XML content from this commits graph.

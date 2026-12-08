@@ -66,17 +66,17 @@ import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Mojo;
 
 /**
- * Amend the migration source by filling {@link ContentType#SCHEMA} steps with
- * explicit {@link ContentType#INCREMENT} steps.
+ * Generate explicit {@link ContentType#INCREMENT} steps for the
+ * {@link ContentType#SCHEMA} steps of the migration source.
  * <p>
  * For each commit whose {@link ContentType#SCHEMA} files produce DDL that jOOQ
  * would otherwise generate at migration time, an
- * <code>[commit id]/increments/[commit id]-schema.sql</code> file is written
+ * <code>[commit id]/increments/[commit id]-generated-increment.sql</code> file is written
  * to the migration directory. Potentially destructive statements in those
  * files are preceded by a {@link MigrationConflict#MARKER} comment, which
  * prevents the migration from being executed until the statement has been
  * reviewed (and replaced, or the marker removed). See
- * {@link Commits#amendSchemas()} for details.
+ * {@link Commits#generateIncrements()} for details.
  * <p>
  * This goal doesn't require a database connection. It currently supports only
  * directories of SQL files as migration source.
@@ -84,12 +84,12 @@ import org.apache.maven.plugins.annotations.Mojo;
  * @author Lukas Eder
  */
 @Mojo(
-    name = "amendSchemas",
+    name = "generateIncrements",
     defaultPhase = GENERATE_SOURCES,
     requiresDependencyResolution = TEST,
     threadSafe = true
 )
-public class AmendSchemasMojo extends AbstractMigrationsMojo {
+public class GenerateIncrementsMojo extends AbstractMigrationsMojo {
 
     @Override
     final boolean requiresJdbc() {
@@ -101,17 +101,17 @@ public class AmendSchemasMojo extends AbstractMigrationsMojo {
         if (directory == null)
             throw new MojoExecutionException("Directory was not provided");
 
-        // [#20807] Git based sources can't be amended, as commits are immutable.
+        // [#20807] Git based sources can't be modified, as commits are immutable.
         //          Other sources may be supported in the future.
         if (commitProvider != null)
-            throw new MojoExecutionException("The amendSchemas goal currently supports only directory based migrations, not: " + commitProvider);
+            throw new MojoExecutionException("The generateIncrements goal currently supports only directory based migrations, not: " + commitProvider);
 
         File dir = file(directory);
         FilePattern sql = new FilePattern().basedir(dir).pattern("**.sql");
 
         if (sql.collect().isEmpty()) {
             if (!new FilePattern().basedir(dir).pattern("**.xml").collect().isEmpty())
-                throw new MojoExecutionException("The amendSchemas goal currently supports only directories of SQL files, not XML files: " + dir);
+                throw new MojoExecutionException("The generateIncrements goal currently supports only directories of SQL files, not XML files: " + dir);
 
             getLog().info("No migration files found in: " + dir);
             return;
@@ -119,12 +119,12 @@ public class AmendSchemasMojo extends AbstractMigrationsMojo {
 
         Migrations migrations = configuration.dsl().migrations();
         Commits commits = migrations.commits().load(dir);
-        Commits amended = commits.amendSchemas();
+        Commits generated = commits.generateIncrements();
         Comparator<File> comparator = sql.fileComparator();
-        List<Amendment> amendments = new ArrayList<>();
+        List<GeneratedIncrement> increments = new ArrayList<>();
 
-        // Validate all amendments first, before writing anything
-        for (Commit commit : amended) {
+        // Validate all generated increments first, before writing anything
+        for (Commit commit : generated) {
             Set<String> existing = new HashSet<>();
 
             for (org.jooq.File file : commits.get(commit.id()).delta())
@@ -134,55 +134,55 @@ public class AmendSchemasMojo extends AbstractMigrationsMojo {
                 if (existing.contains(file.path()))
                     continue;
 
-                File increments = new File(commitDirectory(dir, commit.id()), "increments");
-                File target = new File(increments, file.path());
+                File incrementsDir = new File(commitDirectory(dir, commit.id()), "increments");
+                File target = new File(incrementsDir, file.path());
 
                 if (target.exists())
-                    throw new MojoExecutionException("Cannot amend commit " + commit.id() + ", file already exists: " + target);
+                    throw new MojoExecutionException("Cannot generate increment for commit " + commit.id() + ", file already exists: " + target);
 
                 // [#20807] Increments of a commit are applied in file order, and the generated
                 //          increment contains the diff after all the existing increments.
-                File[] siblings = increments.listFiles(f -> f.isFile() && f.getName().endsWith(".sql"));
+                File[] siblings = incrementsDir.listFiles(f -> f.isFile() && f.getName().endsWith(".sql"));
 
                 if (siblings != null)
                     for (File sibling : siblings)
                         if (comparator.compare(sibling, target) > 0)
                             throw new MojoExecutionException(
-                                "Cannot amend commit " + commit.id() + " with " + target
+                                "Cannot generate increment " + target + " for commit " + commit.id()
                               + ", because the existing increment " + sibling + " would be applied after it. "
                               + "Please rename the existing increments of this commit, such that they're sorted before " + target.getName()
                             );
 
-                amendments.add(new Amendment(commit.id(), target, file.content()));
+                increments.add(new GeneratedIncrement(commit.id(), target, file.content()));
             }
         }
 
-        for (Amendment amendment : amendments) {
-            amendment.target().getParentFile().mkdirs();
-            Files.write(amendment.target().toPath(), amendment.content().getBytes(UTF_8), StandardOpenOption.CREATE_NEW);
+        for (GeneratedIncrement increment : increments) {
+            increment.target().getParentFile().mkdirs();
+            Files.write(increment.target().toPath(), increment.content().getBytes(UTF_8), StandardOpenOption.CREATE_NEW);
 
-            if (amendment.content().contains(MigrationConflict.MARKER))
-                getLog().warn("Amended commit " + amendment.id() + " with " + amendment.target() + ", which contains conflicts. Please review the file.");
+            if (increment.content().contains(MigrationConflict.MARKER))
+                getLog().warn("Generated increment " + increment.target() + " for commit " + increment.id() + ", which contains conflicts. Please review the file.");
             else
-                getLog().info("Amended commit " + amendment.id() + " with " + amendment.target());
+                getLog().info("Generated increment " + increment.target() + " for commit " + increment.id());
         }
 
-        if (amendments.isEmpty()) {
-            getLog().info("No SCHEMA files needed amending in: " + dir);
+        if (increments.isEmpty()) {
+            getLog().info("No increments needed to be generated in: " + dir);
         }
 
-        // Re-read the amended directory to make sure the SCHEMA files don't produce any further diffs
+        // Re-read the directory to make sure the SCHEMA files don't produce any further diffs
         else {
             Commits reloaded = migrations.commits().load(dir);
-            Commits again = reloaded.amendSchemas();
+            Commits again = reloaded.generateIncrements();
 
             for (Commit commit : again)
                 if (commit.delta().size() > reloaded.get(commit.id()).delta().size())
-                    getLog().warn("The SCHEMA files of commit " + commit.id() + " still produce a diff after amending. This may be a bug, please consider reporting it here: https://jooq.org/bug");
+                    getLog().warn("The SCHEMA files of commit " + commit.id() + " still produce a diff after generating increments. This may be a bug, please consider reporting it here: https://jooq.org/bug");
         }
     }
 
-    private static final record Amendment(String id, File target, String content) {}
+    private static final record GeneratedIncrement(String id, File target, String content) {}
 
     /**
      * Find the directory containing the files of a commit.

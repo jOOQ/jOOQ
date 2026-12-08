@@ -1962,6 +1962,11 @@ final class Interpreter {
 
         @Override
         final void onDrop() {
+
+            // [#20733] Unqualified objects must no longer be created in the dropped schema
+            if (currentSchema == this)
+                currentSchema = null;
+
             for (MutableTable table : tables) {
                 for (MutableForeignKey referencingKey : table.referencingKeys())
                     referencingKey.table.foreignKeys.remove(referencingKey);

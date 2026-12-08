@@ -282,6 +282,9 @@ final class CommitsImpl implements Commits {
             case "scripts": return ContentType.SCRIPT;
             case "increments": return ContentType.INCREMENT;
             case "snapshots": return ContentType.SNAPSHOT;
+
+            // [#20813] Decrements were not supported in file based migrations
+            case "decrements": return ContentType.DECREMENT;
             default:
                 throw new IllegalArgumentException("Unsupported content type: " + name);
         }
@@ -367,7 +370,8 @@ final class CommitsImpl implements Commits {
 
         for (Source s : files) {
             try (Reader reader = s.reader()) {
-                MigrationsType u = MiniJAXB.unmarshal(s.reader(), MigrationsType.class);
+                // [#20813] Use the reader that is closed by the try-with-resources block
+                MigrationsType u = MiniJAXB.unmarshal(reader, MigrationsType.class);
                 m = MiniJAXB.append(m, u);
             }
         }
@@ -418,7 +422,7 @@ final class CommitsImpl implements Commits {
                 CommitType c2 = map.get(parents.get(1).getId());
 
                 if (c2 == null)
-                    throw new DataMigrationVerificationException("Parent not found: " + parents.get(0).getId());
+                    throw new DataMigrationVerificationException("Parent not found: " + parents.get(1).getId());
 
                 p2 = load(map, c2);
             }
@@ -514,13 +518,16 @@ final class CommitsImpl implements Commits {
 
     @Override
     public final MigrationsType export() {
-        return new MigrationsType().withCommits(map(filter(this, c -> !Commit.ROOT.equals(c.id())), commit -> new CommitType()
+
+        // [#20813] Export the root commit only if it has any content
+        return new MigrationsType().withCommits(map(filter(this, c -> !Commit.ROOT.equals(c.id()) || !c.delta().isEmpty() || !c.tags().isEmpty()), commit -> new CommitType()
             .withId(commit.id())
             .withMessage(commit.message())
             .withAuthor(commit.author())
             .withParents(map(commit.parents(), parent -> new ParentType().withId(parent.id())))
             .withTags(map(commit.tags(), tag -> new TagType().withId(tag.id()).withMessage(tag.message())))
-            .withFiles(map(commit.files(), file -> new FileType()
+            // [#20813] Export the changes of each commit, including deletions, not the full file state
+            .withFiles(map(commit.delta(), file -> new FileType()
                 .withPath(file.path())
                 .withContent(file.content())
                 .withContentType(file.type())

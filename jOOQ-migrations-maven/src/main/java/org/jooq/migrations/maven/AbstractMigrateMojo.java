@@ -49,6 +49,7 @@ import org.jooq.exception.DataMigrationVerificationException;
 import org.jooq.impl.DefaultCommitProvider;
 
 import org.apache.maven.plugin.MojoExecutionException;
+import org.apache.maven.plugins.annotations.Parameter;
 
 /**
  * A base class for {@link MigrateMojo},
@@ -56,6 +57,14 @@ import org.apache.maven.plugin.MojoExecutionException;
  * @author Lukas Eder
  */
 public abstract class AbstractMigrateMojo extends AbstractMigrationsMojo {
+
+    /**
+     * The version to migrate to, defaulting to the latest version.
+     * <p>
+     * This can be a commit ID or a tag.
+     */
+    @Parameter(property = "jooq.migrate.version")
+    String targetVersion;
 
     @Override
     final void execute0(Configuration configuration) throws Exception {
@@ -84,8 +93,20 @@ public abstract class AbstractMigrateMojo extends AbstractMigrationsMojo {
         execute1(migration);
     }
 
-    /* non-final */ Commit migrateTo(CommitProvider cp) {
-        return cp.provide().latest();
+    /* non-final */ Commit migrateTo(CommitProvider cp) throws MojoExecutionException {
+        return targetVersion != null ? commit(cp, targetVersion, "jooq.migrate.version") : cp.provide().latest();
+    }
+
+    /**
+     * [#20813] Look up a commit by ID or tag, failing if it doesn't exist.
+     */
+    static final Commit commit(CommitProvider cp, String version, String parameter) throws MojoExecutionException {
+        Commit result = cp.provide().get(version);
+
+        if (result == null)
+            throw new MojoExecutionException("Version not found: " + version + " (parameter " + parameter + "). It must be a commit ID or a tag of the migration.");
+
+        return result;
     }
 
     abstract void execute1(Migration migration) throws Exception;

@@ -412,14 +412,32 @@ final class MigrationImpl extends AbstractScope implements Migration {
             if (existing() == null)
                 return configuration().dsl().queries();
             else
-                return existing().migrateTo(target());
+                return diff(existing(), target());
         }
 
         Queries apply() {
             if (target() == null)
                 return configuration().dsl().queries();
             else
-                return target().migrateTo(existing());
+                return diff(target(), existing());
+        }
+
+        /**
+         * [#20813] Compare the actual schema with the expected schema.
+         * <p>
+         * Users may use unnamed constraints in migration scripts, to which the
+         * database assigns synthetic names. Such name differences must be
+         * ignored when comparing the actual schema with the expected schema,
+         * regardless of whether migrations are run via the API or e.g. via the
+         * Maven plugin.
+         */
+        private Queries diff(Meta from, Meta to) {
+            return new Diff(
+                configuration().deriveSettings(s -> s.withMigrationIgnoreUnnamedConstraintDiffs(true)),
+                new org.jooq.MigrationConfiguration(),
+                from,
+                to
+            ).queries();
         }
     }
 

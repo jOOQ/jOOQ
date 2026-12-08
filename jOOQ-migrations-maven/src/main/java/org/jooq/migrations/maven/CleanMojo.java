@@ -40,15 +40,12 @@ package org.jooq.migrations.maven;
 import static org.apache.maven.plugins.annotations.LifecyclePhase.GENERATE_SOURCES;
 import static org.apache.maven.plugins.annotations.ResolutionScope.TEST;
 
-import org.jooq.Commit;
-import org.jooq.Files;
 import org.jooq.Migration;
-import org.jooq.Queries;
-import org.jooq.Query;
-import org.jooq.Version;
-import org.jooq.tools.StringUtils;
+import org.jooq.conf.Settings;
 
+import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Mojo;
+import org.apache.maven.plugins.annotations.Parameter;
 
 /**
  * Clean the configured schemas, dropping all objects.
@@ -63,10 +60,39 @@ import org.apache.maven.plugins.annotations.Mojo;
 )
 public class CleanMojo extends AbstractMigrateMojo {
 
+    static final String P_CLEAN_ENABLED = "jooq.migrate.cleanEnabled";
+
+    /**
+     * Whether the <code>clean</code> goal is enabled.
+     * <p>
+     * <strong>The <code>clean</code> goal drops all objects of the migrated
+     * schemas, by migrating back to the root version.</strong> It is thus
+     * disabled by default, and must be enabled explicitly.
+     */
+    @Parameter(property = P_CLEAN_ENABLED)
+    boolean cleanEnabled;
+
+    @Override
+    final void validate() throws MojoExecutionException {
+
+        // [#20813] Prevent accidental data loss
+        if (!cleanEnabled)
+            throw new MojoExecutionException(
+                "The clean goal is disabled by default, as it drops all objects of the migrated schemas by migrating back to the root version. "
+              + "Set " + P_CLEAN_ENABLED + " to true to enable it."
+            );
+    }
+
+    @Override
+    final void settings(Settings settings) {
+
+        // [#20813] Allow undo for this goal only, before the commits are loaded, instead of mutating
+        //          the settings of the loaded commits' configuration.
+        settings.setMigrationAllowUndo(true);
+    }
+
     @Override
     final void execute1(Migration migration) throws Exception {
-        Commit root = migration.to().root();
-        root.settings().setMigrationAllowUndo(true);
-        migration.dsl().migrations().migrateTo(root).execute();
+        migration.dsl().migrations().migrateTo(migration.to().root()).execute();
     }
 }

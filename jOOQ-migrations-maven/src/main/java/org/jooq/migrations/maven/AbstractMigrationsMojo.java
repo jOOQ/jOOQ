@@ -223,6 +223,7 @@ abstract class AbstractMigrationsMojo extends AbstractMojo {
         getLog().warn("WARNING: jOOQ-migrations is an experimental set of features, and not yet documented. USE AT YOUR OWN RISK.");
         getLog().warn("----------------------------------------------------------------------------------------------------------");
 
+        validate();
         ClassLoader oldCL = Thread.currentThread().getContextClassLoader();
         URLClassLoader pluginClassLoader = getClassLoader();
 
@@ -272,6 +273,17 @@ abstract class AbstractMigrationsMojo extends AbstractMojo {
     }
 
     /**
+     * Validate the goal's parameters before doing anything else.
+     */
+    void validate() throws MojoExecutionException {}
+
+    /**
+     * Adjust the settings of the migration, after all parameters have been
+     * applied.
+     */
+    void settings(Settings settings) {}
+
+    /**
      * Whether this goal requires a JDBC connection.
      */
     boolean requiresJdbc() {
@@ -304,7 +316,9 @@ abstract class AbstractMigrationsMojo extends AbstractMojo {
                 .newInstance(ctx.configuration())
             );
 
-        ctx.settings().getMigrationSchemata().addAll(schemata);
+        // [#20813] Maven doesn't initialise list parameters that aren't configured
+        if (schemata != null)
+            ctx.settings().getMigrationSchemata().addAll(schemata);
 
         if (defaultCatalog != null || defaultSchema != null) {
             ctx.settings()
@@ -329,13 +343,11 @@ abstract class AbstractMigrationsMojo extends AbstractMojo {
 
         ctx.settings()
             .withMigrationSchemataCreateSchemaIfNotExists(schemataCreateSchemaIfNotExists)
-            .withMigrationHistorySchemaCreateSchemaIfNotExists(historySchemaCreateSchemaIfNotExists)
+            .withMigrationHistorySchemaCreateSchemaIfNotExists(historySchemaCreateSchemaIfNotExists);
 
-            // [#9506] [#17646] Users may use unnamed constraints in migration scripts.
-            //                  When comparing the schema with the existing schema in the database,
-            //                  we must ignore the database's synthetic constraint names.
-            .withMigrationIgnoreUnnamedConstraintDiffs(true)
-        ;
+        // [#20813] Unnamed constraint differences are ignored by Migration's untracked objects
+        //          comparison, both via the API and via this plugin.
+        settings(ctx.settings());
 
         // Initialise connection
         // ---------------------------------------------------------------------

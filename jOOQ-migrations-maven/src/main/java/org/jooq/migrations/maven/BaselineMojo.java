@@ -44,6 +44,7 @@ import org.jooq.Commit;
 import org.jooq.CommitProvider;
 import org.jooq.Migration;
 
+import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
 
@@ -70,8 +71,8 @@ public class BaselineMojo extends AbstractMigrateMojo {
     String version;
 
     @Override
-    final Commit migrateTo(CommitProvider cp) {
-        return version != null ? cp.provide().get(version) : super.migrateTo(cp);
+    final Commit migrateTo(CommitProvider cp) throws MojoExecutionException {
+        return version != null ? commit(cp, version, P_VERSION) : super.migrateTo(cp);
     }
 
     @Override

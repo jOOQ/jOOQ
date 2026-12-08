@@ -643,7 +643,9 @@ final class Interpreter {
                       query.$alterColumnType().nullability() == Nullability.DEFAULT
                     ? existingField.type.nullability()
                     : query.$alterColumnType().nullability()
-                );
+
+                // [#20793] Changing a column's type doesn't change its visibility
+                ).hidden(existingField.type.hidden() || query.$alterColumnType().hidden());
             else if (query.$alterColumnDefault() != null)
                 existingField.type = existingField.type.default_((Field) query.$alterColumnDefault());
             else if (query.$alterColumnDropDefault())

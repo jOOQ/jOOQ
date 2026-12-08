@@ -619,24 +619,24 @@ final class Interpreter {
             // TODO: ReverseIterable is not a viable approach if we also allow constraints to be added this way
             if (query.$addFirst()) {
                 for (Field<?> f : assertFields(query, reverseIterable(query.$add())))
-                    addField(existing, 0, (UnqualifiedName) f.getUnqualifiedName(), f.getDataType());
+                    addField(existing, 0, (UnqualifiedName) f.getUnqualifiedName(), f.getDataType(), f.getCommentPart());
             }
             else if (query.$addBefore() != null) {
                 int index = indexOrFail(existing.fields, query.$addBefore());
 
                 for (Field<?> f : assertFields(query, reverseIterable(query.$add())))
-                    addField(existing, index, (UnqualifiedName) f.getUnqualifiedName(), f.getDataType());
+                    addField(existing, index, (UnqualifiedName) f.getUnqualifiedName(), f.getDataType(), f.getCommentPart());
             }
             else if (query.$addAfter() != null) {
                 int index = indexOrFail(existing.fields, query.$addAfter()) + 1;
 
                 for (Field<?> f : assertFields(query, reverseIterable(query.$add())))
-                    addField(existing, index, (UnqualifiedName) f.getUnqualifiedName(), f.getDataType());
+                    addField(existing, index, (UnqualifiedName) f.getUnqualifiedName(), f.getDataType(), f.getCommentPart());
             }
             else {
                 for (TableElement fc : query.$add())
                     if (fc instanceof Field<?> f)
-                        addField(existing, Integer.MAX_VALUE, (UnqualifiedName) fc.getUnqualifiedName(), f.getDataType());
+                        addField(existing, Integer.MAX_VALUE, (UnqualifiedName) fc.getUnqualifiedName(), f.getDataType(), f.getCommentPart());
                     else if (fc instanceof Constraint c)
                         addConstraint(query, c, existing);
                     else
@@ -652,15 +652,16 @@ final class Interpreter {
 
             UnqualifiedName name = (UnqualifiedName) query.$addColumn().getUnqualifiedName();
             DataType<?> dataType = query.$addColumnType();
+            Comment comment = query.$addColumn().getCommentPart();
 
             if (query.$addFirst())
-                addField(existing, 0, name, dataType);
+                addField(existing, 0, name, dataType, comment);
             else if (query.$addBefore() != null)
-                addField(existing, indexOrFail(existing.fields, query.$addBefore()), name, dataType);
+                addField(existing, indexOrFail(existing.fields, query.$addBefore()), name, dataType, comment);
             else if (query.$addAfter() != null)
-                addField(existing, indexOrFail(existing.fields, query.$addAfter()) + 1, name, dataType);
+                addField(existing, indexOrFail(existing.fields, query.$addAfter()) + 1, name, dataType, comment);
             else
-                addField(existing, Integer.MAX_VALUE, name, dataType);
+                addField(existing, Integer.MAX_VALUE, name, dataType, comment);
         }
         else if (query.$addConstraint() != null) {
             addConstraint(query, query.$addConstraint(), existing);
@@ -904,7 +905,15 @@ final class Interpreter {
     }
 
     private final void addField(MutableTable existing, int index, UnqualifiedName name, DataType<?> dataType) {
+        addField(existing, index, name, dataType, null);
+    }
+
+    private final void addField(MutableTable existing, int index, UnqualifiedName name, DataType<?> dataType, Comment comment) {
         MutableField field = new MutableField(name, existing, dataType);
+
+        // [#20795] Keep column comments of CREATE TABLE and ALTER TABLE .. ADD
+        if (comment != null && !comment.getComment().isEmpty())
+            field.comment(comment);
 
         for (MutableField mf : existing.fields)
             if (mf.nameEquals(field.name())) {
@@ -1838,7 +1847,7 @@ final class Interpreter {
         // TODO: [#13003] Merge the column and select types if both are available
         if (!columns.isEmpty())
             for (int i = 0; i < columns.size(); i++)
-                addField(t, Integer.MAX_VALUE, (UnqualifiedName) columns.get(i).getUnqualifiedName(), columns.get(i).getDataType());
+                addField(t, Integer.MAX_VALUE, (UnqualifiedName) columns.get(i).getUnqualifiedName(), columns.get(i).getDataType(), columns.get(i).getCommentPart());
         else if (select != null)
             for (Field<?> column : internalFieldsRow0((FieldsTrait) select).fields())
                 addField(t, Integer.MAX_VALUE, (UnqualifiedName) column.getUnqualifiedName(), column.getDataType());

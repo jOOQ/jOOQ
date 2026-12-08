@@ -745,6 +745,7 @@ import org.jooq.Query;
 import org.jooq.QuantifiedSelect;
 import org.jooq.QueryPart;
 import org.jooq.Record;
+import org.jooq.RefreshMaterializedViewStep;
 import org.jooq.ResultQuery;
 import org.jooq.RevokeFromStep;
 import org.jooq.RevokeOnStep;
@@ -1338,6 +1339,8 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                         return result = parseReleaseSavepoint();
                     else if (!parseResultQuery && peekKeyword("ROLLBACK"))
                         return result = parseRollback();
+                    else if (!parseResultQuery && peekKeyword("REFRESH MATERIALIZED VIEW"))
+                        return result = metaLookupsForceIgnore(true).parseRefreshMaterializedView();
                     else if (!parseResultQuery && peekKeyword("REFRESH"))
                         throw notImplemented("REFRESH statement", "https://github.com/jOOQ/jOOQ/issues/15533");
                     else if (!parseResultQuery && peekKeyword("RESET"))
@@ -3804,6 +3807,23 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
 
         RevokeFromStep s2 = s1.on(table);
         return user == null ? s2.fromPublic() : s2.from(user);
+    }
+
+    private final DDLQuery parseRefreshMaterializedView() {
+        parseKeyword("REFRESH MATERIALIZED VIEW");
+        boolean concurrently = parseKeywordIf("CONCURRENTLY");
+        Table<?> view = parseTableName();
+
+        RefreshMaterializedViewStep s1 = concurrently
+            ? dsl.refreshMaterializedViewConcurrently(view)
+            : dsl.refreshMaterializedView(view);
+
+        if (parseKeywordIf("WITH DATA"))
+            return s1.withData();
+        else if (parseKeywordIf("WITH NO DATA"))
+            return s1.withNoData();
+        else
+            return s1;
     }
 
     private final Query parseExec() {

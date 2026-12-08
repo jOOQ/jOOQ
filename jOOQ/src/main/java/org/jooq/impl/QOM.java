@@ -3142,6 +3142,28 @@ public final class QOM {
     }
 
     /**
+     * The <code>REFRESH MATERIALIZED VIEW</code> statement.
+     * <p>
+     * Refresh the contents of a materialized view.
+     */
+    public /*sealed*/ interface RefreshMaterializedView
+        extends
+            DDLQuery
+        //permits
+        //    RefreshMaterializedViewImpl
+    {
+        @NotNull Table<?> $view();
+        boolean $concurrently();
+        @Nullable WithOrWithoutData $withData();
+        @CheckReturnValue
+        @NotNull RefreshMaterializedView $view(Table<?> view);
+        @CheckReturnValue
+        @NotNull RefreshMaterializedView $concurrently(boolean concurrently);
+        @CheckReturnValue
+        @NotNull RefreshMaterializedView $withData(WithOrWithoutData withData);
+    }
+
+    /**
      * The <code>SET</code> statement.
      * <p>
      * Set a vendor specific session configuration to a new value.

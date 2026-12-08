@@ -4663,6 +4663,36 @@ public class DefaultDSLContext extends AbstractScope implements DSLContext, Seri
     }
 
     @Override
+    public org.jooq.RefreshMaterializedViewStep refreshMaterializedView(@Stringly.Name String view) {
+        return new RefreshMaterializedViewImpl(configuration(), DSL.table(DSL.name(view)), false);
+    }
+
+    @Override
+    public org.jooq.RefreshMaterializedViewStep refreshMaterializedView(Name view) {
+        return new RefreshMaterializedViewImpl(configuration(), DSL.table(view), false);
+    }
+
+    @Override
+    public org.jooq.RefreshMaterializedViewStep refreshMaterializedView(Table<?> view) {
+        return new RefreshMaterializedViewImpl(configuration(), view, false);
+    }
+
+    @Override
+    public org.jooq.RefreshMaterializedViewStep refreshMaterializedViewConcurrently(@Stringly.Name String view) {
+        return new RefreshMaterializedViewImpl(configuration(), DSL.table(DSL.name(view)), true);
+    }
+
+    @Override
+    public org.jooq.RefreshMaterializedViewStep refreshMaterializedViewConcurrently(Name view) {
+        return new RefreshMaterializedViewImpl(configuration(), DSL.table(view), true);
+    }
+
+    @Override
+    public org.jooq.RefreshMaterializedViewStep refreshMaterializedViewConcurrently(Table<?> view) {
+        return new RefreshMaterializedViewImpl(configuration(), view, true);
+    }
+
+    @Override
     public org.jooq.RowCountQuery set(@Stringly.Name String name, Param<?> value) {
         return new SetCommand(configuration(), DSL.name(name), value, false);
     }

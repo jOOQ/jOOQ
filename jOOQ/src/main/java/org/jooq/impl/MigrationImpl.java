@@ -39,6 +39,7 @@ package org.jooq.impl;
 
 import static java.lang.Boolean.FALSE;
 import static java.lang.Boolean.TRUE;
+import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
 import static java.util.Collections.emptySet;
 import static java.util.Collections.unmodifiableList;
@@ -83,6 +84,7 @@ import org.jooq.Files;
 import org.jooq.HistoryVersion;
 import org.jooq.Meta;
 import org.jooq.Migration;
+import org.jooq.Name;
 import org.jooq.MigrationConflict;
 import org.jooq.MigrationContext;
 import org.jooq.MigrationListener;
@@ -158,7 +160,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
     @Override
     public final Commit from() {
 
-        // TODO: Use pessimistic locking so no one else can migrate in between
+        // [#20811] Migrations are locked in execute() and baseline(), see lock()
         if (from == null)
             from = currentCommit();
 
@@ -328,7 +330,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
     @Override
     public void baseline() {
-        execute0(true);
+        lock(() -> execute0(true));
     }
 
     private final void verify0(DefaultMigrationContext ctx) {
@@ -430,10 +432,12 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
         Set<Table<?>> historyTables = new HashSet<>();
 
-        if (hs != null || ds != null)
-            historyTables.add(table(schema(hs != null ? hs : ds).getQualifiedName().append(HISTORY.getUnqualifiedName())));
-        else
-            historyTables.addAll(map(includedSchemas, s -> table(s.getQualifiedName().append(HISTORY.getUnqualifiedName()))));
+        // [#20811] The migration lock table resides in the same schema as the history table
+        for (Name n : asList(HISTORY.getUnqualifiedName(), MigrationLock.LOCK.getUnqualifiedName()))
+            if (hs != null || ds != null)
+                historyTables.add(table(schema(hs != null ? hs : ds).getQualifiedName().append(n)));
+            else
+                historyTables.addAll(map(includedSchemas, s -> table(s.getQualifiedName().append(n))));
 
         Meta target = (baseline ? to() : from()).meta();
         Meta existing = dsl().meta()
@@ -570,7 +574,33 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
     @Override
     public final void execute() {
-        execute0(false);
+        lock(() -> execute0(false));
+    }
+
+    /**
+     * [#20811] Run an action while holding the migration lock, which prevents
+     * concurrent migrations.
+     * <p>
+     * Unrecorded migrations aren't locked here, as they don't have a history.
+     * Their callers are responsible for locking, if needed.
+     */
+    private final void lock(Runnable action) {
+        if (history == null) {
+            action.run();
+            return;
+        }
+
+        history.initSchema();
+        MigrationLock.withLock(history.historyCtx, () -> {
+
+            // Another migration may have changed the history while we were waiting for the lock
+            from = null;
+            queries = null;
+            conflicts = null;
+            history.refresh();
+
+            action.run();
+        });
     }
 
     void execute0(boolean baseline) {

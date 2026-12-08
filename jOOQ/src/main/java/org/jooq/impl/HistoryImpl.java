@@ -94,7 +94,7 @@ class HistoryImpl extends AbstractScope implements History {
     final DSLContext                ctx;
     final DSLContext                historyCtx;
     final Commits                   commits;
-    final List<HistoryVersion>      versions;
+    List<HistoryVersion>            versions;
 
     HistoryImpl(Configuration configuration) {
         super(configuration);
@@ -258,10 +258,29 @@ class HistoryImpl extends AbstractScope implements History {
      * {@link HistoryUpgrade}.
      */
     private final void upgrade() {
-        Table<?> table = historyTable();
+        if (existsHistory())
+            HistoryUpgrade.upgrade(historyCtx, this::historyTable);
+    }
 
-        if (table != null)
-            HistoryUpgrade.upgrade(historyCtx, table);
+    /**
+     * [#20811] Re-read the history, e.g. after acquiring the migration lock.
+     */
+    final void refresh() {
+        versions = initVersions();
+    }
+
+    /**
+     * Create the history schema, if configured.
+     */
+    final void initSchema() {
+
+        // TODO: [#9506] Make this schema creation vendor agnostic
+        // TODO: [#15225] This CREATE SCHEMA statement should never be necessary.
+        if (TRUE.equals(historyCtx.settings().isMigrationHistorySchemaCreateSchemaIfNotExists())
+            && historyCtx.settings().getMigrationHistorySchema() != null
+            || TRUE.equals(historyCtx.settings().isMigrationSchemataCreateSchemaIfNotExists())
+            && historyCtx.settings().getMigrationDefaultSchema() != null)
+            historyCtx.createSchemaIfNotExists("").execute();
     }
 
     final boolean existsHistory() {
@@ -326,15 +345,7 @@ class HistoryImpl extends AbstractScope implements History {
         //       - Should there be init() commands that can be run explicitly by the user?
         //       - Will we reverse engineer the production Meta snapshot first?
         if (!existsHistory()) {
-
-            // TODO: [#9506] Make this schema creation vendor agnostic
-            // TODO: [#15225] This CREATE SCHEMA statement should never be necessary.
-            if (TRUE.equals(historyCtx.settings().isMigrationHistorySchemaCreateSchemaIfNotExists())
-                && historyCtx.settings().getMigrationHistorySchema() != null
-                || TRUE.equals(historyCtx.settings().isMigrationSchemataCreateSchemaIfNotExists())
-                && historyCtx.settings().getMigrationDefaultSchema() != null)
-                historyCtx.createSchemaIfNotExists("").execute();
-
+            initSchema();
             log.info("Initialising history table: " + historyCtx.map(HISTORY));
             historyCtx.meta(HISTORY).ddl().executeBatch();
         }

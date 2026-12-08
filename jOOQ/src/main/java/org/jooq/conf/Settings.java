@@ -519,6 +519,8 @@ public class Settings
     protected Boolean migrationAllowInvalidCommits = false;
     @XmlElement(defaultValue = "false")
     protected Boolean migrationIgnoreConflicts = false;
+    @XmlElement(defaultValue = "60")
+    protected Integer migrationLockTimeout = 60;
     @XmlElement(defaultValue = "true")
     protected Boolean migrationAllowRename = true;
     @XmlElement(defaultValue = "true")
@@ -6670,6 +6672,22 @@ public class Settings
     }
 
     /**
+     * The number of seconds a migration waits for the migration lock held by another migration, before failing. <p>The migration lock prevents concurrent migrations of the same database, e.g. by several instances of an application.
+     * 
+     */
+    public Integer getMigrationLockTimeout() {
+        return migrationLockTimeout;
+    }
+
+    /**
+     * The number of seconds a migration waits for the migration lock held by another migration, before failing. <p>The migration lock prevents concurrent migrations of the same database, e.g. by several instances of an application.
+     * 
+     */
+    public void setMigrationLockTimeout(Integer value) {
+        this.migrationLockTimeout = value;
+    }
+
+    /**
      * Whether migrations are allowed to rename objects based on heuristics. <p><strong>Turning this flag off is potentially destructive. Please always check your generated migration output with integration tests!</strong>
      * 
      * @return
@@ -10265,6 +10283,15 @@ public class Settings
     }
 
     /**
+     * The number of seconds a migration waits for the migration lock held by another migration, before failing. <p>The migration lock prevents concurrent migrations of the same database, e.g. by several instances of an application.
+     * 
+     */
+    public Settings withMigrationLockTimeout(Integer value) {
+        setMigrationLockTimeout(value);
+        return this;
+    }
+
+    /**
      * Whether migrations are allowed to rename objects based on heuristics. <p><strong>Turning this flag off is potentially destructive. Please always check your generated migration output with integration tests!</strong>
      * 
      */
@@ -10955,6 +10982,7 @@ public class Settings
         builder.append("migrationAllowUndo", migrationAllowUndo);
         builder.append("migrationAllowInvalidCommits", migrationAllowInvalidCommits);
         builder.append("migrationIgnoreConflicts", migrationIgnoreConflicts);
+        builder.append("migrationLockTimeout", migrationLockTimeout);
         builder.append("migrationAllowRename", migrationAllowRename);
         builder.append("migrationAllowRenameConstraints", migrationAllowRenameConstraints);
         builder.append("migrationAllowRenameIndexes", migrationAllowRenameIndexes);
@@ -12966,6 +12994,15 @@ public class Settings
                 return false;
             }
         }
+        if (migrationLockTimeout == null) {
+            if (other.migrationLockTimeout!= null) {
+                return false;
+            }
+        } else {
+            if (!migrationLockTimeout.equals(other.migrationLockTimeout)) {
+                return false;
+            }
+        }
         if (migrationAllowRename == null) {
             if (other.migrationAllowRename!= null) {
                 return false;
@@ -13603,6 +13640,7 @@ public class Settings
         result = ((prime*result)+((migrationAllowUndo == null)? 0 :migrationAllowUndo.hashCode()));
         result = ((prime*result)+((migrationAllowInvalidCommits == null)? 0 :migrationAllowInvalidCommits.hashCode()));
         result = ((prime*result)+((migrationIgnoreConflicts == null)? 0 :migrationIgnoreConflicts.hashCode()));
+        result = ((prime*result)+((migrationLockTimeout == null)? 0 :migrationLockTimeout.hashCode()));
         result = ((prime*result)+((migrationAllowRename == null)? 0 :migrationAllowRename.hashCode()));
         result = ((prime*result)+((migrationAllowRenameConstraints == null)? 0 :migrationAllowRenameConstraints.hashCode()));
         result = ((prime*result)+((migrationAllowRenameIndexes == null)? 0 :migrationAllowRenameIndexes.hashCode()));

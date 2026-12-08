@@ -12179,6 +12179,108 @@ public class DSL {
     }
 
     /**
+     * The <code>REFRESH MATERIALIZED VIEW</code> statement.
+     * <p>
+     * Refresh the contents of a materialized view.
+     * <p>
+     * Unlike statement construction methods in the {@link DSLContext} API, this
+     * creates an unattached, and thus not directly renderable or executable
+     * statement. It can be used as a subquery or nested in procedural logic.
+     *
+     * @see DSLContext#refreshMaterializedView(String)
+     */
+    @NotNull @CheckReturnValue
+    @Support({ CLICKHOUSE, POSTGRES, TRINO, YUGABYTEDB })
+    public static org.jooq.RefreshMaterializedViewStep refreshMaterializedView(@Stringly.Name String view) {
+        return dsl().refreshMaterializedView(view);
+    }
+
+    /**
+     * The <code>REFRESH MATERIALIZED VIEW</code> statement.
+     * <p>
+     * Refresh the contents of a materialized view.
+     * <p>
+     * Unlike statement construction methods in the {@link DSLContext} API, this
+     * creates an unattached, and thus not directly renderable or executable
+     * statement. It can be used as a subquery or nested in procedural logic.
+     *
+     * @see DSLContext#refreshMaterializedView(Name)
+     */
+    @NotNull @CheckReturnValue
+    @Support({ CLICKHOUSE, POSTGRES, TRINO, YUGABYTEDB })
+    public static org.jooq.RefreshMaterializedViewStep refreshMaterializedView(Name view) {
+        return dsl().refreshMaterializedView(view);
+    }
+
+    /**
+     * The <code>REFRESH MATERIALIZED VIEW</code> statement.
+     * <p>
+     * Refresh the contents of a materialized view.
+     * <p>
+     * Unlike statement construction methods in the {@link DSLContext} API, this
+     * creates an unattached, and thus not directly renderable or executable
+     * statement. It can be used as a subquery or nested in procedural logic.
+     *
+     * @see DSLContext#refreshMaterializedView(Table)
+     */
+    @NotNull @CheckReturnValue
+    @Support({ CLICKHOUSE, POSTGRES, TRINO, YUGABYTEDB })
+    public static org.jooq.RefreshMaterializedViewStep refreshMaterializedView(Table<?> view) {
+        return dsl().refreshMaterializedView(view);
+    }
+
+    /**
+     * The <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> statement.
+     * <p>
+     * Refresh the contents of a materialized view without locking out concurrent reads.
+     * <p>
+     * Unlike statement construction methods in the {@link DSLContext} API, this
+     * creates an unattached, and thus not directly renderable or executable
+     * statement. It can be used as a subquery or nested in procedural logic.
+     *
+     * @see DSLContext#refreshMaterializedViewConcurrently(String)
+     */
+    @NotNull @CheckReturnValue
+    @Support({ POSTGRES, YUGABYTEDB })
+    public static org.jooq.RefreshMaterializedViewStep refreshMaterializedViewConcurrently(@Stringly.Name String view) {
+        return dsl().refreshMaterializedViewConcurrently(view);
+    }
+
+    /**
+     * The <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> statement.
+     * <p>
+     * Refresh the contents of a materialized view without locking out concurrent reads.
+     * <p>
+     * Unlike statement construction methods in the {@link DSLContext} API, this
+     * creates an unattached, and thus not directly renderable or executable
+     * statement. It can be used as a subquery or nested in procedural logic.
+     *
+     * @see DSLContext#refreshMaterializedViewConcurrently(Name)
+     */
+    @NotNull @CheckReturnValue
+    @Support({ POSTGRES, YUGABYTEDB })
+    public static org.jooq.RefreshMaterializedViewStep refreshMaterializedViewConcurrently(Name view) {
+        return dsl().refreshMaterializedViewConcurrently(view);
+    }
+
+    /**
+     * The <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> statement.
+     * <p>
+     * Refresh the contents of a materialized view without locking out concurrent reads.
+     * <p>
+     * Unlike statement construction methods in the {@link DSLContext} API, this
+     * creates an unattached, and thus not directly renderable or executable
+     * statement. It can be used as a subquery or nested in procedural logic.
+     *
+     * @see DSLContext#refreshMaterializedViewConcurrently(Table)
+     */
+    @NotNull @CheckReturnValue
+    @Support({ POSTGRES, YUGABYTEDB })
+    public static org.jooq.RefreshMaterializedViewStep refreshMaterializedViewConcurrently(Table<?> view) {
+        return dsl().refreshMaterializedViewConcurrently(view);
+    }
+
+    /**
      * The <code>SET</code> statement.
      * <p>
      * Set a vendor specific session configuration to a new value.

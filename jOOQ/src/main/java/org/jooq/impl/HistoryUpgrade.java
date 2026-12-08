@@ -51,6 +51,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Supplier;
 
 import org.jooq.Commit;
 import org.jooq.CommitProvider;
@@ -207,15 +208,25 @@ final class HistoryUpgrade {
      * Upgrade an existing history table to the latest version, if needed.
      *
      * @param historyCtx The context in which the history table is accessed.
-     * @param table The existing history table, as reported by the database.
+     * @param table A supplier for the existing history table, as reported by
+     *            the database.
      */
-    static final void upgrade(DSLContext historyCtx, Table<?> table) {
-        Set<String> actual = columns(table);
+    static final void upgrade(DSLContext historyCtx, Supplier<? extends Table<?>> table) {
 
         // Fast path for history tables that are up to date
-        if (actual.equals(columns(HISTORY)))
+        if (columns(table.get()).equals(columns(HISTORY)))
             return;
 
+        // [#20811] Prevent concurrent upgrades, and re-check after acquiring the lock
+        MigrationLock.withLock(historyCtx, () -> {
+            Set<String> actual = columns(table.get());
+
+            if (!actual.equals(columns(HISTORY)))
+                upgrade0(historyCtx, actual);
+        });
+    }
+
+    private static final void upgrade0(DSLContext historyCtx, Set<String> actual) {
         Configuration configuration = configuration(historyCtx);
         Commits commits = commits(configuration);
         Commit latest = commits.get(VERSIONS.get(VERSIONS.size() - 1));

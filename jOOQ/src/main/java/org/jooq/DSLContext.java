@@ -12727,6 +12727,72 @@ public interface DSLContext extends Scope {
     RevokeOnStep revokeGrantOptionFor(Collection<? extends Privilege> privileges);
 
     /**
+     * The <code>REFRESH MATERIALIZED VIEW</code> statement.
+     * <p>
+     * Refresh the contents of a materialized view.
+     *
+     * @see DSL#refreshMaterializedView(String)
+     */
+    @NotNull @CheckReturnValue
+    @Support({ CLICKHOUSE, POSTGRES, TRINO, YUGABYTEDB })
+    RefreshMaterializedViewStep refreshMaterializedView(@Stringly.Name String view);
+
+    /**
+     * The <code>REFRESH MATERIALIZED VIEW</code> statement.
+     * <p>
+     * Refresh the contents of a materialized view.
+     *
+     * @see DSL#refreshMaterializedView(Name)
+     */
+    @NotNull @CheckReturnValue
+    @Support({ CLICKHOUSE, POSTGRES, TRINO, YUGABYTEDB })
+    RefreshMaterializedViewStep refreshMaterializedView(Name view);
+
+    /**
+     * The <code>REFRESH MATERIALIZED VIEW</code> statement.
+     * <p>
+     * Refresh the contents of a materialized view.
+     *
+     * @see DSL#refreshMaterializedView(Table)
+     */
+    @NotNull @CheckReturnValue
+    @Support({ CLICKHOUSE, POSTGRES, TRINO, YUGABYTEDB })
+    RefreshMaterializedViewStep refreshMaterializedView(Table<?> view);
+
+    /**
+     * The <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> statement.
+     * <p>
+     * Refresh the contents of a materialized view without locking out concurrent reads.
+     *
+     * @see DSL#refreshMaterializedViewConcurrently(String)
+     */
+    @NotNull @CheckReturnValue
+    @Support({ POSTGRES, YUGABYTEDB })
+    RefreshMaterializedViewStep refreshMaterializedViewConcurrently(@Stringly.Name String view);
+
+    /**
+     * The <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> statement.
+     * <p>
+     * Refresh the contents of a materialized view without locking out concurrent reads.
+     *
+     * @see DSL#refreshMaterializedViewConcurrently(Name)
+     */
+    @NotNull @CheckReturnValue
+    @Support({ POSTGRES, YUGABYTEDB })
+    RefreshMaterializedViewStep refreshMaterializedViewConcurrently(Name view);
+
+    /**
+     * The <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> statement.
+     * <p>
+     * Refresh the contents of a materialized view without locking out concurrent reads.
+     *
+     * @see DSL#refreshMaterializedViewConcurrently(Table)
+     */
+    @NotNull @CheckReturnValue
+    @Support({ POSTGRES, YUGABYTEDB })
+    RefreshMaterializedViewStep refreshMaterializedViewConcurrently(Table<?> view);
+
+    /**
      * The <code>SET</code> statement.
      * <p>
      * Set a vendor specific session configuration to a new value.

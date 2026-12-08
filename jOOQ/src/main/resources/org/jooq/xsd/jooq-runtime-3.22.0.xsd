@@ -1638,6 +1638,10 @@ This setting does not affect any plain SQL usage.]]></jxb:javadoc></jxb:property
         <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[Whether conflicts produced by a migration should be ignored. <p>Conflicts are produced by potentially destructive statements that are generated from {@link org.jooq.ContentType#SCHEMA} files (as opposed to statements explicitly requested in {@link org.jooq.ContentType#INCREMENT} files), or by {@link org.jooq.ContentType#INCREMENT} files containing conflict markers. See {@link org.jooq.MigrationConflict} for details. <p><strong>This is a potentially destructive feature, which should not be turned on in production</strong>.]]></jxb:javadoc></jxb:property></appinfo></annotation>
       </element>
       
+      <element name="migrationLockTimeout" type="int" minOccurs="0" maxOccurs="1" default="60">
+        <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[The number of seconds a migration waits for the migration lock held by another migration, before failing. <p>The migration lock prevents concurrent migrations of the same database, e.g. by several instances of an application.]]></jxb:javadoc></jxb:property></appinfo></annotation>
+      </element>
+      
       <element name="migrationAllowRename" type="boolean" minOccurs="0" maxOccurs="1" default="true">
         <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[Whether migrations are allowed to rename objects based on heuristics. <p><strong>Turning this flag off is potentially destructive. Please always check your generated migration output with integration tests!</strong>]]></jxb:javadoc></jxb:property></appinfo></annotation>
       </element>

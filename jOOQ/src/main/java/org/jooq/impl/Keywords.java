@@ -106,6 +106,7 @@ final class Keywords {
     static final Keyword K_COLUMNS                  = keyword("columns");
     static final Keyword K_COMMENT                  = keyword("comment");
     static final Keyword K_COMMIT                   = keyword("commit");
+    static final Keyword K_CONCURRENTLY             = keyword("concurrently");
     static final Keyword K_CONNECT_BY               = keyword("connect by");
     static final Keyword K_CONSTRAINT               = keyword("constraint");
     static final Keyword K_CONSTRAINTS              = keyword("constraints");

@@ -128,7 +128,6 @@ import org.jooq.UniqueKey;
 import org.jooq.conf.ParseUnknownFunctions;
 import org.jooq.conf.Settings;
 import org.jooq.impl.QOM.ForeignKeyRule;
-import org.jooq.impl.QOM.GenerationMode;
 import org.jooq.tools.JooqLogger;
 import org.jooq.tools.StringUtils;
 

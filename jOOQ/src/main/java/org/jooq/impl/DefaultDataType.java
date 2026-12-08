@@ -472,8 +472,17 @@ public class DefaultDataType<T> extends AbstractDataTypeX<T> {
         int ordinal = dialect == null ? SQLDialect.DEFAULT.ordinal() : dialect.family().ordinal();
 
         // [#3225] Avoid normalisation if not necessary
-        if (!TYPES_BY_NAME[ordinal].containsKey(typeName.toUpperCase()))
-            TYPES_BY_NAME[ordinal].putIfAbsent(DefaultDataType.normalise(dialect, typeName), this);
+        String upper = typeName.toUpperCase();
+        DefaultDataType<?> existing = TYPES_BY_NAME[ordinal].get(upper);
+
+        if (existing == null) {
+            String normalised = DefaultDataType.normalise(dialect, typeName);
+
+            if ((existing = TYPES_BY_NAME[ordinal].putIfAbsent(normalised, this)) != null && replaceable(existing))
+                TYPES_BY_NAME[ordinal].replace(normalised, existing, this);
+        }
+        else if (replaceable(existing))
+            TYPES_BY_NAME[ordinal].replace(upper, existing, this);
 
         TYPES_BY_TYPE[ordinal].putIfAbsent(type, this);
         if (sqlDataType != null)
@@ -489,6 +498,33 @@ public class DefaultDataType<T> extends AbstractDataTypeX<T> {
         // [#13107] Eagerly register array types of built-in types in type registry
         if (this instanceof BuiltInDataType && !tType.isArray())
             getArrayDataType();
+    }
+
+    /**
+     * Whether an already registered data type of the same name may be replaced
+     * in the type registry by this data type.
+     * <p>
+     * Untyped placeholder data types, e.g. those that the parser or
+     * interpreter produce for user-defined types they know only by name (such
+     * as <code>CREATE TABLE t (c s.u)</code>), must not prevent the actual
+     * data type of the same name (e.g. a generated UDT or table type) from
+     * being registered later on, as the type registry is global. Otherwise,
+     * looking up such types by name (e.g. when reading them from JDBC
+     * {@link java.sql.ResultSetMetaData}) would produce the placeholder,
+     * depending on what code happened to run first.
+     */
+    private final boolean replaceable(DefaultDataType<?> existing) {
+        return existing != this
+            && !(existing instanceof BuiltInDataType)
+            && untyped(existing.uType)
+            && !untyped(uType);
+    }
+
+    private static final boolean untyped(Class<?> type) {
+        while (type != null && type.isArray())
+            type = type.getComponentType();
+
+        return type == null || type == Object.class;
     }
 
     static final Nullability nullabilityDefault(Nullability nullability) {

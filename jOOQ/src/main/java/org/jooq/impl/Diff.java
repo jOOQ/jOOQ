@@ -563,7 +563,8 @@ final class Diff extends AbstractScope {
                 // [#18044] [#18327] Ensure constraint / column drop / add order
                 DiffResult temp = new DiffResult(new ArrayList<>(), new ArrayList<>(), r.addedFks, r.droppedFks);
 
-                appendColumns(temp, t1, t2, asList(t1.fields()), asList(t2.fields()));
+                // [#20793] Hidden columns are columns, too
+                appendColumns(temp, t1, t2, asList(t1.fieldsIncludingHidden().fields()), asList(t2.fieldsIncludingHidden().fields()));
                 appendPrimaryKey(temp, t1, asList(t1.getPrimaryKey()), asList(t2.getPrimaryKey()));
                 appendUniqueKeys(temp, t1, removePrimary(t1.getKeys()), removePrimary(t2.getKeys()));
                 appendForeignKeys(temp, t1, t1.getReferences(), t2.getReferences());

@@ -2089,6 +2089,14 @@ final class Interpreter {
     }
 
     private final MutableCatalog getCatalog(Catalog input, boolean create, boolean throwIfNotExists) {
+
+        // [#10214] A catalog with a null or empty name (e.g. from an
+        //          InformationSchema without TABLE_CATALOG) is the default
+        //          catalog. AbstractName.equals() treats null and "" alike,
+        //          but find() compares names via nameEquals0(), which doesn't.
+        if (defaultIfNull(input.getName(), "").isEmpty())
+            return defaultCatalog;
+
         MutableCatalog catalog;
 
         if ((catalog = find(catalogs, input)) == null) {

@@ -71,7 +71,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 
 import org.jooq.Commit;
@@ -982,12 +981,20 @@ final class MigrationImpl extends AbstractScope implements Migration {
             try {
 
                 // [#9506] Make sure history record is re-created in case it was rolled back.
-                HistoryRecord record = history.currentHistoryRecord(false);
+                // [#20822] The record may have been committed implicitly in an earlier state,
+                //          e.g. MIGRATING, by DDL statements, in case of which it must be
+                //          updated, rather than re-inserted with the same ID.
+                HistoryRecord record = history.historyCtx
+                    .selectFrom(HISTORY)
+                    .where(HISTORY.ID.eq(e.record.getId()))
+                    .fetchOne();
 
-                if (record == null || !Objects.equals(e.record.getId(), record.getId())) {
-                    e.record.touched(true);
+                e.record.touched(true);
+
+                if (record == null)
                     e.record.insert();
-                }
+                else
+                    e.record.update();
             }
             catch (DataAccessException s) {
                 e.addSuppressed(s);

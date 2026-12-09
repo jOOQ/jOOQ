@@ -38,6 +38,7 @@
 package org.jooq.impl;
 
 import static java.lang.Boolean.TRUE;
+import static org.jooq.SQLDialect.*;
 import static java.util.Arrays.asList;
 import static java.util.Collections.unmodifiableList;
 import static org.jooq.impl.DSL.inline;
@@ -54,6 +55,7 @@ import static org.jooq.tools.StringUtils.isBlank;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -66,10 +68,14 @@ import java.util.Set;
 import org.jooq.Commit;
 import org.jooq.Commits;
 import org.jooq.Configuration;
+import org.jooq.DDLExportConfiguration;
+import org.jooq.DDLFlag;
 import org.jooq.DSLContext;
 import org.jooq.History;
 import org.jooq.HistoryVersion;
+import org.jooq.SQLDialect;
 import org.jooq.Schema;
+import org.jooq.Scope;
 import org.jooq.Table;
 import org.jooq.Version;
 import org.jooq.conf.InterpreterSearchSchema;
@@ -90,6 +96,12 @@ class HistoryImpl extends AbstractScope implements History {
 
     private static final JooqLogger log = JooqLogger.getLogger(HistoryImpl.class);
 
+    /**
+     * [#20841] Dialects that don't support <code>COMMENT ON COLUMN</code>
+     * statements, where the history table is created without comments.
+     */
+    static final Set<SQLDialect>    NO_SUPPORT_COMMENT = SQLDialect.supportedBy(CUBRID, DERBY, IGNITE, MARIADB, MYSQL, SQLITE);
+
 
     final DSLContext                ctx;
     final DSLContext                historyCtx;
@@ -107,28 +119,40 @@ class HistoryImpl extends AbstractScope implements History {
 
         // [#20810] Upgrade the history table before reading it
         upgrade();
-        this.versions = initVersions();
+    }
+
+    /**
+     * [#20831] The versions are computed lazily, as computing a commit's
+     * version substitutes migration properties, which may be provided by a
+     * migration only after its construction, see
+     * {@link org.jooq.Migration#property(String, String)}.
+     */
+    private final List<HistoryVersion> versions() {
+        if (versions == null)
+            versions = initVersions();
+
+        return versions;
     }
 
     @Override
     public final boolean contains(String id) {
-        return Tools.anyMatch(versions, v -> v.version().id().equals(id));
+        return Tools.anyMatch(versions(), v -> v.version().id().equals(id));
     }
 
     @Override
     public final Iterator<HistoryVersion> iterator() {
-        return unmodifiableList(versions).iterator();
+        return unmodifiableList(versions()).iterator();
     }
 
     @Override
     public final boolean available() {
-        return !isEmpty(versions);
+        return !isEmpty(versions());
     }
 
     @Override
     public final HistoryVersion root() {
         if (available())
-            return versions.get(0);
+            return versions().get(0);
         else
             throw new DataMigrationVerificationException("No versions are available");
     }
@@ -136,7 +160,7 @@ class HistoryImpl extends AbstractScope implements History {
     @Override
     public final HistoryVersion current() {
         if (available())
-            return versions.get(versions.size() - 1);
+            return versions().get(versions().size() - 1);
         else
             throw new DataMigrationVerificationException("No versions are available");
     }
@@ -270,6 +294,15 @@ class HistoryImpl extends AbstractScope implements History {
     }
 
     /**
+     * [#20831] Discard the versions, to be computed again on demand, e.g.
+     * after {@link org.jooq.Migration#property(String, String)} changed a
+     * property that the versions' content depends on.
+     */
+    final void invalidate() {
+        versions = null;
+    }
+
+    /**
      * Create the history schema, if configured.
      */
     final void initSchema() {
@@ -294,7 +327,7 @@ class HistoryImpl extends AbstractScope implements History {
         // [#9506] Cannot query table and catch exceptions as that would roll back migration transactions
         List<Table<?>> tables = historyCtx
             .meta()
-            .filterSchemas(s -> h.getSchema() == null || s.getName().equals(h.getSchema().getName()))
+            .filterSchemas(s -> h.getSchema() == null || h.getSchema().getName().isEmpty() || s.getName().equals(h.getSchema().getName()))
             .filterTables(t -> t.getName().equals(h.getName()))
             .getTables();
 
@@ -347,8 +380,25 @@ class HistoryImpl extends AbstractScope implements History {
         if (!existsHistory()) {
             initSchema();
             log.info("Initialising history table: " + historyCtx.map(HISTORY));
-            historyCtx.meta(HISTORY).ddl().executeBatch();
+            historyCtx.meta(HISTORY).ddl(ddlExportConfiguration(historyCtx)).executeBatch();
         }
+    }
+
+    /**
+     * [#20841] The {@link DDLExportConfiguration} to create the history table
+     * with, omitting comments in dialects that don't support them.
+     */
+    static final DDLExportConfiguration ddlExportConfiguration(Scope scope) {
+        DDLExportConfiguration result = new DDLExportConfiguration();
+
+        if (NO_SUPPORT_COMMENT.contains(scope.dialect())) {
+            Set<DDLFlag> flags = EnumSet.noneOf(DDLFlag.class);
+            flags.addAll(result.flags());
+            flags.remove(DDLFlag.COMMENT);
+            result = result.flags(flags);
+        }
+
+        return result;
     }
 
     @Override
@@ -394,13 +444,13 @@ class HistoryImpl extends AbstractScope implements History {
 
     @Override
     public int hashCode() {
-        return versions.hashCode();
+        return versions().hashCode();
     }
 
     @Override
     public boolean equals(Object obj) {
         if (obj instanceof HistoryImpl h) {
-            return versions.equals(h.versions);
+            return versions().equals(h.versions());
         }
 
         return false;

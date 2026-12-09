@@ -519,6 +519,8 @@ public class Settings
     protected Boolean migrationAllowInvalidCommits = false;
     @XmlElement(defaultValue = "false")
     protected Boolean migrationIgnoreConflicts = false;
+    @XmlElement(defaultValue = "false")
+    protected Boolean migrationIgnoreUnresolvedProperties = false;
     @XmlElement(defaultValue = "60")
     protected Integer migrationLockTimeout = 60;
     @XmlElement(defaultValue = "true")
@@ -627,6 +629,9 @@ public class Settings
     @XmlElementWrapper(name = "migrationSchemata")
     @XmlElement(name = "schema")
     protected List<MigrationSchema> migrationSchemata;
+    @XmlElementWrapper(name = "migrationProperties")
+    @XmlElement(name = "property")
+    protected List<MigrationProperty> migrationProperties;
     @XmlElementWrapper(name = "parseSearchPath")
     @XmlElement(name = "schema")
     protected List<ParseSearchSchema> parseSearchPath;
@@ -6672,6 +6677,30 @@ public class Settings
     }
 
     /**
+     * Whether unresolved <code>${name}</code> placeholders in migration files should be ignored, rather than causing a {@link org.jooq.exception.DataMigrationVerificationException}. <p>If ignored, unresolved (or unterminated) placeholders are retained as they are, e.g. to insert the literal text <code>${name}</code>. Alternatively, individual placeholders can be escaped as <code>$${name}</code>. See {@link #getMigrationProperties()}.
+     * 
+     * @return
+     *     possible object is
+     *     {@link Boolean }
+     *     
+     */
+    public Boolean isMigrationIgnoreUnresolvedProperties() {
+        return migrationIgnoreUnresolvedProperties;
+    }
+
+    /**
+     * Whether unresolved <code>${name}</code> placeholders in migration files should be ignored, rather than causing a {@link org.jooq.exception.DataMigrationVerificationException}. <p>If ignored, unresolved (or unterminated) placeholders are retained as they are, e.g. to insert the literal text <code>${name}</code>. Alternatively, individual placeholders can be escaped as <code>$${name}</code>. See {@link #getMigrationProperties()}.
+     * 
+     * @param value
+     *     allowed object is
+     *     {@link Boolean }
+     *     
+     */
+    public void setMigrationIgnoreUnresolvedProperties(Boolean value) {
+        this.migrationIgnoreUnresolvedProperties = value;
+    }
+
+    /**
      * The number of seconds a migration waits for the migration lock held by another migration, before failing. <p>The migration lock prevents concurrent migrations of the same database, e.g. by several instances of an application.
      * 
      */
@@ -7601,6 +7630,17 @@ public class Settings
 
     public void setMigrationSchemata(List<MigrationSchema> migrationSchemata) {
         this.migrationSchemata = migrationSchemata;
+    }
+
+    public List<MigrationProperty> getMigrationProperties() {
+        if (migrationProperties == null) {
+            migrationProperties = new ArrayList<MigrationProperty>();
+        }
+        return migrationProperties;
+    }
+
+    public void setMigrationProperties(List<MigrationProperty> migrationProperties) {
+        this.migrationProperties = migrationProperties;
     }
 
     public List<ParseSearchSchema> getParseSearchPath() {
@@ -10283,6 +10323,15 @@ public class Settings
     }
 
     /**
+     * Whether unresolved <code>${name}</code> placeholders in migration files should be ignored, rather than causing a {@link org.jooq.exception.DataMigrationVerificationException}. <p>If ignored, unresolved (or unterminated) placeholders are retained as they are, e.g. to insert the literal text <code>${name}</code>. Alternatively, individual placeholders can be escaped as <code>$${name}</code>. See {@link #getMigrationProperties()}.
+     * 
+     */
+    public Settings withMigrationIgnoreUnresolvedProperties(Boolean value) {
+        setMigrationIgnoreUnresolvedProperties(value);
+        return this;
+    }
+
+    /**
      * The number of seconds a migration waits for the migration lock held by another migration, before failing. <p>The migration lock prevents concurrent migrations of the same database, e.g. by several instances of an application.
      * 
      */
@@ -10743,6 +10792,27 @@ public class Settings
         return this;
     }
 
+    public Settings withMigrationProperties(MigrationProperty... values) {
+        if (values!= null) {
+            for (MigrationProperty value: values) {
+                getMigrationProperties().add(value);
+            }
+        }
+        return this;
+    }
+
+    public Settings withMigrationProperties(Collection<MigrationProperty> values) {
+        if (values!= null) {
+            getMigrationProperties().addAll(values);
+        }
+        return this;
+    }
+
+    public Settings withMigrationProperties(List<MigrationProperty> migrationProperties) {
+        setMigrationProperties(migrationProperties);
+        return this;
+    }
+
     public Settings withParseSearchPath(ParseSearchSchema... values) {
         if (values!= null) {
             for (ParseSearchSchema value: values) {
@@ -10982,6 +11052,7 @@ public class Settings
         builder.append("migrationAllowUndo", migrationAllowUndo);
         builder.append("migrationAllowInvalidCommits", migrationAllowInvalidCommits);
         builder.append("migrationIgnoreConflicts", migrationIgnoreConflicts);
+        builder.append("migrationIgnoreUnresolvedProperties", migrationIgnoreUnresolvedProperties);
         builder.append("migrationLockTimeout", migrationLockTimeout);
         builder.append("migrationAllowRename", migrationAllowRename);
         builder.append("migrationAllowRenameConstraints", migrationAllowRenameConstraints);
@@ -11028,6 +11099,7 @@ public class Settings
         builder.append("warnOnStaticTypeRegistryAccess", warnOnStaticTypeRegistryAccess);
         builder.append("interpreterSearchPath", "schema", interpreterSearchPath);
         builder.append("migrationSchemata", "schema", migrationSchemata);
+        builder.append("migrationProperties", "property", migrationProperties);
         builder.append("parseSearchPath", "schema", parseSearchPath);
     }
 
@@ -12994,6 +13066,15 @@ public class Settings
                 return false;
             }
         }
+        if (migrationIgnoreUnresolvedProperties == null) {
+            if (other.migrationIgnoreUnresolvedProperties!= null) {
+                return false;
+            }
+        } else {
+            if (!migrationIgnoreUnresolvedProperties.equals(other.migrationIgnoreUnresolvedProperties)) {
+                return false;
+            }
+        }
         if (migrationLockTimeout == null) {
             if (other.migrationLockTimeout!= null) {
                 return false;
@@ -13408,6 +13489,15 @@ public class Settings
                 return false;
             }
         }
+        if ((migrationProperties == null)||migrationProperties.isEmpty()) {
+            if ((other.migrationProperties!= null)&&(!other.migrationProperties.isEmpty())) {
+                return false;
+            }
+        } else {
+            if (!migrationProperties.equals(other.migrationProperties)) {
+                return false;
+            }
+        }
         if ((parseSearchPath == null)||parseSearchPath.isEmpty()) {
             if ((other.parseSearchPath!= null)&&(!other.parseSearchPath.isEmpty())) {
                 return false;
@@ -13640,6 +13730,7 @@ public class Settings
         result = ((prime*result)+((migrationAllowUndo == null)? 0 :migrationAllowUndo.hashCode()));
         result = ((prime*result)+((migrationAllowInvalidCommits == null)? 0 :migrationAllowInvalidCommits.hashCode()));
         result = ((prime*result)+((migrationIgnoreConflicts == null)? 0 :migrationIgnoreConflicts.hashCode()));
+        result = ((prime*result)+((migrationIgnoreUnresolvedProperties == null)? 0 :migrationIgnoreUnresolvedProperties.hashCode()));
         result = ((prime*result)+((migrationLockTimeout == null)? 0 :migrationLockTimeout.hashCode()));
         result = ((prime*result)+((migrationAllowRename == null)? 0 :migrationAllowRename.hashCode()));
         result = ((prime*result)+((migrationAllowRenameConstraints == null)? 0 :migrationAllowRenameConstraints.hashCode()));
@@ -13686,6 +13777,7 @@ public class Settings
         result = ((prime*result)+((warnOnStaticTypeRegistryAccess == null)? 0 :warnOnStaticTypeRegistryAccess.hashCode()));
         result = ((prime*result)+(((interpreterSearchPath == null)||interpreterSearchPath.isEmpty())? 0 :interpreterSearchPath.hashCode()));
         result = ((prime*result)+(((migrationSchemata == null)||migrationSchemata.isEmpty())? 0 :migrationSchemata.hashCode()));
+        result = ((prime*result)+(((migrationProperties == null)||migrationProperties.isEmpty())? 0 :migrationProperties.hashCode()));
         result = ((prime*result)+(((parseSearchPath == null)||parseSearchPath.isEmpty())? 0 :parseSearchPath.hashCode()));
         return result;
     }

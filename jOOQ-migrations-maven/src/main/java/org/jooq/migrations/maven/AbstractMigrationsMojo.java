@@ -45,6 +45,8 @@ import java.net.URL;
 import java.net.URLClassLoader;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
 
 import org.jooq.CloseableDSLContext;
 import org.jooq.CommitProvider;
@@ -54,6 +56,7 @@ import org.jooq.DSLContext;
 import org.jooq.MigrationConflict;
 import org.jooq.SQLDialect;
 import org.jooq.conf.InterpreterSearchSchema;
+import org.jooq.conf.MigrationProperty;
 import org.jooq.conf.MigrationSchema;
 import org.jooq.conf.Settings;
 import org.jooq.impl.DSL;
@@ -220,6 +223,27 @@ abstract class AbstractMigrationsMojo extends AbstractMojo {
     @Parameter(property = "jooq.migrate.ignoreConflicts")
     boolean ignoreConflicts;
 
+    /**
+     * [#20831] The properties that are substituted for <code>${name}</code>
+     * placeholders in migration files, see
+     * {@link Settings#getMigrationProperties()}.
+     * <p>
+     * Placeholders of the form <code>${prop:name}</code> and
+     * <code>${env:name}</code> are substituted by Java system properties and
+     * environment variables, respectively, and don't need to be configured
+     * here.
+     */
+    @Parameter
+    Map<String, String> properties;
+
+    /**
+     * [#20831] Whether unresolved <code>${name}</code> placeholders in
+     * migration files should be retained as they are, rather than causing an
+     * error, see {@link Settings#isMigrationIgnoreUnresolvedProperties()}.
+     */
+    @Parameter(property = "jooq.migrate.ignoreUnresolvedProperties")
+    boolean ignoreUnresolvedProperties;
+
     @Override
     public final void execute() throws MojoExecutionException {
         if (skip) {
@@ -313,6 +337,17 @@ abstract class AbstractMigrationsMojo extends AbstractMojo {
 
         if (ignoreConflicts)
             ctx.settings().setMigrationIgnoreConflicts(ignoreConflicts);
+
+        if (ignoreUnresolvedProperties)
+            ctx.settings().setMigrationIgnoreUnresolvedProperties(ignoreUnresolvedProperties);
+
+        // [#20831] Maven doesn't initialise map parameters that aren't configured
+        if (properties != null)
+            for (Entry<String, String> e : properties.entrySet())
+                ctx.settings().getMigrationProperties().add(new MigrationProperty()
+                    .withName(e.getKey())
+                    .withValue(e.getValue())
+                );
 
         // Initialise Settings
         // ---------------------------------------------------------------------

@@ -66,6 +66,14 @@ public class ObjectFactory {
     }
 
     /**
+     * Create an instance of {@link MigrationProperty }
+     * 
+     */
+    public MigrationProperty createMigrationProperty() {
+        return new MigrationProperty();
+    }
+
+    /**
      * Create an instance of {@link RenderMapping }
      * 
      */

@@ -52,6 +52,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
 import org.jooq.Commit;
 import org.jooq.CommitProvider;
@@ -92,6 +93,12 @@ final class HistoryUpgrade {
      * The resource directory containing the history table versions.
      */
     static final String             RESOURCES = "/org/jooq/migrations/history/";
+
+    /**
+     * [#20841] A <code>COMMENT ON</code> statement in a history table version
+     * script.
+     */
+    static final Pattern            P_COMMENT = Pattern.compile("(?im)^\\s*comment\\s+on\\s+[^']*'(?:[^']|'')*'\\s*;");
 
     /**
      * All versions of the history table, in order, named after the first jOOQ
@@ -148,6 +155,10 @@ final class HistoryUpgrade {
 
             if (schema == null)
                 throw new DataMigrationVerificationException("Missing history table version script: " + version + "/schema.sql");
+
+            // [#20841] Omit comments in dialects that don't support them
+            if (HistoryImpl.NO_SUPPORT_COMMENT.contains(configuration.dialect()))
+                schema = P_COMMENT.matcher(schema).replaceAll("");
 
             // INCREMENT paths must be unique within the graph, SCHEMA paths are the same for all versions
             if (increment != null)

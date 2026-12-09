@@ -71,9 +71,11 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 import org.jooq.Commit;
 import org.jooq.Commits;
@@ -118,8 +120,9 @@ final class MigrationImpl extends AbstractScope implements Migration {
      * The migration history, or <code>null</code> if this is an unrecorded
      * migration (see {@link #MigrationImpl(Configuration, Commit, Commit)}).
      */
-    final HistoryImpl       history;
-    final Commit            to;
+    final HistoryImpl         history;
+    final Map<String, String> properties;
+    final Commit              to;
     Commit                  from;
     Queries                 queries;
     Commits                 commits;
@@ -131,6 +134,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
             configuration.settings().getMigrationDefaultSchema()
         ));
 
+        this.properties = new LinkedHashMap<>();
         this.to = to;
         this.history = new HistoryImpl(configuration());
     }
@@ -150,6 +154,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
             configuration.settings().getMigrationDefaultSchema()
         ));
 
+        this.properties = new LinkedHashMap<>();
         this.to = to;
         this.from = from;
         this.history = null;
@@ -176,6 +181,8 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
 
 
+
+
         }
 
         return null;
@@ -187,11 +194,40 @@ final class MigrationImpl extends AbstractScope implements Migration {
     }
 
     @Override
-    public final Queries queries() {
-        if (queries == null)
-            queries = queries0(false);
+    public final Migration property(String name, String value) {
+        properties.put(MigrationProperties.validName(name), value);
 
-        return queries;
+        // [#20831] Anything computed from commit content may depend on the property
+        queries = null;
+        conflicts = null;
+
+        if (history != null)
+            history.invalidate();
+
+        return this;
+    }
+
+    /**
+     * [#20831] Compute commit content with this migration's properties, which
+     * take precedence over the properties of the commits' configuration, and
+     * over {@link org.jooq.conf.Settings#getMigrationProperties()}.
+     */
+    private final <T> T withProperties(Supplier<T> action) {
+        return MigrationProperties.scoped(configuration().settings(), properties, action);
+    }
+
+    private final void withProperties(Runnable action) {
+        MigrationProperties.scoped(configuration().settings(), properties, action);
+    }
+
+    @Override
+    public final Queries queries() {
+        return withProperties(() -> {
+            if (queries == null)
+                queries = queries0(false);
+
+            return queries;
+        });
     }
 
     final Queries queries0(boolean baseline) {
@@ -211,10 +247,12 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
     @Override
     public final List<MigrationConflict> conflicts() {
-        if (conflicts == null)
-            conflicts = conflicts0();
+        return withProperties(() -> {
+            if (conflicts == null)
+                conflicts = conflicts0();
 
-        return conflicts;
+            return conflicts;
+        });
     }
 
     private final List<MigrationConflict> conflicts0() {
@@ -314,7 +352,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
         if (history == null)
             return dsl().queries();
 
-        return untracked(false, history.schemas()).apply();
+        return withProperties(() -> untracked(false, history.schemas()).apply());
     }
 
     @Override
@@ -322,17 +360,17 @@ final class MigrationImpl extends AbstractScope implements Migration {
         if (history == null)
             return dsl().queries();
 
-        return untracked(false, history.schemas()).revert();
+        return withProperties(() -> untracked(false, history.schemas()).revert());
     }
 
     @Override
     public final void verify() {
-        verify0(migrationContext(false));
+        withProperties(() -> verify0(migrationContext(false)));
     }
 
     @Override
     public void baseline() {
-        lock(() -> execute0(true));
+        withProperties(() -> lock(() -> execute0(true)));
     }
 
     private final void verify0(DefaultMigrationContext ctx) {
@@ -701,7 +739,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
     @Override
     public final void execute() {
-        lock(() -> execute0(false));
+        withProperties(() -> lock(() -> execute0(false)));
     }
 
     /**
@@ -1165,6 +1203,10 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
     @Override
     public final void logHistory() {
+        withProperties(this::logHistory0);
+    }
+
+    private final void logHistory0() {
         List<HistoryVersion> versions = history == null ? emptyList() : collect(() -> history.iterator());
 
         if (versions.isEmpty()) {

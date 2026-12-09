@@ -386,6 +386,8 @@ public final class SettingsTools {
             result.migrationHistorySchema = (MigrationSchema) result.migrationHistorySchema.clone();
         if (result.migrationSchemata != null)
             result.migrationSchemata = new ArrayList<>(result.migrationSchemata);
+        if (result.migrationProperties != null)
+            result.migrationProperties = new ArrayList<>(result.migrationProperties);
 
         return result;
     }

@@ -85,6 +85,35 @@ public interface Migration extends Scope {
     Commit to();
 
     /**
+     * Set a property on this migration, whose value is substituted for
+     * <code>${name}</code> placeholders in migration files.
+     * <p>
+     * Unlike {@link Settings#getMigrationProperties()}, which apply to all
+     * migrations of a {@link Configuration}, properties set with this method
+     * apply to this migration only. They are applied on top of
+     * {@link Settings#getMigrationProperties()}, overriding properties with
+     * the same name. Setting a property again replaces its previous value.
+     * <p>
+     * Placeholders of the form <code>${prop:name}</code> and
+     * <code>${env:name}</code> are always substituted by Java system
+     * properties and environment variables, respectively, so names with such
+     * prefixes can't be set here.
+     * <p>
+     * This is EXPERIMENTAL functionality and subject to change in future jOOQ
+     * versions.
+     *
+     * @param name The name of the property.
+     * @param value The value of the property, where <code>null</code> is
+     *            substituted as the empty string.
+     * @return This migration.
+     * @throws IllegalArgumentException If the name is <code>null</code>, or
+     *             has a <code>prop:</code> or <code>env:</code> prefix.
+     */
+    @Experimental
+    @NotNull
+    Migration property(String name, String value) throws IllegalArgumentException;
+
+    /**
      * The queries that are executed by the migration.
      */
     @NotNull

@@ -220,8 +220,18 @@ final class CommitImpl extends AbstractNode<Commit> implements Commit {
         return files.values();
     }
 
-    private static final Collection<Source> sources(Collection<File> files) {
-        return Tools.map(files, f -> Source.of(f.content()));
+    private final Collection<Source> sources(Collection<File> files) {
+        return Tools.map(files, f -> Source.of(content(f)));
+    }
+
+    /**
+     * [#20831] The content of a file, with substituted migration properties.
+     * <p>
+     * The raw content is retained e.g. for checksums, which must not depend on
+     * the environment a migration runs in.
+     */
+    private final String content(File file) {
+        return MigrationProperties.substitute(ctx.configuration(), file.path(), file.content());
     }
 
     @Override
@@ -843,9 +853,9 @@ final class CommitImpl extends AbstractNode<Commit> implements Commit {
 
             // [#9506] Scripts must be ignored by the interpreter
             else if (file.type() == SCRIPT)
-                to = to.apply(newId, new IgnoreQuery(file.content(), ctx.configuration()));
+                to = to.apply(newId, new IgnoreQuery(content(file), ctx.configuration()));
             else
-                to = to.apply(newId, file.content());
+                to = to.apply(newId, content(file));
         }
 
         return to;

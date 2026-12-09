@@ -156,7 +156,10 @@ class History extends TableImpl<HistoryRecord> {
     }
 
     private History(Name alias, Table<HistoryRecord> aliased, Field<?>[] parameters, Condition where) {
-        super(alias, null, aliased, parameters, DSL.comment("The migration history of jOOQ Migrations."), TableOptions.table(), where);
+
+        // [#20841] The table is in the (empty) default schema, rather than in no schema, such that
+        //          RenderMapping applies to column qualifiers as well, not just to table references
+        super(alias, SchemaImpl.DEFAULT_SCHEMA.get(), aliased, parameters, DSL.comment("The migration history of jOOQ Migrations."), TableOptions.table(), where);
     }
 
     /**

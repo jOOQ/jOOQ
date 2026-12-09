@@ -1618,6 +1618,10 @@ This setting does not affect any plain SQL usage.]]></jxb:javadoc></jxb:property
         <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[The database objects that are included in the migration.]]></jxb:javadoc></jxb:property></appinfo></annotation>
       </element>
       
+      <element name="migrationProperties" type="jooq-runtime:MigrationProperties" minOccurs="0" maxOccurs="1">
+        <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[The properties that are substituted for <code>${name}</code> placeholders in migration files. Placeholders of the form <code>${prop:name}</code> and <code>${env:name}</code> are substituted by Java system properties and environment variables, respectively. Placeholders are escaped as <code>$${name}</code>.]]></jxb:javadoc></jxb:property></appinfo></annotation>
+      </element>
+      
       <element name="migrationSchemataCreateSchemaIfNotExists" type="boolean" minOccurs="0" maxOccurs="1" default="false">
         <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[Whether {@link #getMigrationSchemata()} should be created if they don't exist.]]></jxb:javadoc></jxb:property></appinfo></annotation>
       </element>
@@ -1636,6 +1640,10 @@ This setting does not affect any plain SQL usage.]]></jxb:javadoc></jxb:property
       
       <element name="migrationIgnoreConflicts" type="boolean" minOccurs="0" maxOccurs="1" default="false">
         <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[Whether conflicts produced by a migration should be ignored. <p>Conflicts are produced by potentially destructive statements that are generated from {@link org.jooq.ContentType#SCHEMA} files (as opposed to statements explicitly requested in {@link org.jooq.ContentType#INCREMENT} files), or by {@link org.jooq.ContentType#INCREMENT} files containing conflict markers. See {@link org.jooq.MigrationConflict} for details. <p><strong>This is a potentially destructive feature, which should not be turned on in production</strong>.]]></jxb:javadoc></jxb:property></appinfo></annotation>
+      </element>
+      
+      <element name="migrationIgnoreUnresolvedProperties" type="boolean" minOccurs="0" maxOccurs="1" default="false">
+        <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[Whether unresolved <code>${name}</code> placeholders in migration files should be ignored, rather than causing a {@link org.jooq.exception.DataMigrationVerificationException}. <p>If ignored, unresolved (or unterminated) placeholders are retained as they are, e.g. to insert the literal text <code>${name}</code>. Alternatively, individual placeholders can be escaped as <code>$${name}</code>. See {@link #getMigrationProperties()}.]]></jxb:javadoc></jxb:property></appinfo></annotation>
       </element>
       
       <element name="migrationLockTimeout" type="int" minOccurs="0" maxOccurs="1" default="60">
@@ -1895,6 +1903,25 @@ This feature is available in the commercial distribution only.]]></jxb:javadoc><
       </element>
       <element name="schema" type="string" minOccurs="1" maxOccurs="1">
         <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[The schema qualifier whose elements can be found from the search path.]]></jxb:javadoc></jxb:property></appinfo></annotation>
+      </element>
+    </all>
+  </complexType>
+  
+  <complexType name="MigrationProperties">
+    <sequence>
+      <element name="property" type="jooq-runtime:MigrationProperty" minOccurs="0" maxOccurs="unbounded"/>
+    </sequence>
+  </complexType>
+  
+  <complexType name="MigrationProperty">
+    <annotation><appinfo><jxb:class><jxb:javadoc><![CDATA[A property that is substituted for <code>${name}</code> placeholders in migration files.]]></jxb:javadoc></jxb:class></appinfo></annotation>
+    
+    <all>
+      <element name="name" type="string" minOccurs="1" maxOccurs="1">
+        <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[The name of the property.]]></jxb:javadoc></jxb:property></appinfo></annotation>
+      </element>
+      <element name="value" type="string" minOccurs="0" maxOccurs="1">
+        <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[The value of the property.]]></jxb:javadoc></jxb:property></appinfo></annotation>
       </element>
     </all>
   </complexType>

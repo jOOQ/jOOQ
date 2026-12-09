@@ -373,8 +373,9 @@ public class GenerationTool {
                             Connection c = driver.newInstance().connect(defaultString(j.getUrl()), properties);
 
                             // [#12951] Some drivers may (illegally) return null if the URL is incorrect?
+                            // [#20837] Don't include the URL in the message, as it may contain credentials
                             if (c == null)
-                                throw new SQLException("Cannot connect to database using JDBC URL: " + j.getUrl() + ". Please review your JDBC configuration in the code generator configuration.");
+                                throw new SQLException("Cannot connect to database using the configured JDBC URL. Please review your JDBC configuration in the code generator configuration.");
 
                             setConnection(c);
 
@@ -1252,7 +1253,8 @@ public class GenerationTool {
 
         if (result == null) {
             result = JDBCUtils.driver(j.getUrl());
-            log.info("Database", "Inferring driver " + result + " from URL " + j.getUrl());
+            // [#20837] Don't log the URL, which may contain credentials
+            log.info("Database", "Inferring driver " + result + " from the JDBC URL");
         }
 
         return result;
@@ -1276,7 +1278,8 @@ public class GenerationTool {
             throw new GeneratorException("No JDBC URL configured.");
 
         Class<? extends Database> result = Databases.databaseClass(JDBCUtils.dialect(url));
-        log.info("Database", "Inferring database " + result.getName() + " from URL " + url);
+        // [#20837] Don't log the URL, which may contain credentials
+        log.info("Database", "Inferring database " + result.getName() + " from the JDBC URL");
         return result;
     }
 

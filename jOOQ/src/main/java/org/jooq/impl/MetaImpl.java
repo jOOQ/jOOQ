@@ -177,7 +177,7 @@ final class MetaImpl extends AbstractMeta {
     private static final Set<SQLDialect> NO_SUPPORT_INDEXES               = SQLDialect.supportedBy(TRINO);
     private static final Set<SQLDialect> SUPPORTS_CATALOGS                = SQLDialect.supportedBy(DUCKDB);
     private static final Set<SQLDialect> RTRIM_META_SQL_STRINGS           = SQLDialect.supportedBy(FIREBIRD);
-    private static final Set<SQLDialect> RESTRICT_AS_NO_ACTION            = SQLDialect.supportedBy(MARIADB, MYSQL);
+    private static final Set<SQLDialect> RESTRICT_AS_NO_ACTION            = SQLDialect.supportedBy(H2, MARIADB, MYSQL);
 
 
 
@@ -1490,6 +1490,7 @@ final class MetaImpl extends AbstractMeta {
             //                            - The Spanner JDBC driver hard codes it, but Spanner only supports NO ACTION (and CASCADE)
             //                            - MySQL Connector/J, where NO ACTION and RESTRICT are equivalent, and NO ACTION is the default
             //                            - MariaDB Connector/J defaults to RESTRICT when SHOW CREATE TABLE omits the (default) action
+            //                            - H2 (at least up to 2.3.232) treats NO ACTION as RESTRICT, and reports RESTRICT for the default
             if (result == ForeignKeyRule.RESTRICT && RESTRICT_AS_NO_ACTION.contains(dsl().dialect()))
                 return ForeignKeyRule.NO_ACTION;
 

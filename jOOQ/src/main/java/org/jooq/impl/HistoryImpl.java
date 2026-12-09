@@ -47,6 +47,9 @@ import static org.jooq.impl.DSL.schema;
 import static org.jooq.impl.History.HISTORY;
 import static org.jooq.impl.HistoryResolution.OPEN;
 import static org.jooq.impl.HistoryResolution.RESOLVED;
+import static org.jooq.impl.HistoryStatus.MIGRATING;
+import static org.jooq.impl.HistoryStatus.REVERTING;
+import static org.jooq.impl.HistoryStatus.STARTING;
 import static org.jooq.impl.HistoryStatus.SUCCESS;
 import static org.jooq.impl.Tools.isEmpty;
 import static org.jooq.tools.StringUtils.defaultIfNull;
@@ -245,10 +248,13 @@ class HistoryImpl extends AbstractScope implements History {
         return existsHistory()
             ? historyCtx.selectFrom(HISTORY)
 
-                   // TODO: How to recover from failure?
                    .where(successOnly
                        ? HISTORY.STATUS.eq(inline(SUCCESS))
-                       : HISTORY.STATUS.eq(inline(SUCCESS)).or(HISTORY.RESOLUTION.eq(OPEN)))
+                       : HISTORY.STATUS.eq(inline(SUCCESS))
+                           .or(HISTORY.RESOLUTION.eq(OPEN))
+
+                           // [#20823] Unresolved records of interrupted migrations, e.g. after a crash
+                           .or(HISTORY.STATUS.in(inline(STARTING), inline(REVERTING), inline(MIGRATING)).and(HISTORY.RESOLUTION.isNull())))
                    .orderBy(HISTORY.MIGRATED_AT.desc(), HISTORY.ID.desc())
                    .limit(1)
                    .fetchOne()

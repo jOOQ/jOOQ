@@ -395,10 +395,12 @@ final class MigrationImpl extends AbstractScope implements Migration {
                 case FAILURE:
                     throw new DataMigrationVerificationException("Previous migration attempt from " + currentRecord.getMigratedFrom() + " to " + currentRecord.getMigratedTo() + " has failed. Please resolve before migrating.");
 
+                // [#20823] Concurrent migrations are prevented by the migration lock, so
+                //          these states can only be left behind by an interrupted migration
                 case STARTING:
                 case REVERTING:
                 case MIGRATING:
-                    throw new DataMigrationVerificationException("Ongoing migration from " + currentRecord.getMigratedFrom() + " to " + currentRecord.getMigratedTo() + ". Please wait until it has finished.");
+                    throw new DataMigrationVerificationException("Previous migration attempt from " + currentRecord.getMigratedFrom() + " to " + currentRecord.getMigratedTo() + " was interrupted in status " + currentRecord.getStatus() + ". Please resolve before migrating.");
             }
 
             Commit currentCommit = commits().get(currentRecord.getMigratedTo());
@@ -826,7 +828,9 @@ final class MigrationImpl extends AbstractScope implements Migration {
                             revertUntracked(ctx, listener, record);
                             log(watch, record, SUCCESS);
                         }
-                        catch (Exception e) {
+
+                        // [#20824] Errors are migration failures, too
+                        catch (Throwable e) {
                             StringWriter s = new StringWriter();
                             e.printStackTrace(new PrintWriter(s));
 
@@ -878,7 +882,9 @@ final class MigrationImpl extends AbstractScope implements Migration {
                     execute(ctx, listener, queries(), false);
                     log(watch, record, SUCCESS);
                 }
-                catch (Exception e) {
+
+                // [#20824] Errors are migration failures, too
+                catch (Throwable e) {
                     StringWriter s = new StringWriter();
                     e.printStackTrace(new PrintWriter(s));
 
@@ -933,7 +939,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
         final HistoryRecord record;
 
-        public DataMigrationRedoLogException(HistoryRecord record, Exception cause) {
+        public DataMigrationRedoLogException(HistoryRecord record, Throwable cause) {
             super("Redo log", cause);
 
             this.record = record;
@@ -1181,6 +1187,14 @@ final class MigrationImpl extends AbstractScope implements Migration {
             }
             catch (DataAccessException s) {
                 e.addSuppressed(s);
+            }
+
+            // [#20824] Errors are propagated as they are, once the failure is recorded
+            if (e.getCause() instanceof Error r) {
+                for (Throwable s : e.getSuppressed())
+                    r.addSuppressed(s);
+
+                throw r;
             }
 
             // [#20828] Don't expose the internal redo log exception to users

@@ -25,6 +25,7 @@ import org.jooq.util.jaxb.tools.XMLBuilder;
  *     &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType"&gt;
  *       &lt;all&gt;
  *         &lt;element name="commits" type="{http://www.jooq.org/xsd/jooq-migrations-3.20.0.xsd}CommitsType" minOccurs="0"/&gt;
+ *         &lt;element name="listeners" type="{http://www.jooq.org/xsd/jooq-migrations-3.20.0.xsd}ListenersType" minOccurs="0"/&gt;
  *       &lt;/all&gt;
  *     &lt;/restriction&gt;
  *   &lt;/complexContent&gt;
@@ -47,6 +48,9 @@ public class MigrationsType implements Serializable, XMLAppendable
     @XmlElementWrapper(name = "commits")
     @XmlElement(name = "commit")
     protected List<CommitType> commits;
+    @XmlElementWrapper(name = "listeners")
+    @XmlElement(name = "listener")
+    protected List<ListenerType> listeners;
 
     public List<CommitType> getCommits() {
         if (commits == null) {
@@ -57,6 +61,17 @@ public class MigrationsType implements Serializable, XMLAppendable
 
     public void setCommits(List<CommitType> commits) {
         this.commits = commits;
+    }
+
+    public List<ListenerType> getListeners() {
+        if (listeners == null) {
+            listeners = new ArrayList<ListenerType>();
+        }
+        return listeners;
+    }
+
+    public void setListeners(List<ListenerType> listeners) {
+        this.listeners = listeners;
     }
 
     public MigrationsType withCommits(CommitType... values) {
@@ -80,9 +95,31 @@ public class MigrationsType implements Serializable, XMLAppendable
         return this;
     }
 
+    public MigrationsType withListeners(ListenerType... values) {
+        if (values!= null) {
+            for (ListenerType value: values) {
+                getListeners().add(value);
+            }
+        }
+        return this;
+    }
+
+    public MigrationsType withListeners(Collection<ListenerType> values) {
+        if (values!= null) {
+            getListeners().addAll(values);
+        }
+        return this;
+    }
+
+    public MigrationsType withListeners(List<ListenerType> listeners) {
+        setListeners(listeners);
+        return this;
+    }
+
     @Override
     public final void appendTo(XMLBuilder builder) {
         builder.append("commits", "commit", commits);
+        builder.append("listeners", "listener", listeners);
     }
 
     @Override
@@ -113,6 +150,15 @@ public class MigrationsType implements Serializable, XMLAppendable
                 return false;
             }
         }
+        if ((listeners == null)||listeners.isEmpty()) {
+            if ((other.listeners!= null)&&(!other.listeners.isEmpty())) {
+                return false;
+            }
+        } else {
+            if (!listeners.equals(other.listeners)) {
+                return false;
+            }
+        }
         return true;
     }
 
@@ -121,6 +167,7 @@ public class MigrationsType implements Serializable, XMLAppendable
         final int prime = 31;
         int result = 1;
         result = ((prime*result)+(((commits == null)||commits.isEmpty())? 0 :commits.hashCode()));
+        result = ((prime*result)+(((listeners == null)||listeners.isEmpty())? 0 :listeners.hashCode()));
         return result;
     }
 

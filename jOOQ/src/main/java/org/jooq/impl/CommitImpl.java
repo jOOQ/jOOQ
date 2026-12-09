@@ -77,7 +77,6 @@ import org.jooq.Node;
 import org.jooq.Source;
 import org.jooq.Tag;
 import org.jooq.Version;
-import org.jooq.exception.DataDefinitionException;
 import org.jooq.exception.DataMigrationVerificationException;
 import org.jooq.impl.DefaultParseContext.IgnoreQuery;
 import org.jooq.impl.MigrationConflicts.GeneratedQuery;
@@ -323,6 +322,7 @@ final class CommitImpl extends AbstractNode<Commit> implements Commit {
         // TODO: The reverse check doesn't take into account branching
         if (ancestor.equals(resultCommit)) {
             configuration().requireCommercial(() -> "Reverse migrations are a commercial only feature. Please upgrade to the jOOQ Professional Edition or jOOQ Enterprise Edition.");
+
 
 
 

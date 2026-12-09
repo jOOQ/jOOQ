@@ -55,7 +55,25 @@ class MigrationListeners implements MigrationListener {
     private final MigrationListener[] listeners;
 
     MigrationListeners(Configuration configuration) {
-        listeners = map(configuration.migrationListenerProviders(), p -> p.provide(), MigrationListener[]::new);
+        this(configuration, null);
+    }
+
+    /**
+     * [#20830] Create a listener that also notifies a listener that isn't
+     * provided by the {@link Configuration}, e.g. a listener executing
+     * listener scripts. That listener is notified first.
+     */
+    MigrationListeners(Configuration configuration, MigrationListener first) {
+        MigrationListener[] provided = map(configuration.migrationListenerProviders(), p -> p.provide(), MigrationListener[]::new);
+
+        if (first == null) {
+            listeners = provided;
+        }
+        else {
+            listeners = new MigrationListener[provided.length + 1];
+            listeners[0] = first;
+            System.arraycopy(provided, 0, listeners, 1, provided.length);
+        }
     }
 
     @Override

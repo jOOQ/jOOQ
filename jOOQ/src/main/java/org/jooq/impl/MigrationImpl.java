@@ -43,6 +43,7 @@ import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
 import static java.util.Collections.emptySet;
 import static java.util.Collections.unmodifiableList;
+import static java.util.stream.Collectors.joining;
 import static org.jooq.ContentType.SCRIPT;
 import static org.jooq.impl.DSL.createSchemaIfNotExists;
 import static org.jooq.impl.DSL.dropSchemaIfExists;
@@ -74,6 +75,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -239,6 +241,20 @@ final class MigrationImpl extends AbstractScope implements Migration {
         return files.from().migrateTo(files.to());
     }
 
+    /**
+     * [#20830] The listener notifying the {@link MigrationListener}
+     * instances of the {@link Configuration} and the listener scripts of the
+     * {@link Commits}, if any.
+     */
+    private final MigrationListener listener() {
+        return new MigrationListeners(
+            configuration,
+            commits() instanceof CommitsImpl c && !c.listenerScripts.isEmpty()
+                ? new ScriptMigrationListener(c.listenerScripts)
+                : null
+        );
+    }
+
     private final Commits commits() {
         if (commits == null)
             commits = configuration().commitProvider().provide();
@@ -286,6 +302,41 @@ final class MigrationImpl extends AbstractScope implements Migration {
      */
     private final List<String> checksumMismatches(Commit current) {
         return MigrationChecksums.mismatches(history.recordedChecksums(), commits(), current);
+    }
+
+    /**
+     * [#20845] Verify that no commits have been added to the graph before
+     * commits that had already been applied, which would make them look as if
+     * they had been applied, too.
+     */
+    private final void verifyNoInsertedCommits(Commit current) {
+        Map<Commit, Set<Commit>> inserted = MigrationChecksums.inserted(history.checksumRecords(), commits(), current);
+
+        if (!inserted.isEmpty()) {
+            StringBuilder sb = new StringBuilder();
+
+            for (Entry<Commit, Set<Commit>> e : inserted.entrySet())
+                sb.append("- Commit ").append(e.getKey().id())
+                  .append(" was added before the already applied commit(s) ")
+                  .append(e.getValue().stream().map(Commit::id).collect(joining(", ")))
+                  .append('\n');
+
+            throw new DataMigrationVerificationException(
+                """
+                Commits have been added before commits that have already been applied:
+                {inserted}
+                The added commits have never been applied, but they are now ancestors of the installed version {current}.
+                With file based migrations, this happens when a commit without explicit parents (e.g. in an XML sidecar)
+                has an ID that sorts between the IDs of already applied commits, as its parent is the commit whose ID sorts
+                just before it.
+
+                Possible remedies:
+                - Give the added commits IDs that sort after the installed version {current}.
+                - Declare the parents of commits explicitly.
+                """.replace("{inserted}", sb.toString())
+                   .replace("{current}", current.id())
+            );
+        }
     }
 
     private final void verifyChecksums(Commit current) {
@@ -388,18 +439,32 @@ final class MigrationImpl extends AbstractScope implements Migration {
         if (currentRecord != null) {
             switch (currentRecord.getStatus()) {
                 case FAILURE:
-                    throw new DataMigrationVerificationException("Previous migration attempt from " + currentRecord.getMigratedFrom() + " to " + currentRecord.getMigratedTo() + " has failed. Please resolve before migrating.");
+                    throw new DataMigrationVerificationException("Previous migration attempt from " + currentRecord.getMigratedFrom() + " to " + currentRecord.getMigratedTo() + " has failed. Please resolve before migrating." + howToResolve(currentRecord));
 
                 // [#20823] Concurrent migrations are prevented by the migration lock, so
                 //          these states can only be left behind by an interrupted migration
                 case STARTING:
                 case REVERTING:
                 case MIGRATING:
-                    throw new DataMigrationVerificationException("Previous migration attempt from " + currentRecord.getMigratedFrom() + " to " + currentRecord.getMigratedTo() + " was interrupted in status " + currentRecord.getStatus() + ". Please resolve before migrating.");
+                    throw new DataMigrationVerificationException("Previous migration attempt from " + currentRecord.getMigratedFrom() + " to " + currentRecord.getMigratedTo() + " was interrupted in status " + currentRecord.getStatus() + ". Please resolve before migrating." + howToResolve(currentRecord));
             }
         }
 
         return currentRecord;
+    }
+
+    /**
+     * [#9684] How to resolve a failed or interrupted migration.
+     */
+    private static final String howToResolve(HistoryRecord record) {
+        return """
+
+            Statements of that attempt may have been applied partially, e.g. in dialects without transactional DDL. To resolve it:
+            - Check the database schema against version {from}, and fix it manually if needed.
+            - Mark the attempt as resolved with History.resolve(String), e.g. ctx.migrations().history().resolve("Fixed manually"),
+              or with the jooq-migrations:resolve Maven goal.
+            The next migration then starts from version {from} again.
+            """.replace("{from}", record.getMigratedFrom()).stripTrailing();
     }
 
     private final void verify0(DefaultMigrationContext ctx) {
@@ -426,8 +491,10 @@ final class MigrationImpl extends AbstractScope implements Migration {
                 throw new DataMigrationVerificationException("Version currently installed is not available from CommitProvider: " + currentRecord.getMigratedTo());
 
             // [#20810] A baseline accepts the current checksums
-            if (!ctx.baseline())
+            if (!ctx.baseline()) {
+                verifyNoInsertedCommits(currentCommit);
                 verifyChecksums(currentCommit);
+            }
         }
 
         validateCommitProvider(ctx, from());
@@ -797,7 +864,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
         //       e.g. PostgreSQL supports transactional DDL. Check if we're getting this right.
         run(() -> {
             DefaultMigrationContext ctx = migrationContext(baseline);
-            MigrationListener listener = new MigrationListeners(configuration);
+            MigrationListener listener = listener();
 
             if (!FALSE.equals(dsl().settings().isMigrationAutoVerification()))
                 verify0(ctx);
@@ -935,7 +1002,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
         run(() -> {
             DefaultMigrationContext ctx = migrationContext(false);
-            MigrationListener listener = new MigrationListeners(configuration);
+            MigrationListener listener = listener();
 
             if (!FALSE.equals(dsl().settings().isMigrationAutoVerification()))
                 verify0(ctx);

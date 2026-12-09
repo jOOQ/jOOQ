@@ -160,7 +160,7 @@ final class MigrationLock {
                     - The jooq-migrations:releaseLock Maven goal
                     - Manually: DELETE FROM {table};
 
-                    The timeout can be configured with Settings.migrationLockTimeout.
+                    The timeout can be configured with Settings.migrationLockTimeout (Maven: jooq.migrate.lockTimeout).
                     """.replace("{timeout}", "" + timeout)
                        .replace("{by}", current.value1())
                        .replace("{at}", "" + current.value2())

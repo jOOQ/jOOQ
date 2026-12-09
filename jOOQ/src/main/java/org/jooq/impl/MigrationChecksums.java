@@ -46,6 +46,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -57,6 +58,7 @@ import java.util.Set;
 import java.util.TreeMap;
 
 import org.jooq.Commit;
+import org.jooq.Commits;
 import org.jooq.ContentType;
 import org.jooq.File;
 import org.jooq.exception.DataMigrationVerificationException;
@@ -214,6 +216,66 @@ final class MigrationChecksums {
                 return false;
 
         return true;
+    }
+
+    /**
+     * [#20845] Find commits that have been added to the graph before commits
+     * that had already been applied, e.g. a file based commit without explicit
+     * parents, whose ID sorts between the IDs of applied commits. Such commits
+     * are ancestors of the <code>current</code> commit, but have never been
+     * applied.
+     * <p>
+     * Each record of a successful migration from <code>F</code> to
+     * <code>T</code> contains the checksums of the valid commits in
+     * <code>ancestors(T) - ancestors(F)</code>, or in <code>ancestors(T)</code>
+     * for baselines and initial migrations, see
+     * {@link #json(Commit, Commit, boolean)}. A valid commit that is in that
+     * set now, but not in the record, wasn't part of the graph when the record
+     * was written. Records from before checksums were recorded are ignored.
+     *
+     * @return The added commits, mapped to the already applied commits that
+     *         they were added before.
+     */
+    @NotNull
+    static final Map<Commit, Set<Commit>> inserted(List<HistoryRecord> records, Commits commits, Commit current) {
+        Map<Commit, Set<Commit>> result = new LinkedHashMap<>();
+        Set<Commit> applied = ancestors(current);
+
+        for (HistoryRecord record : records) {
+            Commit from = commits.get(record.getMigratedFrom());
+            Commit to = commits.get(record.getMigratedTo());
+
+            if (from == null || to == null)
+                continue;
+
+            Map<String, Map<String, String>> recorded = parse(record.getChecksums());
+            Set<Commit> expected = ancestors(to);
+
+            // Records of baselines and initial migrations contain all applied commits, including the root,
+            // which is always an ancestor of the "from" commit of other records
+            if (!recorded.containsKey(commits.root().id()))
+                expected.removeAll(ancestors(from));
+
+            // Report the oldest commits first, ancestors() starts from the youngest
+            List<Commit> oldestFirst = new ArrayList<>(expected);
+            Collections.reverse(oldestFirst);
+
+            for (Commit commit : oldestFirst) {
+                if (commit.valid() && !recorded.containsKey(commit.id()) && applied.contains(commit)) {
+                    Set<Commit> before = result.computeIfAbsent(commit, c -> new LinkedHashSet<>());
+
+                    for (Commit child : expected)
+                        if (recorded.containsKey(child.id()) && child.parents().contains(commit))
+                            before.add(child);
+
+                    // E.g. if several commits have been added in a row
+                    if (before.isEmpty())
+                        before.add(to);
+                }
+            }
+        }
+
+        return result;
     }
 
     /**

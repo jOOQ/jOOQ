@@ -272,6 +272,22 @@ class HistoryImpl extends AbstractScope implements History {
     }
 
     /**
+     * [#20845] The records of successful migrations that have recorded
+     * checksums, in the order of their execution.
+     */
+    final List<HistoryRecord> checksumRecords() {
+        if (existsHistory())
+            return historyCtx
+                .selectFrom(HISTORY)
+                .where(HISTORY.STATUS.eq(inline(SUCCESS)))
+                .and(HISTORY.CHECKSUMS.isNotNull())
+                .orderBy(HISTORY.ID.asc())
+                .fetch();
+        else
+            return new ArrayList<>();
+    }
+
+    /**
      * [#20810] Upgrade a history table that has been created by a previous
      * jOOQ version to the current {@link History#HISTORY} definition, using
      * an unrecorded migration through all versions of the history table. See

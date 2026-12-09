@@ -77,6 +77,7 @@ import org.jooq.impl.MigrationConflicts.GeneratedQuery;
 import org.jooq.migrations.xml.jaxb.ChangeType;
 import org.jooq.migrations.xml.jaxb.CommitType;
 import org.jooq.migrations.xml.jaxb.FileType;
+import org.jooq.migrations.xml.jaxb.ListenerType;
 import org.jooq.migrations.xml.jaxb.MigrationsType;
 import org.jooq.migrations.xml.jaxb.ParentType;
 import org.jooq.migrations.xml.jaxb.TagType;
@@ -95,11 +96,18 @@ final class CommitsImpl implements Commits {
     final Map<String, Commit>       commitsById;
     final Map<String, Commit>       commitsByTag;
 
+    /**
+     * [#20830] Scripts that are executed on {@link org.jooq.MigrationListener}
+     * events, keyed by the event name, e.g. <code>migrationStart</code>.
+     */
+    final Map<String, List<File>>   listenerScripts;
+
     CommitsImpl(Configuration configuration, Commit root) {
         this.configuration = configuration;
         this.migrations = configuration.dsl().migrations();
         this.commitsById = new LinkedHashMap<>();
         this.commitsByTag = new LinkedHashMap<>();
+        this.listenerScripts = new LinkedHashMap<>();
         this.root = root;
 
         add(root);
@@ -333,14 +341,101 @@ final class CommitsImpl implements Commits {
         FilePattern xmlPattern = new FilePattern().basedir(directory).pattern("**.xml");
         List<Source> sql, xml;
 
-        if (!isEmpty(sql = sqlPattern.collect()))
+        // [#20830] Listener scripts aren't part of any commit
+        sql = loadListenerScripts(sqlPattern, sqlPattern.collect());
+        xml = xmlPattern.collect().stream().filter(s -> !isListenerScript(xmlPattern, s)).collect(toList());
+
+        if (!isEmpty(sql))
             return loadSQL(sqlPattern, sql);
-        else if (!isEmpty(xml = xmlPattern.collect()))
+        else if (!isEmpty(xml))
             return loadXML(xmlPattern, xml);
 
         // [#20829] An empty directory may be legitimate (e.g. a new project), but it's worth a warning
         log.warn("Migrations directory contains no *.sql or *.xml files: " + directory.getAbsolutePath());
         return this;
+    }
+
+    /**
+     * [#20830] The directory containing {@link org.jooq.MigrationListener}
+     * scripts within a migration directory.
+     */
+    static final String       LISTENERS       = "listeners";
+
+    /**
+     * [#20830] The {@link org.jooq.MigrationListener} events that support
+     * listener scripts.
+     */
+    static final List<String> LISTENER_EVENTS = asList(
+        "migrationStart",
+        "migrationEnd",
+        "queriesStart",
+        "queriesEnd",
+        "queryStart",
+        "queryEnd"
+    );
+
+    private static final boolean isListenerScript(FilePattern pattern, Source source) {
+        String path = source.file() == null ? null : pattern.path(source.file());
+        return path != null && path.startsWith(LISTENERS + "/");
+    }
+
+    /**
+     * [#20830] Collect the listener scripts from a migration directory,
+     * which are expected at <code>listeners/[event]/[name].sql</code>, and
+     * return the remaining sources.
+     */
+    private final List<Source> loadListenerScripts(FilePattern pattern, List<Source> sources) {
+        List<Source> result = new ArrayList<>();
+
+        for (Source source : sources) {
+            if (!isListenerScript(pattern, source)) {
+                result.add(source);
+                continue;
+            }
+
+            String path = pattern.path(source.file());
+            String[] segments = path.split("/");
+
+            if (segments.length != 3 || !LISTENER_EVENTS.contains(segments[1]))
+                throw new DataMigrationVerificationException(
+                    """
+                    Unsupported listener script: {path}
+                    Listener scripts must be located at {listeners}/[event]/[name].sql, where [event] is one of:
+                    {events}
+                    """.replace("{path}", path)
+                       .replace("{listeners}", LISTENERS)
+                       .replace("{events}", String.join(", ", LISTENER_EVENTS))
+                );
+
+            addListenerScript(segments[1], path, source.readString());
+        }
+
+        return result;
+    }
+
+    /**
+     * [#20830] Add a listener script for an event. A script with the same
+     * path replaces an existing script of that event, and the scripts of an
+     * event are executed in path order.
+     */
+    private final void addListenerScript(String event, String path, String content) {
+        if (!LISTENER_EVENTS.contains(event))
+            throw new DataMigrationVerificationException(
+                """
+                Unsupported listener script event: {event} for listener script {path}
+                Supported events are:
+                {events}
+                """.replace("{event}", String.valueOf(event))
+                   .replace("{path}", String.valueOf(path))
+                   .replace("{events}", String.join(", ", LISTENER_EVENTS))
+            );
+        else if (path == null)
+            throw new DataMigrationVerificationException("Listener script for event " + event + " has no path");
+
+        List<File> scripts = listenerScripts.computeIfAbsent(event, e -> new ArrayList<>());
+        scripts.removeIf(f -> f.path().equals(path));
+        scripts.add(migrations.file(path, content == null ? "" : content, SCRIPT));
+        scripts.sort(comparing(File::path));
     }
 
     private final Commits loadSQL(FilePattern pattern, List<Source> files) throws IOException {
@@ -425,6 +520,10 @@ final class CommitsImpl implements Commits {
         map.putIfAbsent(Commit.ROOT, new CommitType().withId(root.id()).withMessage(root.message()));
         for (CommitType commit : migrations.getCommits())
             load(map, commit);
+
+        // [#20830] Listener scripts aren't part of any commit
+        for (ListenerType listener : migrations.getListeners())
+            addListenerScript(listener.getEvent(), listener.getPath(), listener.getContent());
 
         return this;
     }
@@ -569,7 +668,19 @@ final class CommitsImpl implements Commits {
                 .withContentType(file.type())
                 .withChange(file.content() == null ? ChangeType.DELETE : ChangeType.MODIFY)
             ))
-        ));
+        ))
+
+        // [#20830] Export listener scripts in event and path order
+        .withListeners(listenerScripts.entrySet()
+            .stream()
+            .sorted(Entry.comparingByKey(comparing(LISTENER_EVENTS::indexOf)))
+            .flatMap(e -> e.getValue().stream().map(f -> new ListenerType()
+                .withEvent(e.getKey())
+                .withPath(f.path())
+                .withContent(f.content())
+            ))
+            .collect(toList())
+        );
     }
 
     @Override

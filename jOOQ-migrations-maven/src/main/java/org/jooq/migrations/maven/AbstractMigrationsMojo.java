@@ -104,6 +104,10 @@ abstract class AbstractMigrationsMojo extends AbstractMojo {
      * <code>src/main/resources/migrations</code>.
      * <p>
      * Relative paths are resolved against the project's base directory.
+     * <p>
+     * [#20830] A top level <code>listeners/[event]/</code> directory may contain
+     * SQL scripts that are executed on {@link org.jooq.MigrationListener}
+     * events, e.g. <code>listeners/migrationEnd/grants.sql</code>.
      */
     @Parameter(
         property = "jooq.migrate.directory",
@@ -224,6 +228,39 @@ abstract class AbstractMigrationsMojo extends AbstractMojo {
     boolean ignoreConflicts;
 
     /**
+     * [#9684] Whether to allow undo migrations to an earlier version, see
+     * {@link Settings#isMigrationAllowUndo()}.
+     * <p>
+     * <strong>Undo migrations may drop objects and data. Use at your own risk,
+     * preferably not in production!</strong>
+     */
+    @Parameter(property = "jooq.migrate.allowUndo")
+    boolean allowUndo;
+
+    /**
+     * [#9684] Whether to allow migrating to invalid commits, see
+     * {@link Settings#isMigrationAllowInvalidCommits()}.
+     */
+    @Parameter(property = "jooq.migrate.allowInvalidCommits")
+    boolean allowInvalidCommits;
+
+    /**
+     * [#9684] Whether to verify the migration before executing it, see
+     * {@link Settings#isMigrationAutoVerification()}. Defaults to
+     * <code>true</code>.
+     */
+    @Parameter(property = "jooq.migrate.autoVerification")
+    Boolean autoVerification;
+
+    /**
+     * [#9684] The number of seconds to wait for the migration lock, which is
+     * held by a concurrent migration, see
+     * {@link Settings#getMigrationLockTimeout()}. Defaults to <code>60</code>.
+     */
+    @Parameter(property = "jooq.migrate.lockTimeout")
+    Integer lockTimeout;
+
+    /**
      * [#20831] The properties that are substituted for <code>${name}</code>
      * placeholders in migration files, see
      * {@link Settings#getMigrationProperties()}.
@@ -337,6 +374,18 @@ abstract class AbstractMigrationsMojo extends AbstractMojo {
 
         if (ignoreConflicts)
             ctx.settings().setMigrationIgnoreConflicts(ignoreConflicts);
+
+        if (allowUndo)
+            ctx.settings().setMigrationAllowUndo(allowUndo);
+
+        if (allowInvalidCommits)
+            ctx.settings().setMigrationAllowInvalidCommits(allowInvalidCommits);
+
+        if (autoVerification != null)
+            ctx.settings().setMigrationAutoVerification(autoVerification);
+
+        if (lockTimeout != null)
+            ctx.settings().setMigrationLockTimeout(lockTimeout);
 
         if (ignoreUnresolvedProperties)
             ctx.settings().setMigrationIgnoreUnresolvedProperties(ignoreUnresolvedProperties);

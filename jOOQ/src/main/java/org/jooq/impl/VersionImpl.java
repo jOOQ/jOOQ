@@ -62,7 +62,7 @@ import org.jooq.Source;
 import org.jooq.Version;
 import org.jooq.conf.InterpreterSearchSchema;
 import org.jooq.conf.MigrationSchema;
-import org.jooq.exception.DataDefinitionException;
+import org.jooq.exception.DataMigrationVerificationException;
 import org.jooq.impl.MigrationConflicts.GeneratedQuery;
 
 /**
@@ -191,7 +191,8 @@ final class VersionImpl extends AbstractNode<Version> implements Version {
 
 
 
-                throw new DataDefinitionException("No forward path available between versions " + id() + " and " + version.id() + ". Use Settings.migrationAllowsUndo to enable this feature.");
+                // [#9684] Name the correct setting, and the Maven property
+                throw new DataMigrationVerificationException("No forward path available between versions " + id() + " and " + version.id() + ". Undo migrations must be enabled explicitly with Settings.migrationAllowUndo (Maven: jooq.migrate.allowUndo).");
 
         return migrateTo(subgraph, ctx.queries(), generated);
     }

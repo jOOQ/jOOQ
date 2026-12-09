@@ -14,6 +14,7 @@
     <complexType name="MigrationsType">
         <all>
             <element name="commits" type="tns:CommitsType" minOccurs="0" maxOccurs="1" />
+            <element name="listeners" type="tns:ListenersType" minOccurs="0" maxOccurs="1" />
         </all>
     </complexType>
 
@@ -34,6 +35,27 @@
         </all>
     </complexType>
     
+    <complexType name="ListenersType">
+        <sequence>
+            <element name="listener" type="tns:ListenerType" minOccurs="0" maxOccurs="unbounded" />
+        </sequence>
+    </complexType>
+
+    <complexType name="ListenerType">
+        <annotation><appinfo><jxb:class><jxb:javadoc><![CDATA[A script that is executed on a {@link org.jooq.MigrationListener} event.]]></jxb:javadoc></jxb:class></appinfo></annotation>
+        <all>
+            <element name="event" type="string" minOccurs="1" maxOccurs="1">
+                <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[The {@link org.jooq.MigrationListener} event, e.g. <code>migrationStart</code>.]]></jxb:javadoc></jxb:property></appinfo></annotation>
+            </element>
+            <element name="path" type="string" minOccurs="1" maxOccurs="1">
+                <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[The path of the script, which defines the order of the scripts of an event.]]></jxb:javadoc></jxb:property></appinfo></annotation>
+            </element>
+            <element name="content" type="string" minOccurs="0" maxOccurs="1">
+                <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[The SQL content of the script.]]></jxb:javadoc></jxb:property></appinfo></annotation>
+            </element>
+        </all>
+    </complexType>
+
     <complexType name="ParentsType">
         <sequence>
             <element name="parent" type="tns:ParentType" minOccurs="0" maxOccurs="unbounded" />

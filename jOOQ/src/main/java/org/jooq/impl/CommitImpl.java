@@ -449,6 +449,38 @@ final class CommitImpl extends AbstractNode<Commit> implements Commit {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     private static final record MigrationHistory(
         Map<String, Map<String, File>> pathHistory,
         Files result

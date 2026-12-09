@@ -99,6 +99,7 @@ import org.jooq.conf.MigrationSchema;
 import org.jooq.exception.DataAccessException;
 import org.jooq.exception.DataMigrationException;
 import org.jooq.exception.DataMigrationVerificationException;
+import org.jooq.impl.DefaultParseContext.IgnoreQuery;
 import org.jooq.impl.MigrationConflicts.GeneratedQuery;
 import org.jooq.tools.JooqLogger;
 import org.jooq.tools.StopWatch;
@@ -589,7 +590,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
                 }
             }
             else if (listener != null)
-                execute(ctx, listener, ctx.revertUntrackedQueries);
+                execute(ctx, listener, ctx.revertUntrackedQueries, true);
         }
     }
 
@@ -836,7 +837,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
                     log(watch, record, REVERTING);
                     revertUntracked(ctx, listener, record);
                     log(watch, record, MIGRATING);
-                    execute(ctx, listener, queries());
+                    execute(ctx, listener, queries(), false);
                     log(watch, record, SUCCESS);
                 }
                 catch (Exception e) {
@@ -878,7 +879,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
                 if (log.isInfoEnabled())
                     log.info("Version " + from().id() + " is being migrated to " + to().id() + " (unrecorded)");
 
-                execute(ctx, listener, queries());
+                execute(ctx, listener, queries(), false);
             }
             finally {
                 listener.migrationEnd(ctx);
@@ -986,21 +987,106 @@ final class MigrationImpl extends AbstractScope implements Migration {
         record.update();
     }
 
-    private final void execute(DefaultMigrationContext ctx, MigrationListener listener, Queries q) {
+    private final void execute(DefaultMigrationContext ctx, MigrationListener listener, Queries q, boolean untracked) {
         // TODO: Can we access the individual Queries from Version, if applicable?
         // TODO: Set the ctx.queriesFrom(), ctx.queriesTo(), and ctx.queries() values
         listener.queriesStart(ctx);
 
         // TODO: Make batching an option: queries().executeBatch();
-        for (Query query : q.queries()) {
+        Query[] queries = q.queries();
+        for (int i = 0; i < queries.length; i++) {
+            Query query = queries[i];
             ctx.query(query);
             listener.queryStart(ctx);
-            query.execute();
+
+            try {
+                query.execute();
+            }
+
+            // [#20829] Attribute the failing statement to its position, and if possible, its commit and file
+            catch (RuntimeException e) {
+                throw new DataMigrationException(failedStatementMessage(queries, i, untracked, e), e);
+            }
+
             listener.queryEnd(ctx);
             ctx.query(null);
         }
 
         listener.queriesEnd(ctx);
+    }
+
+    /**
+     * [#20829] A message describing a failed statement of a migration.
+     */
+    private final String failedStatementMessage(Query[] queries, int index, boolean untracked, RuntimeException e) {
+        String source = untracked ? null : source(queries[index]);
+
+        return "Statement " + (index + 1) + " of " + queries.length
+            + (untracked ? " reverting untracked objects" : "")
+            + " failed"
+            + (source != null ? " (" + source + ")" : "")
+            + ":\n  " + dsl().renderInlined(queries[index])
+            + "\nCause: " + e.getMessage();
+    }
+
+    /**
+     * [#20829] The commit and file that a migration query originates from, or
+     * <code>null</code> if this can't be determined.
+     * <p>
+     * This is computed only when a query fails, so it can afford to re-generate
+     * and re-parse the migration's queries.
+     */
+    private final String source(Query query) {
+        try {
+            Files files = from().migrateTo(to());
+
+            // Queries generated from SCHEMA files
+            List<GeneratedQuery> generated = new ArrayList<>();
+            ((VersionImpl) files.from()).migrateTo(files.to(), generated);
+
+            for (GeneratedQuery g : generated)
+                if (g.file() != null && g.query().equals(query))
+                    return source(g.file());
+
+            // Queries of INCREMENT, DECREMENT, and SCRIPT files
+            for (File file : files) {
+                if (file.content() == null)
+                    continue;
+
+                switch (file.type()) {
+                    case INCREMENT:
+                    case DECREMENT:
+                        // Parse like VersionImpl.apply() does, using the version's context
+                        for (Query q : ((VersionImpl) files.to()).ctx.parser().parse(file.content()).queries())
+                            if (q.equals(query))
+                                return source(file);
+
+                        break;
+
+                    case SCRIPT:
+                        if (new IgnoreQuery(file.content(), ((VersionImpl) files.to()).ctx.configuration()).equals(query))
+                            return source(file);
+
+                        break;
+                }
+            }
+        }
+
+        // The failure is reported regardless of whether its source can be determined
+        catch (RuntimeException e) {
+            if (log.isDebugEnabled())
+                log.debug("Could not determine the source of a failed migration query", e);
+        }
+
+        return null;
+    }
+
+    private final String source(File file) {
+        for (Commit commit : commits())
+            if (commit.delta().contains(file))
+                return "commit: " + commit.id() + ", file: " + file.path();
+
+        return "file: " + file.path();
     }
 
     /**

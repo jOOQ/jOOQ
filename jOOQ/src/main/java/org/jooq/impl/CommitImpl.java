@@ -839,26 +839,52 @@ final class CommitImpl extends AbstractNode<Commit> implements Commit {
             //         Version IDs per file path. It doesn't seem to be necessary anymore.
             // String commitId = newId + "-" + file.path();
 
-            if (file.type() == SCHEMA) {
-                Meta meta = ctx.meta(sources(apply(files, file, true).values()).toArray(EMPTY_SOURCE));
+            try {
+                if (file.type() == SCHEMA) {
+                    Meta meta = ctx.meta(sources(apply(files, file, true).values()).toArray(EMPTY_SOURCE));
 
-                if (file instanceof IgnoreFile)
-                    to = ((VersionImpl) to).commit(newId, meta, ctx.queries());
+                    if (file instanceof IgnoreFile)
+                        to = ((VersionImpl) to).commit(newId, meta, ctx.queries());
 
-                // [#20807] Remember the file that produced the version, in order to
-                //          attribute generated queries to it.
+                    // [#20807] Remember the file that produced the version, in order to
+                    //          attribute generated queries to it.
+                    else
+                        to = ((VersionImpl) to).commit(newId, meta, file);
+                }
+
+                // [#9506] Scripts must be ignored by the interpreter
+                else if (file.type() == SCRIPT)
+                    to = to.apply(newId, new IgnoreQuery(content(file), ctx.configuration()));
                 else
-                    to = ((VersionImpl) to).commit(newId, meta, file);
+                    to = to.apply(newId, content(file));
             }
 
-            // [#9506] Scripts must be ignored by the interpreter
-            else if (file.type() == SCRIPT)
-                to = to.apply(newId, new IgnoreQuery(content(file), ctx.configuration()));
-            else
-                to = to.apply(newId, content(file));
+            // [#20846] Attribute interpreter errors to the commit and file of the offending statement
+            catch (DataDefinitionException e) {
+                throw attributed(e, newId, file, files);
+            }
         }
 
         return to;
+    }
+
+    /**
+     * [#20846] An interpreter error, attributed to the commit and file that
+     * were being interpreted. The original exception is retained as the cause.
+     */
+    private static final DataDefinitionException attributed(DataDefinitionException e, String commitId, File file, Map<String, File> files) {
+        String others = "";
+
+        // SCHEMA files are interpreted together with the commit's other SCHEMA files,
+        // any of which may contain the offending statement
+        if (file.type() == SCHEMA) {
+            long count = files.values().stream().filter(f -> f.type() == SCHEMA && !f.path().equals(file.path())).count();
+
+            if (count > 0)
+                others = ", interpreted together with " + count + " other SCHEMA file(s)";
+        }
+
+        return new DataDefinitionException(e.getMessage() + "\n(commit: " + commitId + ", file: " + file.path() + others + ")", e);
     }
 
     /**

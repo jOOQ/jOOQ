@@ -73,8 +73,8 @@ public interface RefreshMaterializedViewStep extends DDLQuery {
     /**
      * Add the <code>WITH DATA</code> clause to the <code>REFRESH MATERIALIZED VIEW</code> statement.
      * <p>
-     * This is the default. Dialects that don't support the clause refresh the
-     * materialized view's data without it.
+     * This is the default. Dialects that don't support the clause refresh the materialized
+     * view's data without it.
      */
     @Support({ CLICKHOUSE, POSTGRES, TRINO, YUGABYTEDB })
     @NotNull @CheckReturnValue

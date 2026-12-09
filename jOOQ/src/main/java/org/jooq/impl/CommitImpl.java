@@ -77,6 +77,7 @@ import org.jooq.Node;
 import org.jooq.Source;
 import org.jooq.Tag;
 import org.jooq.Version;
+import org.jooq.exception.DataDefinitionException;
 import org.jooq.exception.DataMigrationVerificationException;
 import org.jooq.impl.DefaultParseContext.IgnoreQuery;
 import org.jooq.impl.MigrationConflicts.GeneratedQuery;

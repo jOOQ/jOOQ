@@ -213,7 +213,12 @@ final class CommitsImpl implements Commits {
             this.contentType = p2 == null
                 ? defaultContentType()
                 : contentType(p1.getName());
-            this.path = name;
+
+            // [#20820] DECREMENT files are usually named like the INCREMENT files they undo, so
+            //          their path must be distinct from the INCREMENT file's path within a commit.
+            //          Other content types keep their existing paths, which are recorded e.g. in
+            //          checksums of the migration history.
+            this.path = contentType == ContentType.DECREMENT ? p1.getName() + "/" + name : name;
 
             this.id = p1 == null
                 ? basename

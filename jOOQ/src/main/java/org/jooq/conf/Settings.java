@@ -546,7 +546,7 @@ public class Settings
     @XmlElement(defaultValue = "true")
     protected Boolean migrationIgnoreUnparsedDiffs = true;
     @XmlSchemaType(name = "string")
-    protected MigrationOnUnsupported migrationOnUnsupportedComments;
+    protected Warning migrationOnUnsupportedComments;
     @XmlElement(type = String.class)
     @XmlJavaTypeAdapter(LocaleAdapter.class)
     protected Locale locale;
@@ -6983,18 +6983,18 @@ public class Settings
     }
 
     /**
-     * Whether migrations should fail on, log, or ignore comments that the dialect doesn't support (e.g. <code>COMMENT ON COLUMN</code> statements, or inline <code>COMMENT</code> clauses of <code>CREATE TABLE</code> and <code>ALTER TABLE … ADD</code> statements). Unsupported comment statements are skipped, and unsupported inline comment clauses are omitted. If unset, this defaults to {@link org.jooq.conf.MigrationOnUnsupported#FAIL} for migrations, and to {@link org.jooq.conf.MigrationOnUnsupported#IGNORE} for the creation and upgrades of the migration history table.
+     * How migrations handle comments that the dialect doesn't support (e.g. <code>COMMENT ON COLUMN</code> statements, or inline <code>COMMENT</code> clauses of <code>CREATE TABLE</code> and <code>ALTER TABLE … ADD</code> statements). With {@link org.jooq.conf.Warning#THROW}, unsupported comments are executed, and the migration fails. With {@link org.jooq.conf.Warning#LOG_DEBUG}, {@link org.jooq.conf.Warning#LOG_INFO}, and {@link org.jooq.conf.Warning#LOG_WARN}, unsupported comment statements are skipped and unsupported inline comment clauses are omitted, and a message is logged at the respective level. With {@link org.jooq.conf.Warning#IGNORE}, the same happens silently. If unset, this defaults to {@link org.jooq.conf.Warning#THROW} for migrations, and to {@link org.jooq.conf.Warning#IGNORE} for the creation and upgrades of the migration history table.
      * 
      */
-    public MigrationOnUnsupported getMigrationOnUnsupportedComments() {
+    public Warning getMigrationOnUnsupportedComments() {
         return migrationOnUnsupportedComments;
     }
 
     /**
-     * Whether migrations should fail on, log, or ignore comments that the dialect doesn't support (e.g. <code>COMMENT ON COLUMN</code> statements, or inline <code>COMMENT</code> clauses of <code>CREATE TABLE</code> and <code>ALTER TABLE … ADD</code> statements). Unsupported comment statements are skipped, and unsupported inline comment clauses are omitted. If unset, this defaults to {@link org.jooq.conf.MigrationOnUnsupported#FAIL} for migrations, and to {@link org.jooq.conf.MigrationOnUnsupported#IGNORE} for the creation and upgrades of the migration history table.
+     * How migrations handle comments that the dialect doesn't support (e.g. <code>COMMENT ON COLUMN</code> statements, or inline <code>COMMENT</code> clauses of <code>CREATE TABLE</code> and <code>ALTER TABLE … ADD</code> statements). With {@link org.jooq.conf.Warning#THROW}, unsupported comments are executed, and the migration fails. With {@link org.jooq.conf.Warning#LOG_DEBUG}, {@link org.jooq.conf.Warning#LOG_INFO}, and {@link org.jooq.conf.Warning#LOG_WARN}, unsupported comment statements are skipped and unsupported inline comment clauses are omitted, and a message is logged at the respective level. With {@link org.jooq.conf.Warning#IGNORE}, the same happens silently. If unset, this defaults to {@link org.jooq.conf.Warning#THROW} for migrations, and to {@link org.jooq.conf.Warning#IGNORE} for the creation and upgrades of the migration history table.
      * 
      */
-    public void setMigrationOnUnsupportedComments(MigrationOnUnsupported value) {
+    public void setMigrationOnUnsupportedComments(Warning value) {
         this.migrationOnUnsupportedComments = value;
     }
 
@@ -10458,10 +10458,10 @@ public class Settings
     }
 
     /**
-     * Whether migrations should fail on, log, or ignore comments that the dialect doesn't support (e.g. <code>COMMENT ON COLUMN</code> statements, or inline <code>COMMENT</code> clauses of <code>CREATE TABLE</code> and <code>ALTER TABLE … ADD</code> statements). Unsupported comment statements are skipped, and unsupported inline comment clauses are omitted. If unset, this defaults to {@link org.jooq.conf.MigrationOnUnsupported#FAIL} for migrations, and to {@link org.jooq.conf.MigrationOnUnsupported#IGNORE} for the creation and upgrades of the migration history table.
+     * How migrations handle comments that the dialect doesn't support (e.g. <code>COMMENT ON COLUMN</code> statements, or inline <code>COMMENT</code> clauses of <code>CREATE TABLE</code> and <code>ALTER TABLE … ADD</code> statements). With {@link org.jooq.conf.Warning#THROW}, unsupported comments are executed, and the migration fails. With {@link org.jooq.conf.Warning#LOG_DEBUG}, {@link org.jooq.conf.Warning#LOG_INFO}, and {@link org.jooq.conf.Warning#LOG_WARN}, unsupported comment statements are skipped and unsupported inline comment clauses are omitted, and a message is logged at the respective level. With {@link org.jooq.conf.Warning#IGNORE}, the same happens silently. If unset, this defaults to {@link org.jooq.conf.Warning#THROW} for migrations, and to {@link org.jooq.conf.Warning#IGNORE} for the creation and upgrades of the migration history table.
      * 
      */
-    public Settings withMigrationOnUnsupportedComments(MigrationOnUnsupported value) {
+    public Settings withMigrationOnUnsupportedComments(Warning value) {
         setMigrationOnUnsupportedComments(value);
         return this;
     }

@@ -38,8 +38,7 @@
 package org.jooq.impl;
 
 import static org.jooq.SQLDialect.*;
-import static org.jooq.conf.MigrationOnUnsupported.FAIL;
-import static org.jooq.conf.MigrationOnUnsupported.LOG;
+import static org.jooq.conf.Warning.THROW;
 import static org.jooq.impl.Tools.anyMatch;
 
 import java.util.Set;
@@ -50,7 +49,7 @@ import org.jooq.Field;
 import org.jooq.Query;
 import org.jooq.SQLDialect;
 import org.jooq.TableElement;
-import org.jooq.conf.MigrationOnUnsupported;
+import org.jooq.conf.Warning;
 import org.jooq.impl.QOM.CommentOn;
 import org.jooq.tools.JooqLogger;
 import org.jooq.tools.StringUtils;
@@ -110,28 +109,28 @@ final class MigrationCompatibility {
     private MigrationCompatibility() {}
 
     /**
-     * The effective {@link MigrationOnUnsupported} value for comments.
+     * The effective {@link Warning} value for unsupported comments.
      *
      * @param defaultValue The value to use if
      *            <code>Settings.migrationOnUnsupportedComments</code> isn't
      *            set.
      */
     @NotNull
-    static final MigrationOnUnsupported onUnsupportedComments(Configuration configuration, MigrationOnUnsupported defaultValue) {
-        MigrationOnUnsupported result = configuration.settings().getMigrationOnUnsupportedComments();
+    static final Warning onUnsupportedComments(Configuration configuration, Warning defaultValue) {
+        Warning result = configuration.settings().getMigrationOnUnsupportedComments();
         return result != null ? result : defaultValue;
     }
 
     /**
      * Execute a migration query, ignoring unsupported, non-essential features
-     * according to the {@link MigrationOnUnsupported} settings.
+     * according to the {@link Warning} settings.
      *
      * @param configuration The configuration to execute the query with, if it
      *            isn't attached.
      * @return Whether the query has been executed. Otherwise, it was ignored
      *         entirely.
      */
-    static final boolean execute(Configuration configuration, MigrationOnUnsupported onUnsupportedComments, Query query) {
+    static final boolean execute(Configuration configuration, Warning onUnsupportedComments, Query query) {
         Configuration original = query.configuration();
         Configuration c = configuration(original != null ? original : configuration, onUnsupportedComments, query);
 
@@ -155,15 +154,14 @@ final class MigrationCompatibility {
      * <code>null</code> if the query should be ignored entirely.
      */
     @Nullable
-    static final Configuration configuration(Configuration configuration, MigrationOnUnsupported onUnsupportedComments, Query query) {
-        if (onUnsupportedComments == FAIL)
+    static final Configuration configuration(Configuration configuration, Warning onUnsupportedComments, Query query) {
+        if (onUnsupportedComments == THROW)
             return configuration;
 
         SQLDialect dialect = configuration.dialect();
 
         if (unsupportedCommentStatement(dialect, query)) {
-            if (onUnsupportedComments == LOG && log.isInfoEnabled())
-                log.info("Ignoring comment statement, which isn't supported by " + dialect + ": " + render(configuration, query));
+            log(onUnsupportedComments, configuration, query, "Ignoring comment statement, which isn't supported by " + dialect);
 
             return null;
         }
@@ -172,8 +170,7 @@ final class MigrationCompatibility {
         boolean omitColumnComments = unsupportedInlineColumnComments(dialect, query);
 
         if (omitTableComments || omitColumnComments) {
-            if (onUnsupportedComments == LOG && log.isInfoEnabled())
-                log.info("Omitting comments from statement, which aren't supported by " + dialect + ": " + render(configuration, query));
+            log(onUnsupportedComments, configuration, query, "Omitting comments from statement, which aren't supported by " + dialect);
 
             Configuration result = configuration.derive();
 
@@ -255,7 +252,7 @@ final class MigrationCompatibility {
      * ignore them as unsupported, either as statements or as inline clauses.
      */
     static final boolean ignoresTableComments(Configuration configuration) {
-        return onUnsupportedComments(configuration, FAIL) != FAIL && (
+        return onUnsupportedComments(configuration, THROW) != THROW && (
                NO_SUPPORT_COMMENT_ON_TABLE.contains(configuration.dialect())
             || NO_SUPPORT_COMMENT_INLINE_TABLE.contains(configuration.dialect())
         );
@@ -266,10 +263,41 @@ final class MigrationCompatibility {
      * ignore them as unsupported, either as statements or as inline clauses.
      */
     static final boolean ignoresColumnComments(Configuration configuration) {
-        return onUnsupportedComments(configuration, FAIL) != FAIL && (
+        return onUnsupportedComments(configuration, THROW) != THROW && (
                NO_SUPPORT_COMMENT_ON_COLUMN.contains(configuration.dialect())
             || NO_SUPPORT_COMMENT_INLINE_COLUMN.contains(configuration.dialect())
         );
+    }
+
+    /**
+     * Log an ignored statement or omitted clause at the level that is
+     * specified by the {@link Warning}, if that level is enabled.
+     */
+    private static final void log(Warning warning, Configuration configuration, Query query, String message) {
+        switch (warning) {
+            case LOG_DEBUG:
+                if (log.isDebugEnabled())
+                    log.debug(message + ": " + render(configuration, query));
+
+                break;
+
+            case LOG_INFO:
+                if (log.isInfoEnabled())
+                    log.info(message + ": " + render(configuration, query));
+
+                break;
+
+            case LOG_WARN:
+                if (log.isWarnEnabled())
+                    log.warn(message + ": " + render(configuration, query));
+
+                break;
+
+            case IGNORE:
+            case THROW:
+            default:
+                break;
+        }
     }
 
     private static final String render(Configuration configuration, Query query) {

@@ -62,7 +62,7 @@ import org.jooq.Field;
 import org.jooq.File;
 import org.jooq.Migrations;
 import org.jooq.Table;
-import org.jooq.conf.MigrationOnUnsupported;
+import org.jooq.conf.Warning;
 import org.jooq.exception.DataMigrationVerificationException;
 import org.jooq.tools.JooqLogger;
 
@@ -184,7 +184,7 @@ final class HistoryUpgrade {
 
             // [#20844] The history table can be upgraded without comments in dialects that don't support them
             if (s.getMigrationOnUnsupportedComments() == null)
-                s.setMigrationOnUnsupportedComments(MigrationOnUnsupported.IGNORE);
+                s.setMigrationOnUnsupportedComments(Warning.IGNORE);
 
             return s;
         });

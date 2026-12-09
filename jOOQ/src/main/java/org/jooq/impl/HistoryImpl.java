@@ -40,7 +40,7 @@ package org.jooq.impl;
 import static java.lang.Boolean.TRUE;
 import static java.util.Arrays.asList;
 import static java.util.Collections.unmodifiableList;
-import static org.jooq.conf.MigrationOnUnsupported.IGNORE;
+import static org.jooq.conf.Warning.IGNORE;
 import static org.jooq.impl.DSL.inline;
 import static org.jooq.impl.DSL.name;
 import static org.jooq.impl.DSL.schema;

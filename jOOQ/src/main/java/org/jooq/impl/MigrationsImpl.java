@@ -83,4 +83,14 @@ final class MigrationsImpl extends AbstractScope implements Migrations {
     public final Migration migrateTo(Commit to) {
         return new MigrationImpl(configuration(), to);
     }
+
+    @Override
+    public final boolean releaseLock() {
+
+        // [#20829] The migration lock table resides in the same schema as the history table,
+        //          derived like in MigrationImpl and HistoryImpl. Don't construct a HistoryImpl,
+        //          which reads (and verifies) the history.
+        Configuration c = HistoryImpl.initCtx(configuration(), settings().getMigrationDefaultSchema());
+        return MigrationLock.forceRelease(HistoryImpl.initCtx(c, c.settings().getMigrationHistorySchema()).dsl());
+    }
 }

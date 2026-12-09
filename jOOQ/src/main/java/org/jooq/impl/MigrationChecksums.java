@@ -203,6 +203,20 @@ final class MigrationChecksums {
     }
 
     /**
+     * [#20829] Whether checksums have been recorded for all the valid commits
+     * that are applied at the <code>current</code> commit, such that
+     * {@link #mismatches(Map, Iterable, Commit)} can prove that their
+     * migration specification hasn't been modified.
+     */
+    static final boolean recordedAll(Map<String, Map<String, String>> recorded, Commit current) {
+        for (Commit commit : ancestors(current))
+            if (commit.valid() && !recorded.containsKey(commit.id()))
+                return false;
+
+        return true;
+    }
+
+    /**
      * Compare the recorded checksums with the actual checksums of the commits
      * that are applied at the <code>current</code> commit.
      * <p>

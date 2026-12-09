@@ -112,8 +112,10 @@ final class MigrationLock {
         createTableIfNotExists(ctx);
 
         String holder = holder();
-        Integer timeout = ctx.settings().getMigrationLockTimeout();
-        long deadline = System.currentTimeMillis() + 1000L * (timeout == null ? 60 : Math.max(0, timeout));
+        // [#20829] Report the effective timeout, not the raw setting, which may be null
+        Integer setting = ctx.settings().getMigrationLockTimeout();
+        int timeout = setting == null ? 60 : Math.max(0, setting);
+        long deadline = System.currentTimeMillis() + 1000L * timeout;
         boolean logged = false;
 
         for (;;) {
@@ -152,9 +154,11 @@ final class MigrationLock {
                     - Locked at: {at}
 
                     If no other migration is running, the lock may be stale, e.g. after a migration process crashed.
-                    In that case, release the lock manually with:
+                    In that case, release the lock with any of:
 
-                      DELETE FROM {table};
+                    - The Migrations.releaseLock() API: ctx.migrations().releaseLock()
+                    - The jooq-migrations:releaseLock Maven goal
+                    - Manually: DELETE FROM {table};
 
                     The timeout can be configured with Settings.migrationLockTimeout.
                     """.replace("{timeout}", "" + timeout)
@@ -186,8 +190,35 @@ final class MigrationLock {
                 log.debug("Released migration lock", holder);
         }
         catch (RuntimeException e) {
-            log.warn("Could not release the migration lock held by " + holder + ". Please release it manually with: DELETE FROM " + ctx.render(LOCK), e);
+            log.warn("Could not release the migration lock held by " + holder + ". Please release it with Migrations.releaseLock(), the jooq-migrations:releaseLock Maven goal, or manually with: DELETE FROM " + ctx.render(LOCK), e);
         }
+    }
+
+    /**
+     * [#20829] Release the lock regardless of its holder, e.g. a stale lock
+     * left behind by a crashed migration.
+     *
+     * @return Whether a lock was released.
+     */
+    static final boolean forceRelease(DSLContext ctx) {
+        if (!exists(ctx))
+            return false;
+
+        Record2<String, Timestamp> current = ctx.select(LOCKED_BY, LOCKED_AT).from(LOCK).where(ID.eq(inline(1))).fetchOne();
+
+        if (current == null) {
+            if (log.isInfoEnabled())
+                log.info("The migration lock is not held by any migration");
+
+            return false;
+        }
+
+        int deleted = ctx.transactionResult(c -> c.dsl().deleteFrom(LOCK).where(ID.eq(inline(1))).execute());
+
+        if (deleted > 0 && log.isInfoEnabled())
+            log.info("Released the migration lock held by " + current.value1() + " since " + current.value2());
+
+        return deleted > 0;
     }
 
     private static final void createTableIfNotExists(DSLContext ctx) {

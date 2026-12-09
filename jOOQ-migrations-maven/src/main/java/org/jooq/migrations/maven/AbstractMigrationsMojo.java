@@ -97,9 +97,17 @@ abstract class AbstractMigrationsMojo extends AbstractMojo {
     Jdbc        jdbc;
 
     /**
-     * The migration script directory.
+     * The migration script directory, defaulting to
+     * <code>src/main/resources/migrations</code>.
+     * <p>
+     * Relative paths are resolved against the project's base directory.
      */
-    @Parameter(property = "jooq.migrate.directory")
+    @Parameter(
+        property = "jooq.migrate.directory",
+
+        // [#20829] A conventional default, so goals work without configuring a directory
+        defaultValue = "${project.basedir}/src/main/resources/migrations"
+    )
     String       directory;
 
     /**
@@ -384,7 +392,8 @@ abstract class AbstractMigrationsMojo extends AbstractMojo {
 
         if (result == null) {
             result = JDBCUtils.driver(j.url);
-            getLog().info("Inferring driver " + result + " from URL " + j.url);
+            // [#20829] Don't log the URL, which may contain credentials
+            getLog().info("Inferring driver " + result + " from the JDBC URL");
         }
 
         return result;

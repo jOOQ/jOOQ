@@ -200,19 +200,28 @@ final class CommitsImpl implements Commits {
             if (name == null)
                 throw new DataMigrationVerificationException("Cannot work with unnamed sources: " + source);
 
-            String basename = name.replace(".sql", "");
+            // [#20829] Remove only the file extension, not any other occurrence of .sql
+            String basename = name.endsWith(".sql") ? name.substring(0, name.length() - ".sql".length()) : name;
 
             // [#9506] File name encoding basedir/[encoding].sql where [encoding] can contain:
             //         - id/schemas/path.sql
-            //         - id/increment/[path and message].sql
+            //         - id/increments/[path and message].sql
             //         - id/[path and message].sql
             //         - id.sql
-            java.io.File p1 = new java.io.File(pattern.path(source.file())).getParentFile();
+            java.io.File relative = new java.io.File(pattern.path(source.file()));
+            java.io.File p1 = relative.getParentFile();
             java.io.File p2 = p1 != null ? p1.getParentFile() : null;
+
+            // [#20829] Deeper nesting would otherwise be silently misinterpreted, e.g.
+            //          id/sub/increments/path.sql would be read as commit "sub"
+            if (p2 != null && p2.getParentFile() != null)
+                throw new DataMigrationVerificationException(
+                    "Migration file is nested too deeply: " + relative.getPath() + "\n" + SUPPORTED_LAYOUTS
+                );
 
             this.contentType = p2 == null
                 ? defaultContentType()
-                : contentType(p1.getName());
+                : contentType(relative, p1.getName());
 
             // [#20820] DECREMENT files are usually named like the INCREMENT files they undo, so
             //          their path must be distinct from the INCREMENT file's path within a commit.
@@ -281,7 +290,18 @@ final class CommitsImpl implements Commits {
         }
     }
 
-    static final ContentType contentType(String name) {
+    /**
+     * [#20829] The file layouts supported by {@link #load(java.io.File)}.
+     */
+    static final String SUPPORTED_LAYOUTS =
+        """
+        Supported file layouts relative to the migrations directory are:
+        - <id>.sql
+        - <id>/<file>.sql
+        - <id>/<type>/<file>.sql, where <type> is one of: schemas, scripts, increments, decrements, snapshots
+        """;
+
+    static final ContentType contentType(java.io.File file, String name) {
         switch (name.toLowerCase()) {
             case "schemas": return ContentType.SCHEMA;
             case "scripts": return ContentType.SCRIPT;
@@ -291,7 +311,9 @@ final class CommitsImpl implements Commits {
             // [#20813] Decrements were not supported in file based migrations
             case "decrements": return ContentType.DECREMENT;
             default:
-                throw new IllegalArgumentException("Unsupported content type: " + name);
+                throw new DataMigrationVerificationException(
+                    "Unsupported content type directory \"" + name + "\" in migration file: " + file.getPath() + "\n" + SUPPORTED_LAYOUTS
+                );
         }
     }
 
@@ -299,6 +321,13 @@ final class CommitsImpl implements Commits {
     public final Commits load(java.io.File directory) throws IOException {
         if (log.isDebugEnabled())
             log.debug("Reading directory", directory);
+
+        // [#20829] A wrong path would otherwise silently produce an empty graph,
+        //          whose latest commit is the root commit
+        if (!directory.exists())
+            throw new DataMigrationVerificationException("Migrations directory does not exist: " + directory.getAbsolutePath());
+        else if (!directory.isDirectory())
+            throw new DataMigrationVerificationException("Migrations directory is not a directory: " + directory.getAbsolutePath());
 
         FilePattern sqlPattern = new FilePattern().basedir(directory).pattern("**.sql");
         FilePattern xmlPattern = new FilePattern().basedir(directory).pattern("**.xml");
@@ -308,8 +337,10 @@ final class CommitsImpl implements Commits {
             return loadSQL(sqlPattern, sql);
         else if (!isEmpty(xml = xmlPattern.collect()))
             return loadXML(xmlPattern, xml);
-        else
-            return this;
+
+        // [#20829] An empty directory may be legitimate (e.g. a new project), but it's worth a warning
+        log.warn("Migrations directory contains no *.sql or *.xml files: " + directory.getAbsolutePath());
+        return this;
     }
 
     private final Commits loadSQL(FilePattern pattern, List<Source> files) throws IOException {

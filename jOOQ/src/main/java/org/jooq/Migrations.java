@@ -102,4 +102,27 @@ public interface Migrations extends Scope {
     @NotNull
     Migration migrateTo(Commit to);
 
+    /**
+     * Release the migration lock, regardless of which migration holds it.
+     * <p>
+     * Migrations hold a lock while they run, to prevent concurrent migrations.
+     * If a migration process crashes, its lock may be left behind, and later
+     * migrations wait for it until they time out (see
+     * {@link org.jooq.conf.Settings#getMigrationLockTimeout()}). Use this
+     * method to release such a stale lock. It doesn't read the migration
+     * history, so it works even if the {@link Configuration#commitProvider()}
+     * doesn't match the history.
+     * <p>
+     * <strong>Releasing the lock of a migration that is still running allows
+     * concurrent migrations. Make sure no other migration is running before
+     * calling this.</strong>
+     * <p>
+     * This is EXPERIMENTAL functionality and subject to change in future jOOQ
+     * versions.
+     *
+     * @return Whether a lock was released.
+     */
+    @Experimental
+    boolean releaseLock();
+
 }

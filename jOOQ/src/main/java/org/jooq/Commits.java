@@ -131,7 +131,8 @@ public interface Commits extends Iterable<Commit> {
      * @throws IOException If anything goes wrong reading the directory
      *             contents.
      * @throws DataMigrationVerificationException If the migration verification
-     *             fails.
+     *             fails, including when the directory doesn't exist or isn't
+     *             a directory.
      */
     @NotNull
     Commits load(java.io.File directory) throws IOException, DataMigrationVerificationException;

@@ -69,8 +69,10 @@ import java.net.UnknownHostException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.jooq.Commit;
@@ -566,63 +568,120 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
                         Possible remedies:
                         - Use the baseline command to automatically set a baseline.
-                        """.replace("{queries}", "" + ctx.untrackedQueries)
-                    );
-                }
-                else if (ctx.baseline()) {
-                    throw new DataMigrationVerificationException(
-                        """
-                        Non-empty difference between actual schema and baseline schema version {version}:
-                        {queries}.
-
-                        Setting a baseline can fail for at least 4 reasons:
-                        1) The migration specification of a version that has already been installed has been modified.
-                        2) The baseline version {version} does not correspond to the actual database version.
-                        3) The database schemas contain untracked objects.
-                        4) There's a false positive reported by the database / org.jooq.Meta. Please consider reporting
-                           it here: https://jooq.org/bug
-
-                        Possible remedies if 1):
-                        - Revert changes to the migration specification and move those changes to a new version.
-
-                        Possible remedies if 2):
-                        - Specify the correct baseline version that corresponds to the actual database version.
-
-                        Possible remedies if 3):
-                        - Use Settings.migrationRevertUntracked to automatically drop unknown objects (at your own risk!)
-                        - Manually drop or move unknown objects outside of managed schemas.
-                        - Update migration scripts to track missing objects (including adding them automatically).
-                        """.replace("{queries}", "" + ctx.untrackedQueries)
-                           .replace("{version}", "" + ctx.migrationTo.id())
+                        """.replace("{queries}", untrackedDisplay(ctx.untrackedQueries))
                     );
                 }
                 else {
+
+                    // [#20829] Narrow down the possible reasons using the recorded checksums
+                    Commit installed = ctx.baseline() ? ctx.migrationTo : ctx.migrationFrom;
+                    Map<String, Map<String, String>> recorded = history.recordedChecksums();
+                    List<String> mismatches = MigrationChecksums.mismatches(recorded, commits(), installed);
+                    boolean unmodified = mismatches.isEmpty() && MigrationChecksums.recordedAll(recorded, installed);
+
                     throw new DataMigrationVerificationException(
-                        """
-                        Non-empty difference between actual schema and migration from version {version}:
-                        {queries}.
-
-                        This can happen for at least 3 reasons:
-                        1) The migration specification of a version that has already been installed has been modified.
-                        2) The database schemas contain untracked objects.
-                        3) There's a false positive reported by the database / org.jooq.Meta. Please consider reporting
-                           it here: https://jooq.org/bug
-
-                        Possible remedies if 1):
-                        - Revert changes to the migration specification and move those changes to a new version.
-
-                        Possible remedies if 2):
-                        - Use Settings.migrationRevertUntracked to automatically drop unknown objects (at your own risk!)
-                        - Manually drop or move unknown objects outside of managed schemas.
-                        - Update migration scripts to track missing objects (including adding them automatically).
-                        """.replace("{queries}", "" + ctx.untrackedQueries)
-                           .replace("{version}", "" + ctx.migrationFrom.id())
+                        (ctx.baseline()
+                            ? "Non-empty difference between actual schema and baseline schema version " + installed.id()
+                            : "Non-empty difference between actual schema and migration from version " + installed.id())
+                        + ":\n" + untrackedDisplay(ctx.untrackedQueries) + "\n\n"
+                        + untrackedReasons(ctx.baseline(), installed, mismatches, unmodified)
                     );
                 }
             }
             else if (listener != null)
                 execute(ctx, listener, ctx.revertUntrackedQueries);
         }
+    }
+
+    /**
+     * [#20829] The maximum number of untracked queries that are displayed in
+     * an error message.
+     */
+    static final int UNTRACKED_DISPLAY_LIMIT = 20;
+
+    /**
+     * [#20829] The untracked queries, limited to
+     * {@link #UNTRACKED_DISPLAY_LIMIT} queries, as the full difference can be
+     * long.
+     */
+    private final String untrackedDisplay(Queries untracked) {
+        Query[] q = untracked.queries();
+
+        if (q.length <= UNTRACKED_DISPLAY_LIMIT)
+            return "" + untracked;
+        else
+            return dsl().queries(Arrays.copyOf(q, UNTRACKED_DISPLAY_LIMIT))
+                + "\n-- ... and " + (q.length - UNTRACKED_DISPLAY_LIMIT) + " more statement(s). See all of them using"
+                + "\n-- Migration.logUntracked() or the jooq-migrations:logUntracked Maven goal.";
+    }
+
+    /**
+     * [#20829] The possible reasons for a non-empty difference between the
+     * actual and the expected schema, narrowed down using the checksums
+     * recorded in the migration history.
+     *
+     * @param installed The version whose schema is expected.
+     * @param mismatches The checksum mismatches of <code>installed</code>.
+     * @param unmodified Whether the checksums prove that the migration
+     *            specification up to <code>installed</code> hasn't been
+     *            modified.
+     */
+    private static final String untrackedReasons(boolean baseline, Commit installed, List<String> mismatches, boolean unmodified) {
+        StringBuilder sb = new StringBuilder();
+        List<String> reasons = new ArrayList<>();
+        List<String> remedies = new ArrayList<>();
+
+        if (!mismatches.isEmpty()) {
+            sb.append("The checksums recorded in the migration history show that the migration specification of versions\n")
+              .append("that have already been installed has been modified:\n");
+
+            for (String mismatch : mismatches)
+                sb.append("- ").append(mismatch).append('\n');
+
+            sb.append("""
+
+                Possible remedies:
+                - Revert changes to the migration specification and move those changes to a new version.
+
+                If this doesn't explain the difference, other possible reasons are:
+                """);
+        }
+        else if (unmodified) {
+            sb.append("The checksums recorded in the migration history show that the migration specification of the\n")
+              .append("installed versions hasn't been modified.\n\n");
+        }
+        else {
+            reasons.add("The migration specification of a version that has already been installed has been modified.");
+            remedies.add("- Revert changes to the migration specification and move those changes to a new version.\n");
+        }
+
+        if (baseline) {
+            reasons.add("The baseline version " + installed.id() + " does not correspond to the actual database version.");
+            remedies.add("- Specify the correct baseline version that corresponds to the actual database version.\n");
+        }
+
+        reasons.add("The database schemas contain untracked objects.");
+        remedies.add("""
+            - Use Settings.migrationRevertUntracked to automatically drop unknown objects (at your own risk!)
+            - Manually drop or move unknown objects outside of managed schemas.
+            - Update migration scripts to track missing objects (including adding them automatically).
+            """);
+
+        reasons.add("There's a false positive reported by the database / org.jooq.Meta. Please consider reporting\n   it here: https://jooq.org/bug");
+        remedies.add(null);
+
+        if (mismatches.isEmpty())
+            sb.append(baseline ? "Setting a baseline can fail for at least " : "This can happen for at least ")
+              .append(reasons.size()).append(" reasons:\n");
+
+        for (int i = 0; i < reasons.size(); i++)
+            sb.append(i + 1).append(") ").append(reasons.get(i)).append('\n');
+
+        for (int i = 0; i < remedies.size(); i++)
+            if (remedies.get(i) != null)
+                sb.append("\nPossible remedies if ").append(i + 1).append("):\n").append(remedies.get(i));
+
+        return sb.toString();
     }
 
     final DefaultMigrationContext migrationContext(boolean baseline) {

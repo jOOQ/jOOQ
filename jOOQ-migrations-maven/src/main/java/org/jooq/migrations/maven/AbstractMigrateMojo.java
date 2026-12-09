@@ -77,7 +77,13 @@ public abstract class AbstractMigrateMojo extends AbstractMigrationsMojo {
         if (cp instanceof DefaultCommitProvider) {
             Migrations migrations = configuration.dsl().migrations();
             Commits commits = migrations.commits();
-            commits.load(file(directory));
+            File dir = file(directory);
+            commits.load(dir);
+
+            // [#20829] Without any commits other than the root, there's nothing to migrate
+            if (!hasCommits(commits))
+                throw new MojoExecutionException("No migrations found in directory: " + dir.getAbsolutePath() + ". Check the <directory> parameter, or the jooq.migrate.directory property.");
+
             cp = (CommitProvider) () -> commits;
         }
 
@@ -107,6 +113,17 @@ public abstract class AbstractMigrateMojo extends AbstractMigrationsMojo {
             throw new MojoExecutionException("Version not found: " + version + " (parameter " + parameter + "). It must be a commit ID or a tag of the migration.");
 
         return result;
+    }
+
+    /**
+     * [#20829] Whether a commits graph contains any commits other than the root.
+     */
+    static final boolean hasCommits(Commits commits) {
+        for (Commit commit : commits)
+            if (!commit.equals(commits.root()))
+                return true;
+
+        return false;
     }
 
     abstract void execute1(Migration migration) throws Exception;

@@ -39,6 +39,12 @@ package org.jooq.impl;
 
 import static java.lang.Boolean.TRUE;
 import static java.util.Arrays.asList;
+// ...
+// ...
+import static org.jooq.SQLDialect.CLICKHOUSE;
+import static org.jooq.SQLDialect.MARIADB;
+// ...
+import static org.jooq.SQLDialect.MYSQL;
 import static org.jooq.TableOptions.TableType.MATERIALIZED_VIEW;
 import static org.jooq.TableOptions.TableType.VIEW;
 import static org.jooq.conf.InterpreterWithMetaLookups.THROW_ON_FAILURE;
@@ -101,6 +107,7 @@ import org.jooq.Param;
 // ...
 import org.jooq.Query;
 import org.jooq.Record;
+import org.jooq.SQLDialect;
 import org.jooq.Schema;
 import org.jooq.Select;
 import org.jooq.Sequence;
@@ -141,10 +148,13 @@ final class Interpreter {
 
     private static final JooqLogger                              log                       = JooqLogger.getLogger(Interpreter.class);
 
+    // [#10214] Dialects where a DATABASE is what jOOQ calls a SCHEMA, see also MetaImpl.INVERSE_SCHEMA_CATALOG
+    private static final Set<SQLDialect>                         DATABASE_IS_SCHEMA        = SQLDialect.supportedBy(CLICKHOUSE, MARIADB, MYSQL);
+
     private final Configuration                                  configuration;
     private final InterpreterNameLookupCaseSensitivity           caseSensitivity;
     private final Locale                                         locale;
-    private final Map<Name, MutableCatalog>                      catalogs                  = new LinkedHashMap<>();
+    private final List<MutableCatalog>                           catalogs                  = new MutableNamedList<>();
     private final MutableCatalog                                 defaultCatalog;
     private final MutableSchema                                  defaultSchema;
     private MutableSchema                                        currentSchema;
@@ -179,7 +189,7 @@ final class Interpreter {
         this.caseSensitivity = caseSensitivity(configuration);
         this.locale = interpreterLocale(configuration.settings());
         this.defaultCatalog = new MutableCatalog(NO_NAME);
-        this.catalogs.put(defaultCatalog.name(), defaultCatalog);
+        this.catalogs.add(defaultCatalog);
         this.defaultSchema = new MutableSchema(NO_NAME, defaultCatalog, true);
         this.publicSchema = new MutableSchema(NO_NAME, defaultCatalog, false);
     }
@@ -196,7 +206,7 @@ final class Interpreter {
 
             @Override
             final List<Catalog> getCatalogs0() throws DataAccessException {
-                return map(catalogs.values(), c -> c.interpretedCatalog());
+                return map(catalogs, c -> c.interpretedCatalog());
             }
 
 
@@ -221,7 +231,14 @@ final class Interpreter {
         if (log.isDebugEnabled())
             log.debug(query);
 
-        if (query instanceof CreateSchemaImpl q)
+        if (query instanceof CreateDatabaseImpl q)
+            accept0(q);
+        else if (query instanceof AlterDatabaseImpl q)
+            accept0(q);
+        else if (query instanceof DropDatabaseImpl q)
+            accept0(q);
+
+        else if (query instanceof CreateSchemaImpl q)
             accept0(q);
         else if (query instanceof AlterSchemaImpl q)
             accept0(q);
@@ -330,6 +347,97 @@ final class Interpreter {
 
 
 
+    }
+
+    private final boolean databaseIsSchema() {
+        return DATABASE_IS_SCHEMA.contains(defaultIfNull(configuration.settings().getInterpreterDialect(), configuration.dialect()));
+    }
+
+    private static final Schema databaseAsSchema(Catalog catalog) {
+        return schema(catalog.getUnqualifiedName());
+    }
+
+    private final void accept0(CreateDatabaseImpl query) {
+        Catalog catalog = query.$database();
+
+        if (databaseIsSchema()) {
+            accept0((CreateSchemaImpl) (query.$ifNotExists()
+                ? configuration.dsl().createSchemaIfNotExists(databaseAsSchema(catalog))
+                : configuration.dsl().createSchema(databaseAsSchema(catalog))
+            ));
+
+            return;
+        }
+
+        if (getCatalog(catalog, false, false) != null) {
+            if (!query.$ifNotExists() && throwIfMetaLookupFails())
+                throw alreadyExists(catalog);
+
+            return;
+        }
+
+        getCatalog(catalog, true, false);
+    }
+
+    private final void accept0(AlterDatabaseImpl query) {
+        Catalog catalog = query.$database();
+
+        if (databaseIsSchema()) {
+            AlterSchemaImpl s = (AlterSchemaImpl) (query.$ifExists()
+                ? configuration.dsl().alterSchemaIfExists(databaseAsSchema(catalog))
+                : configuration.dsl().alterSchema(databaseAsSchema(catalog))
+            );
+
+            accept0(query.$renameTo() != null ? s.renameTo(databaseAsSchema(query.$renameTo())) : s);
+            return;
+        }
+
+        MutableCatalog oldCatalog = getCatalog(catalog, false, !query.$ifExists());
+        if (oldCatalog == null)
+            return;
+        else if (oldCatalog == defaultCatalog)
+            throw exception("Cannot alter the default catalog");
+
+        if (query.$renameTo() != null) {
+            Catalog renameTo = query.$renameTo();
+
+            if (getCatalog(renameTo, false, false) != null)
+                if (throwIfMetaLookupFails())
+                    throw alreadyExists(renameTo);
+                else
+                    return;
+
+            oldCatalog.name((UnqualifiedName) renameTo.getUnqualifiedName());
+        }
+        else
+            throw unsupportedQuery(query);
+    }
+
+    private final void accept0(DropDatabaseImpl query) {
+        Catalog catalog = query.$database();
+
+        // [#10214] DROP DATABASE has no CASCADE / RESTRICT clause. Dialects
+        //          drop all contents unconditionally.
+        if (databaseIsSchema()) {
+            accept0(((DropSchemaImpl) (query.$ifExists()
+                ? configuration.dsl().dropSchemaIfExists(databaseAsSchema(catalog))
+                : configuration.dsl().dropSchema(databaseAsSchema(catalog))
+            )).cascade());
+
+            return;
+        }
+
+        MutableCatalog mutableCatalog = getCatalog(catalog, false, !query.$ifExists());
+        if (mutableCatalog == null)
+            return;
+        else if (mutableCatalog == defaultCatalog)
+            throw exception("Cannot drop the default catalog");
+
+        if (currentSchema != null && currentSchema.catalog == mutableCatalog)
+            currentSchema = null;
+
+        // Removing the catalog from the MutableNamedList cascades to all of its schemas
+        drop(catalogs, mutableCatalog);
     }
 
     private final void accept0(CreateSchemaImpl query) {
@@ -1973,11 +2081,24 @@ final class Interpreter {
         // TODO: Make this lazy
         List<MutableTable> result = new ArrayList<>();
 
-        for (MutableCatalog catalog : catalogs.values())
+        for (MutableCatalog catalog : catalogs)
             for (MutableSchema schema : catalog.schemas)
                 result.addAll(schema.tables);
 
         return result;
+    }
+
+    private final MutableCatalog getCatalog(Catalog input, boolean create, boolean throwIfNotExists) {
+        MutableCatalog catalog;
+
+        if ((catalog = find(catalogs, input)) == null) {
+            if (create)
+                catalogs.add(catalog = new MutableCatalog((UnqualifiedName) input.getUnqualifiedName()));
+            else if (throwIfNotExists && throwIfMetaLookupFails())
+                throw notExists(input);
+        }
+
+        return catalog;
     }
 
     private final MutableSchema getSchema(Schema input) {
@@ -1993,11 +2114,8 @@ final class Interpreter {
             return currentSchema(create);
 
         MutableCatalog catalog = defaultCatalog;
-        if (input.getCatalog() != null) {
-            Name catalogName = input.getCatalog().getUnqualifiedName();
-            if ((catalog = catalogs.get(catalogName)) == null && create)
-                catalogs.put(catalogName, catalog = new MutableCatalog((UnqualifiedName) catalogName));
-        }
+        if (input.getCatalog() != null)
+            catalog = getCatalog(input.getCatalog(), create, false);
 
         if (catalog == null)
             return null;

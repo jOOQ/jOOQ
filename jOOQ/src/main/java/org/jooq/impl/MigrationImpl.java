@@ -373,6 +373,34 @@ final class MigrationImpl extends AbstractScope implements Migration {
         withProperties(() -> lock(() -> execute0(true)));
     }
 
+    /**
+     * [#20827] Verify that there's no failed or interrupted migration that
+     * hasn't been resolved yet. This is a verification of the database state,
+     * not of the migration, so it is performed even without
+     * {@link org.jooq.conf.Settings#isMigrationAutoVerification()}.
+     *
+     * @return The current history record, if any.
+     */
+    private final HistoryRecord verifyResolved() {
+        HistoryRecord currentRecord = history.currentHistoryRecord(false);
+
+        if (currentRecord != null) {
+            switch (currentRecord.getStatus()) {
+                case FAILURE:
+                    throw new DataMigrationVerificationException("Previous migration attempt from " + currentRecord.getMigratedFrom() + " to " + currentRecord.getMigratedTo() + " has failed. Please resolve before migrating.");
+
+                // [#20823] Concurrent migrations are prevented by the migration lock, so
+                //          these states can only be left behind by an interrupted migration
+                case STARTING:
+                case REVERTING:
+                case MIGRATING:
+                    throw new DataMigrationVerificationException("Previous migration attempt from " + currentRecord.getMigratedFrom() + " to " + currentRecord.getMigratedTo() + " was interrupted in status " + currentRecord.getStatus() + ". Please resolve before migrating.");
+            }
+        }
+
+        return currentRecord;
+    }
+
     private final void verify0(DefaultMigrationContext ctx) {
 
         // [#20810] Unrecorded migrations don't have any history to verify
@@ -388,21 +416,9 @@ final class MigrationImpl extends AbstractScope implements Migration {
             return;
         }
 
-        HistoryRecord currentRecord = history.currentHistoryRecord(false);
+        HistoryRecord currentRecord = verifyResolved();
 
         if (currentRecord != null) {
-            switch (currentRecord.getStatus()) {
-                case FAILURE:
-                    throw new DataMigrationVerificationException("Previous migration attempt from " + currentRecord.getMigratedFrom() + " to " + currentRecord.getMigratedTo() + " has failed. Please resolve before migrating.");
-
-                // [#20823] Concurrent migrations are prevented by the migration lock, so
-                //          these states can only be left behind by an interrupted migration
-                case STARTING:
-                case REVERTING:
-                case MIGRATING:
-                    throw new DataMigrationVerificationException("Previous migration attempt from " + currentRecord.getMigratedFrom() + " to " + currentRecord.getMigratedTo() + " was interrupted in status " + currentRecord.getStatus() + ". Please resolve before migrating.");
-            }
-
             Commit currentCommit = commits().get(currentRecord.getMigratedTo());
 
             if (currentCommit == null)
@@ -786,10 +802,14 @@ final class MigrationImpl extends AbstractScope implements Migration {
                 verify0(ctx);
 
             // [#20807] Conflicts are always verified, even without auto verification
-            else
+            // [#20827] Failed or interrupted migrations, too
+            else {
+                verifyResolved();
                 verifyConflicts(ctx);
+            }
 
             init(baseline);
+            Throwable failure = null;
 
             try {
                 listener.migrationStart(ctx);
@@ -895,8 +915,12 @@ final class MigrationImpl extends AbstractScope implements Migration {
                     throw new DataMigrationRedoLogException(record, e);
                 }
             }
+            catch (Throwable e) {
+                failure = e;
+                throw e;
+            }
             finally {
-                listener.migrationEnd(ctx);
+                migrationEnd(listener, ctx, failure);
             }
         });
     }
@@ -917,6 +941,8 @@ final class MigrationImpl extends AbstractScope implements Migration {
             else
                 verifyConflicts(ctx);
 
+            Throwable failure = null;
+
             try {
                 listener.migrationStart(ctx);
 
@@ -925,10 +951,30 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
                 execute(ctx, listener, queries(), false);
             }
+            catch (Throwable e) {
+                failure = e;
+                throw e;
+            }
             finally {
-                listener.migrationEnd(ctx);
+                migrationEnd(listener, ctx, failure);
             }
         });
+    }
+
+    /**
+     * [#20826] Call {@link MigrationListener#migrationEnd(MigrationContext)}
+     * without masking a migration failure, if any.
+     */
+    private static final void migrationEnd(MigrationListener listener, MigrationContext ctx, Throwable failure) throws Throwable {
+        try {
+            listener.migrationEnd(ctx);
+        }
+        catch (Throwable e) {
+            if (failure == null)
+                throw e;
+
+            failure.addSuppressed(e);
+        }
     }
 
     /**

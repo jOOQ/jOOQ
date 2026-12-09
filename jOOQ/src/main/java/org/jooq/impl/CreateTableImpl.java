@@ -497,7 +497,8 @@ implements
                 ctx.visit(unquotedName("Log")).sql("()");
         }
 
-        if (comment != null && !EMULATE_TABLE_COMMENT_IN_BLOCK.contains(ctx.dialect())) {
+        // [#20844] Migrations may omit unsupported comments
+        if (comment != null && !EMULATE_TABLE_COMMENT_IN_BLOCK.contains(ctx.dialect()) && !MigrationCompatibility.omitTableComments(ctx)) {
             ctx.formatSeparator()
                .visit(K_COMMENT).sql(' ');
 
@@ -645,7 +646,9 @@ implements
     }
 
     static void acceptColumnComment(Context<?> ctx, Field<?> field) {
-        if (!field.getComment().isEmpty() && !EMULATE_COLUMN_COMMENT_IN_BLOCK.contains(ctx.dialect()))
+
+        // [#20844] Migrations may omit unsupported comments
+        if (!field.getComment().isEmpty() && !EMULATE_COLUMN_COMMENT_IN_BLOCK.contains(ctx.dialect()) && !MigrationCompatibility.omitColumnComments(ctx))
             ctx.sql(' ').visit(K_COMMENT).sql(' ').visit(inline(field.getComment()));
     }
 

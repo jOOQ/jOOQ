@@ -38,9 +38,9 @@
 package org.jooq.impl;
 
 import static java.lang.Boolean.TRUE;
-import static org.jooq.SQLDialect.*;
 import static java.util.Arrays.asList;
 import static java.util.Collections.unmodifiableList;
+import static org.jooq.conf.MigrationOnUnsupported.IGNORE;
 import static org.jooq.impl.DSL.inline;
 import static org.jooq.impl.DSL.name;
 import static org.jooq.impl.DSL.schema;
@@ -58,7 +58,6 @@ import static org.jooq.tools.StringUtils.isBlank;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -71,14 +70,11 @@ import java.util.Set;
 import org.jooq.Commit;
 import org.jooq.Commits;
 import org.jooq.Configuration;
-import org.jooq.DDLExportConfiguration;
-import org.jooq.DDLFlag;
 import org.jooq.DSLContext;
 import org.jooq.History;
 import org.jooq.HistoryVersion;
-import org.jooq.SQLDialect;
 import org.jooq.Schema;
-import org.jooq.Scope;
+import org.jooq.Query;
 import org.jooq.Table;
 import org.jooq.Version;
 import org.jooq.conf.InterpreterSearchSchema;
@@ -98,12 +94,6 @@ import org.jetbrains.annotations.Nullable;
 class HistoryImpl extends AbstractScope implements History {
 
     private static final JooqLogger log = JooqLogger.getLogger(HistoryImpl.class);
-
-    /**
-     * [#20841] Dialects that don't support <code>COMMENT ON COLUMN</code>
-     * statements, where the history table is created without comments.
-     */
-    static final Set<SQLDialect>    NO_SUPPORT_COMMENT = SQLDialect.supportedBy(CUBRID, DERBY, IGNITE, MARIADB, MYSQL, SQLITE);
 
 
     final DSLContext                ctx;
@@ -386,25 +376,11 @@ class HistoryImpl extends AbstractScope implements History {
         if (!existsHistory()) {
             initSchema();
             log.info("Initialising history table: " + historyCtx.map(HISTORY));
-            historyCtx.meta(HISTORY).ddl(ddlExportConfiguration(historyCtx)).executeBatch();
+
+            // [#20844] The history table can be created without comments in dialects that don't support them
+            for (Query query : historyCtx.meta(HISTORY).ddl().queries())
+                MigrationCompatibility.execute(historyCtx.configuration(), MigrationCompatibility.onUnsupportedComments(historyCtx.configuration(), IGNORE), query);
         }
-    }
-
-    /**
-     * [#20841] The {@link DDLExportConfiguration} to create the history table
-     * with, omitting comments in dialects that don't support them.
-     */
-    static final DDLExportConfiguration ddlExportConfiguration(Scope scope) {
-        DDLExportConfiguration result = new DDLExportConfiguration();
-
-        if (NO_SUPPORT_COMMENT.contains(scope.dialect())) {
-            Set<DDLFlag> flags = EnumSet.noneOf(DDLFlag.class);
-            flags.addAll(result.flags());
-            flags.remove(DDLFlag.COMMENT);
-            result = result.flags(flags);
-        }
-
-        return result;
     }
 
     @Override

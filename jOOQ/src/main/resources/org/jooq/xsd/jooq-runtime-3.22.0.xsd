@@ -1694,6 +1694,10 @@ This setting does not affect any plain SQL usage.]]></jxb:javadoc></jxb:property
         <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[Various <code>migrateTo()</code> methods (e.g. {@link org.jooq.Meta#migrateTo(org.jooq.Meta)}) ignore differences in whitespace, comments, and other non-semantic differences of SQL expressions such as <code>LEFT JOIN</code> vs <code>LEFT OUTER JOIN</code>, e.g. in views, stored functions, default expressions, etc. This flag allows for overriding this behaviour.]]></jxb:javadoc></jxb:property></appinfo></annotation>
       </element>
       
+      <element name="migrationOnUnsupportedComments" type="jooq-runtime:MigrationOnUnsupported" minOccurs="0" maxOccurs="1">
+        <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[Whether migrations should fail on, log, or ignore comments that the dialect doesn't support (e.g. <code>COMMENT ON COLUMN</code> statements, or inline <code>COMMENT</code> clauses of <code>CREATE TABLE</code> and <code>ALTER TABLE .. ADD</code> statements). Unsupported comment statements are skipped, and unsupported inline comment clauses are omitted. If unset, this defaults to {@link org.jooq.conf.MigrationOnUnsupported#FAIL} for migrations, and to {@link org.jooq.conf.MigrationOnUnsupported#IGNORE} for the creation and upgrades of the migration history table.]]></jxb:javadoc></jxb:property></appinfo></annotation>
+      </element>
+      
       <element name="locale" type="string" minOccurs="0" maxOccurs="1">
         <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[The Locale to be used with any locale dependent logic if there is not a more specific locale available. More specific locales include e.g. {@link #getRenderLocale()}, {@link #getParseLocale()}, or {@link #getInterpreterLocale()}.]]></jxb:javadoc></jxb:property></appinfo></annotation>
       </element>
@@ -1930,6 +1934,14 @@ This feature is available in the commercial distribution only.]]></jxb:javadoc><
     <restriction base="string">
       <enumeration value="INCREMENT"/>
       <enumeration value="SCRIPT"/>
+    </restriction>
+  </simpleType>
+
+  <simpleType name="MigrationOnUnsupported">
+    <restriction base="string">
+      <enumeration value="FAIL"/>
+      <enumeration value="LOG"/>
+      <enumeration value="IGNORE"/>
     </restriction>
   </simpleType>
 

@@ -545,6 +545,8 @@ public class Settings
     protected Boolean migrationIgnoreImplicitPrimaryKeyNotNullConstraints = true;
     @XmlElement(defaultValue = "true")
     protected Boolean migrationIgnoreUnparsedDiffs = true;
+    @XmlSchemaType(name = "string")
+    protected MigrationOnUnsupported migrationOnUnsupportedComments;
     @XmlElement(type = String.class)
     @XmlJavaTypeAdapter(LocaleAdapter.class)
     protected Locale locale;
@@ -6981,6 +6983,22 @@ public class Settings
     }
 
     /**
+     * Whether migrations should fail on, log, or ignore comments that the dialect doesn't support (e.g. <code>COMMENT ON COLUMN</code> statements, or inline <code>COMMENT</code> clauses of <code>CREATE TABLE</code> and <code>ALTER TABLE … ADD</code> statements). Unsupported comment statements are skipped, and unsupported inline comment clauses are omitted. If unset, this defaults to {@link org.jooq.conf.MigrationOnUnsupported#FAIL} for migrations, and to {@link org.jooq.conf.MigrationOnUnsupported#IGNORE} for the creation and upgrades of the migration history table.
+     * 
+     */
+    public MigrationOnUnsupported getMigrationOnUnsupportedComments() {
+        return migrationOnUnsupportedComments;
+    }
+
+    /**
+     * Whether migrations should fail on, log, or ignore comments that the dialect doesn't support (e.g. <code>COMMENT ON COLUMN</code> statements, or inline <code>COMMENT</code> clauses of <code>CREATE TABLE</code> and <code>ALTER TABLE … ADD</code> statements). Unsupported comment statements are skipped, and unsupported inline comment clauses are omitted. If unset, this defaults to {@link org.jooq.conf.MigrationOnUnsupported#FAIL} for migrations, and to {@link org.jooq.conf.MigrationOnUnsupported#IGNORE} for the creation and upgrades of the migration history table.
+     * 
+     */
+    public void setMigrationOnUnsupportedComments(MigrationOnUnsupported value) {
+        this.migrationOnUnsupportedComments = value;
+    }
+
+    /**
      * The Locale to be used with any locale dependent logic if there is not a more specific locale available. More specific locales include e.g. {@link #getRenderLocale()}, {@link #getParseLocale()}, or {@link #getInterpreterLocale()}.
      * 
      */
@@ -10440,6 +10458,15 @@ public class Settings
     }
 
     /**
+     * Whether migrations should fail on, log, or ignore comments that the dialect doesn't support (e.g. <code>COMMENT ON COLUMN</code> statements, or inline <code>COMMENT</code> clauses of <code>CREATE TABLE</code> and <code>ALTER TABLE … ADD</code> statements). Unsupported comment statements are skipped, and unsupported inline comment clauses are omitted. If unset, this defaults to {@link org.jooq.conf.MigrationOnUnsupported#FAIL} for migrations, and to {@link org.jooq.conf.MigrationOnUnsupported#IGNORE} for the creation and upgrades of the migration history table.
+     * 
+     */
+    public Settings withMigrationOnUnsupportedComments(MigrationOnUnsupported value) {
+        setMigrationOnUnsupportedComments(value);
+        return this;
+    }
+
+    /**
      * The Locale to be used with any locale dependent logic if there is not a more specific locale available. More specific locales include e.g. {@link #getRenderLocale()}, {@link #getParseLocale()}, or {@link #getInterpreterLocale()}.
      * 
      */
@@ -11065,6 +11092,7 @@ public class Settings
         builder.append("migrationIgnoreUnnamedConstraintDiffs", migrationIgnoreUnnamedConstraintDiffs);
         builder.append("migrationIgnoreImplicitPrimaryKeyNotNullConstraints", migrationIgnoreImplicitPrimaryKeyNotNullConstraints);
         builder.append("migrationIgnoreUnparsedDiffs", migrationIgnoreUnparsedDiffs);
+        builder.append("migrationOnUnsupportedComments", migrationOnUnsupportedComments);
         builder.append("locale", locale);
         builder.append("parseDialect", parseDialect);
         builder.append("parseLocale", parseLocale);
@@ -13183,6 +13211,15 @@ public class Settings
                 return false;
             }
         }
+        if (migrationOnUnsupportedComments == null) {
+            if (other.migrationOnUnsupportedComments!= null) {
+                return false;
+            }
+        } else {
+            if (!migrationOnUnsupportedComments.equals(other.migrationOnUnsupportedComments)) {
+                return false;
+            }
+        }
         if (locale == null) {
             if (other.locale!= null) {
                 return false;
@@ -13743,6 +13780,7 @@ public class Settings
         result = ((prime*result)+((migrationIgnoreUnnamedConstraintDiffs == null)? 0 :migrationIgnoreUnnamedConstraintDiffs.hashCode()));
         result = ((prime*result)+((migrationIgnoreImplicitPrimaryKeyNotNullConstraints == null)? 0 :migrationIgnoreImplicitPrimaryKeyNotNullConstraints.hashCode()));
         result = ((prime*result)+((migrationIgnoreUnparsedDiffs == null)? 0 :migrationIgnoreUnparsedDiffs.hashCode()));
+        result = ((prime*result)+((migrationOnUnsupportedComments == null)? 0 :migrationOnUnsupportedComments.hashCode()));
         result = ((prime*result)+((locale == null)? 0 :locale.hashCode()));
         result = ((prime*result)+((parseDialect == null)? 0 :parseDialect.hashCode()));
         result = ((prime*result)+((parseLocale == null)? 0 :parseLocale.hashCode()));

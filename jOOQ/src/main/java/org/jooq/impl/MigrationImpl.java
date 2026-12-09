@@ -97,6 +97,7 @@ import org.jooq.Schema;
 import org.jooq.Table;
 import org.jooq.Tag;
 import org.jooq.Version;
+import org.jooq.conf.MigrationOnUnsupported;
 import org.jooq.conf.MigrationSchema;
 import org.jooq.exception.DataAccessException;
 import org.jooq.exception.DataMigrationException;
@@ -1082,6 +1083,9 @@ final class MigrationImpl extends AbstractScope implements Migration {
         // TODO: Set the ctx.queriesFrom(), ctx.queriesTo(), and ctx.queries() values
         listener.queriesStart(ctx);
 
+        // [#20844] Unsupported, non-essential features may be ignored
+        MigrationOnUnsupported onUnsupportedComments = MigrationCompatibility.onUnsupportedComments(configuration(), MigrationOnUnsupported.FAIL);
+
         // TODO: Make batching an option: queries().executeBatch();
         Query[] queries = q.queries();
         for (int i = 0; i < queries.length; i++) {
@@ -1090,7 +1094,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
             listener.queryStart(ctx);
 
             try {
-                query.execute();
+                MigrationCompatibility.execute(configuration(), onUnsupportedComments, query);
             }
 
             // [#20829] Attribute the failing statement to its position, and if possible, its commit and file

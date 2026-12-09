@@ -156,6 +156,8 @@ final class Diff extends AbstractScope {
     private final Meta                   meta2;
     private final DDL                    ddl;
     private final DependencyComparator   comparator;
+    private final boolean                ignoreTableComments;
+    private final boolean                ignoreColumnComments;
 
     Diff(Configuration configuration, MigrationConfiguration migrateConf, Meta meta1, Meta meta2) {
         super(initCtx(
@@ -173,6 +175,10 @@ final class Diff extends AbstractScope {
         this.meta2 = meta2;
         this.ddl = new DDL(ctx, exportConf);
         this.comparator = new DependencyComparator();
+
+        // [#20844] Comments that migrations ignore in a dialect can't be expected to be present
+        this.ignoreTableComments = MigrationCompatibility.ignoresTableComments(configuration());
+        this.ignoreColumnComments = MigrationCompatibility.ignoresColumnComments(configuration());
     }
 
     final Queries queries() {
@@ -579,7 +585,7 @@ final class Diff extends AbstractScope {
             String c1 = defaultString(t1.getComment());
             String c2 = defaultString(t2.getComment());
 
-            if (!c1.equals(c2))
+            if (!c1.equals(c2) && !ignoreTableComments)
                 if (v2)
                     r.queries.add(ctx.commentOnView(t2).is(c2));
                 else if (m2)
@@ -975,7 +981,7 @@ final class Diff extends AbstractScope {
             String c1 = defaultString(f1.getComment());
             String c2 = defaultString(f2.getComment());
 
-            if (!c1.equals(c2))
+            if (!c1.equals(c2) && !ignoreColumnComments)
                 r.queries.add(ctx.commentOnColumn(f2).is(c2));
         }
     }

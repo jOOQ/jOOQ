@@ -343,6 +343,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
                 throw new DataMigrationVerificationException("Commit is not available from CommitProvider: " + to().id());
 
             verifyConflicts(ctx);
+            verifyDecrements(ctx);
             verifyValid(ctx);
             return;
         }
@@ -374,8 +375,57 @@ final class MigrationImpl extends AbstractScope implements Migration {
         validateCommitProvider(ctx, to());
         revertUntracked(ctx, null, currentRecord);
         verifyConflicts(ctx);
+        verifyDecrements(ctx);
         verifyValid(ctx);
     }
+
+    /**
+     * [#20821] Verify that the {@link org.jooq.ContentType#DECREMENT} files of
+     * all commits that a forward migration applies revert their commits, such
+     * that wrong decrements are detected when migrating towards a commit, not
+     * only when undoing it.
+     */
+    private final void verifyDecrements(DefaultMigrationContext ctx) {
+
+
+
+
+
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     private final void verifyValid(DefaultMigrationContext ctx) {
         if (!to().valid() && !TRUE.equals(ctx.settings().isMigrationAllowInvalidCommits()))

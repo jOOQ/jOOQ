@@ -66,7 +66,10 @@ final class MigrationsImpl extends AbstractScope implements Migrations {
 
     @Override
     public final History history() {
-        return new HistoryImpl(configuration());
+
+        // [#20842] Like MigrationImpl, look up the history table in Settings.migrationDefaultSchema, if
+        //          no Settings.migrationHistorySchema is configured
+        return new HistoryImpl(HistoryImpl.initCtx(configuration(), configuration().settings().getMigrationDefaultSchema()));
     }
 
     @Override

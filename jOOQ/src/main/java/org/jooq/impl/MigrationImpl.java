@@ -1000,10 +1000,15 @@ final class MigrationImpl extends AbstractScope implements Migration {
                 e.addSuppressed(s);
             }
 
-            if (e.getCause() instanceof DataMigrationException r)
-                throw r;
-            else
-                throw new DataMigrationException("Exception during migration", e);
+            // [#20828] Don't expose the internal redo log exception to users
+            DataMigrationException r = e.getCause() instanceof DataMigrationException d
+                ? d
+                : new DataMigrationException("Exception during migration", e.getCause());
+
+            for (Throwable s : e.getSuppressed())
+                r.addSuppressed(s);
+
+            throw r;
         }
         catch (DataMigrationException e) {
             throw e;

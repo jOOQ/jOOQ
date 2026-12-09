@@ -411,12 +411,13 @@ class HistoryImpl extends AbstractScope implements History {
     public final void resolve(String message) {
         HistoryRecord h = currentHistoryRecord(false);
 
-        if (h != null)
+        // [#20825] Only failed or interrupted migrations can be resolved, not successful ones
+        if (h != null && h.getStatus() != SUCCESS)
             h.setResolution(RESOLVED)
              .setResolutionMessage(message)
              .update();
         else
-            throw new DataMigrationVerificationException("No current history record found to resolve");
+            throw new DataMigrationVerificationException("No failed or interrupted migration found to resolve");
     }
 
     static final record HistoryVersionImpl(History history, Version version, Instant migratedAt) implements HistoryVersion {

@@ -128,6 +128,9 @@ public class DefaultColumnDefinition
 
 
 
+
+
+
         return readonly || isSyntheticReadonlyColumn(column, identity);
     }
 

@@ -146,6 +146,11 @@ public class PostgresTableDefinition extends AbstractTableDefinition {
         Field<String> serialColumnDefault = inline("nextval('%_seq'::regclass)");
         Field<String> generationExpression = COLUMNS.GENERATION_EXPRESSION;
         Field<String> attgenerated = database.is12() ? PG_ATTRIBUTE.ATTGENERATED : inline("s");
+        Field<String> isUpdatable = inline("YES");
+
+
+
+
 
 
 
@@ -184,7 +189,8 @@ public class PostgresTableDefinition extends AbstractTableDefinition {
                     when(COLUMNS.DATA_TYPE.eq(inline("ARRAY")), substring(PG_TYPE.TYPNAME, inline(2)))
                         .else_(COLUMNS.UDT_NAME)
                 ).as(COLUMNS.UDT_NAME),
-                PG_DESCRIPTION.DESCRIPTION)
+                PG_DESCRIPTION.DESCRIPTION,
+                isUpdatable.as("is_updatable"))
             .from(COLUMNS)
             .join(PG_ATTRIBUTE)
                 .on(PG_ATTRIBUTE.ATTNAME.eq(COLUMNS.COLUMN_NAME))
@@ -246,6 +252,9 @@ public class PostgresTableDefinition extends AbstractTableDefinition {
                 record.get(COLUMNS.ORDINAL_POSITION, int.class),
                 type,
                 record.get(COLUMNS.IS_IDENTITY, boolean.class),
+
+                // [#20868] Non-updatable columns are readonly
+                "NO".equals(record.get("is_updatable", String.class)),
                 record.get(PG_DESCRIPTION.DESCRIPTION)
             );
 

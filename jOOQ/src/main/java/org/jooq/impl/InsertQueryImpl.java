@@ -386,6 +386,20 @@ implements
     @SuppressWarnings({ "rawtypes", "unchecked" })
     @Override
     public final void accept(Context<?> ctx) {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         ctx.scopeStart(this);
 
         // [#2682] [#15632] Apply inline derived tables to the target table

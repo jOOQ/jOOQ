@@ -149,6 +149,11 @@ public class PostgresTableDefinition extends AbstractTableDefinition {
         Field<String> generationExpression = COLUMNS.GENERATION_EXPRESSION;
         Field<String> attgenerated = database.attgenerated(PG_ATTRIBUTE.ATTGENERATED);
         Condition columnHidden = falseCondition();
+        Field<String> isUpdatable = inline("YES");
+
+
+
+
 
 
 
@@ -197,6 +202,7 @@ public class PostgresTableDefinition extends AbstractTableDefinition {
                         .else_(COLUMNS.UDT_NAME)
                 ).as(COLUMNS.UDT_NAME),
                 PG_DESCRIPTION.DESCRIPTION,
+                isUpdatable.as("is_updatable"),
                 columnHidden)
             .from(COLUMNS)
             .join(PG_ATTRIBUTE)
@@ -264,6 +270,9 @@ public class PostgresTableDefinition extends AbstractTableDefinition {
                 record.get(COLUMNS.ORDINAL_POSITION, int.class),
                 type,
                 record.get(COLUMNS.IDENTITY_GENERATION, GenerationMode.class),
+
+                // [#20868] Non-updatable columns are readonly
+                "NO".equals(record.get("is_updatable", String.class)),
                 record.get(PG_DESCRIPTION.DESCRIPTION)
             );
 

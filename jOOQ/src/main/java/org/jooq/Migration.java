@@ -120,6 +120,37 @@ public interface Migration extends Scope {
     Queries queries();
 
     /**
+     * Export this migration as SQL, instead of executing it.
+     * <p>
+     * The exported SQL consists of the statements that {@link #execute()}
+     * would run, in execution order:
+     * <ul>
+     * <li>The listener scripts of the migration, if any, at the events where
+     * they're executed.</li>
+     * <li>The statements that revert untracked changes, if
+     * {@link org.jooq.conf.Settings#isMigrationRevertUntracked()} is set.</li>
+     * <li>The {@link #queries()} of the migration, each preceded by a comment
+     * naming its commit and file, if known.</li>
+     * </ul>
+     * <p>
+     * Bind values are inlined and the SQL is formatted, so the export can be
+     * reviewed, and executed manually, e.g. by a DBA. Conflicts and untracked
+     * changes that would prevent the migration from executing are listed as
+     * comments at the top of the export. The export doesn't record the
+     * migration in the migration history. After executing the exported SQL
+     * manually, use {@link #baseline()} to record {@link #to()} as the
+     * installed version.
+     * <p>
+     * Nothing is executed by this method.
+     * <p>
+     * This is EXPERIMENTAL functionality and subject to change in future jOOQ
+     * versions.
+     */
+    @Experimental
+    @NotNull
+    String export();
+
+    /**
      * The conflicts produced by this migration.
      * <p>
      * A migration with conflicts cannot be executed, unless conflicts are

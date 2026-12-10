@@ -41,6 +41,7 @@ import static java.lang.Boolean.FALSE;
 import static java.lang.Boolean.TRUE;
 import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
+import static java.util.Collections.emptyMap;
 import static java.util.Collections.emptySet;
 import static java.util.Collections.unmodifiableList;
 import static java.util.stream.Collectors.joining;
@@ -84,6 +85,7 @@ import org.jooq.Commits;
 import org.jooq.Configuration;
 import org.jooq.Constants;
 import org.jooq.ContextTransactionalRunnable;
+import org.jooq.DSLContext;
 import org.jooq.File;
 import org.jooq.Files;
 import org.jooq.HistoryVersion;
@@ -100,6 +102,7 @@ import org.jooq.Table;
 import org.jooq.Tag;
 import org.jooq.Version;
 import org.jooq.conf.MigrationSchema;
+import org.jooq.conf.SettingsTools;
 import org.jooq.conf.Warning;
 import org.jooq.exception.DataAccessException;
 import org.jooq.exception.DataMigrationException;
@@ -1395,6 +1398,94 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
     private static final String string(Version version) {
         return version.id() + (!isEmpty(version.message()) ? " (" + version.message() + ")" : "");
+    }
+
+    @Override
+    public final String export() {
+        return withProperties(this::export0);
+    }
+
+    /**
+     * [#20850] Export this migration as SQL.
+     */
+    private final String export0() {
+        DSLContext render = configuration().derive(SettingsTools.clone(configuration().settings()).withRenderFormatted(true)).dsl();
+        Map<String, List<File>> listenerScripts = commits() instanceof CommitsImpl c ? c.listenerScripts : emptyMap();
+        StringBuilder sb = new StringBuilder();
+
+        sb.append("-- jOOQ Migrations export\n");
+        sb.append("-- From: ").append(from().id()).append('\n');
+        sb.append("-- To:   ").append(to().id()).append('\n');
+        sb.append("--\n");
+        sb.append("-- This export contains the statements that the migration would execute, in execution order.\n");
+        sb.append("-- It doesn't record the migration in the migration history. After executing it manually,\n");
+        sb.append("-- set a baseline at version ").append(to().id()).append(", e.g. using Migration.baseline().\n");
+
+        for (MigrationConflict conflict : conflicts())
+            sb.append("--\n-- WARNING: Conflict, which prevents the migration from executing: ").append(conflict.message().replace("\n", "\n--   ")).append('\n');
+
+        Queries revert = revertUntracked();
+        boolean revertUntracked = TRUE.equals(configuration().settings().isMigrationRevertUntracked());
+
+        if (revert.queries().length > 0 && !revertUntracked) {
+            sb.append("--\n-- WARNING: There are untracked changes, which prevent the migration from executing:\n");
+
+            for (Query q : untracked())
+                sb.append("--   ").append(render.renderInlined(q).replace("\n", "\n--   ")).append(";\n");
+        }
+
+        sb.append('\n');
+        export(sb, render, listenerScripts, "migrationStart");
+
+        if (revertUntracked && revert.queries().length > 0) {
+            sb.append("-- Revert untracked changes\n");
+            export(sb, render, listenerScripts, revert.queries(), false);
+        }
+
+        Query[] queries = queries().queries();
+
+        if (queries.length == 0)
+            sb.append("-- No statements to execute\n\n");
+        else
+            export(sb, render, listenerScripts, queries, true);
+
+        export(sb, render, listenerScripts, "migrationEnd");
+        return sb.toString();
+    }
+
+    private final void export(StringBuilder sb, DSLContext render, Map<String, List<File>> listenerScripts, Query[] queries, boolean sources) {
+        if (queries.length == 0)
+            return;
+
+        export(sb, render, listenerScripts, "queriesStart");
+
+        for (Query query : queries) {
+            export(sb, render, listenerScripts, "queryStart");
+            String source = sources ? source(query) : null;
+
+            if (source != null)
+                sb.append("-- ").append(source).append('\n');
+
+            sb.append(render.renderInlined(query)).append(";\n\n");
+            export(sb, render, listenerScripts, "queryEnd");
+        }
+
+        export(sb, render, listenerScripts, "queriesEnd");
+    }
+
+    private final void export(StringBuilder sb, DSLContext render, Map<String, List<File>> listenerScripts, String event) {
+        for (File file : listenerScripts.getOrDefault(event, emptyList())) {
+            String content = MigrationProperties.substitute(configuration(), file.path(), file.content()).trim();
+
+            sb.append("-- Listener script (").append(event).append("): ").append(file.path()).append('\n');
+            sb.append(content);
+
+            // A terminator after a trailing line comment would be commented out
+            if (!content.endsWith(";"))
+                sb.append(content.substring(content.lastIndexOf('\n') + 1).contains("--") ? "\n;" : ";");
+
+            sb.append("\n\n");
+        }
     }
 
     @Override

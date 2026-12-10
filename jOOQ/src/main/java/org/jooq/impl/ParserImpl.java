@@ -5369,6 +5369,11 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             do {
                 int p = position();
 
+                // [#20732] Reject PostgreSQL's LIKE clause, rather than parsing
+                //          LIKE as a column name
+                if (parseKeywordIf("LIKE"))
+                    throw notImplemented("CREATE TABLE .. (LIKE ..)", "https://github.com/jOOQ/jOOQ/issues/8860");
+
                 ConstraintTypeStep constraint = parseConstraintNameSpecificationIf();
 
                 if (parsePrimaryKeyClusteredNonClusteredKeywordIf()) {

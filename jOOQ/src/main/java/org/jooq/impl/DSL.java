@@ -31165,7 +31165,7 @@ public class DSL {
      * Truncate a date to the beginning of the day.
      */
     @NotNull
-    @Support({ CUBRID, H2, HSQLDB, POSTGRES })
+    @Support({ CLICKHOUSE, CUBRID, DUCKDB, H2, HSQLDB, POSTGRES, TRINO, YUGABYTEDB })
     public static Field<Date> trunc(Date date) {
         return trunc(date, DatePart.DAY);
     }
@@ -31174,7 +31174,7 @@ public class DSL {
      * Truncate a date to a given datepart.
      */
     @NotNull
-    @Support({ CUBRID, H2, HSQLDB, POSTGRES })
+    @Support({ CLICKHOUSE, CUBRID, DUCKDB, H2, HSQLDB, POSTGRES, TRINO, YUGABYTEDB })
     public static Field<Date> trunc(Date date, DatePart part) {
         return trunc(Tools.field(date), part);
     }
@@ -31183,7 +31183,7 @@ public class DSL {
      * Truncate a date to the beginning of the day.
      */
     @NotNull
-    @Support({ CUBRID, H2, HSQLDB, POSTGRES })
+    @Support({ CLICKHOUSE, CUBRID, DUCKDB, H2, HSQLDB, POSTGRES, TRINO, YUGABYTEDB })
     public static Field<LocalDate> trunc(LocalDate date) {
         return trunc(date, DatePart.DAY);
     }
@@ -31192,7 +31192,7 @@ public class DSL {
      * Truncate a date to a given datepart.
      */
     @NotNull
-    @Support({ CUBRID, H2, HSQLDB, POSTGRES })
+    @Support({ CLICKHOUSE, CUBRID, DUCKDB, H2, HSQLDB, POSTGRES, TRINO, YUGABYTEDB })
     public static Field<LocalDate> trunc(LocalDate date, DatePart part) {
         return trunc(Tools.field(date), part);
     }
@@ -31201,7 +31201,7 @@ public class DSL {
      * Truncate a timestamp to the beginning of the day.
      */
     @NotNull
-    @Support({ CUBRID, H2, HSQLDB, POSTGRES })
+    @Support({ CLICKHOUSE, CUBRID, DUCKDB, H2, HSQLDB, POSTGRES, TRINO, YUGABYTEDB })
     public static Field<Timestamp> trunc(Timestamp timestamp) {
         return trunc(timestamp, DatePart.DAY);
     }
@@ -31210,7 +31210,7 @@ public class DSL {
      * Truncate a timestamp to a given datepart.
      */
     @NotNull
-    @Support({ CUBRID, H2, HSQLDB, POSTGRES })
+    @Support({ CLICKHOUSE, CUBRID, DUCKDB, H2, HSQLDB, POSTGRES, TRINO, YUGABYTEDB })
     public static Field<Timestamp> trunc(Timestamp timestamp, DatePart part) {
         return trunc(Tools.field(timestamp), part);
     }
@@ -31219,7 +31219,7 @@ public class DSL {
      * Truncate a timestamp to the beginning of the day.
      */
     @NotNull
-    @Support({ CUBRID, H2, HSQLDB, POSTGRES })
+    @Support({ CLICKHOUSE, CUBRID, DUCKDB, H2, HSQLDB, POSTGRES, TRINO, YUGABYTEDB })
     public static Field<LocalDateTime> trunc(LocalDateTime timestamp) {
         return trunc(timestamp, DatePart.DAY);
     }
@@ -31228,7 +31228,7 @@ public class DSL {
      * Truncate a timestamp to a given datepart.
      */
     @NotNull
-    @Support({ CUBRID, H2, HSQLDB, POSTGRES })
+    @Support({ CLICKHOUSE, CUBRID, DUCKDB, H2, HSQLDB, POSTGRES, TRINO, YUGABYTEDB })
     public static Field<LocalDateTime> trunc(LocalDateTime timestamp, DatePart part) {
         return trunc(Tools.field(timestamp), part);
     }
@@ -31237,7 +31237,7 @@ public class DSL {
      * Truncate a date or a timestamp to the beginning of the day.
      */
     @NotNull
-    @Support({ CUBRID, H2, HSQLDB, POSTGRES })
+    @Support({ CLICKHOUSE, CUBRID, DUCKDB, H2, HSQLDB, POSTGRES, TRINO, YUGABYTEDB })
     public static <T> Field<T> trunc(Field<T> date) {
         return trunc(date, DatePart.DAY);
     }
@@ -31246,7 +31246,7 @@ public class DSL {
      * Truncate a date or a timestamp to a given datepart.
      */
     @NotNull
-    @Support({ CUBRID, H2, HSQLDB, POSTGRES })
+    @Support({ CLICKHOUSE, CUBRID, DUCKDB, H2, HSQLDB, POSTGRES, TRINO, YUGABYTEDB })
     public static <T> Field<T> trunc(Field<T> date, DatePart part) {
         return new TruncDate<>(date, part);
     }

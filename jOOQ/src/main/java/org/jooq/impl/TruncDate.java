@@ -126,8 +126,43 @@ final class TruncDate<T> extends AbstractField<T> implements UNotYetImplemented 
 //                }
 //            }
 
+            // [jOOQ/jOOQ#18747] ClickHouse's DATE_TRUNC() returns Date for
+            // YEAR, QUARTER, MONTH, WEEK and DateTime for smaller units,
+            // irrespective of the input type, so the result must be cast back
+            case CLICKHOUSE: {
+                switch (part) {
+                    case DECADE:
+                    case CENTURY:
+                    case MILLENNIUM:
+                        acceptDefaultEmulation(ctx);
+                        break familySwitch;
+                }
+
+                ctx.visit(function(N_DATE_TRUNC, getDataType(), inline(part.toKeyword().toString()), date).cast(getDataType()));
+                break;
+            }
+
+            // [jOOQ/jOOQ#18747] These dialects support DATE_TRUNC(), but not
+            // for all of the more exotic date parts
 
 
+
+            case TRINO: {
+                switch (part) {
+                    case DECADE:
+                    case CENTURY:
+                    case MILLENNIUM:
+                        acceptDefaultEmulation(ctx);
+                        break familySwitch;
+                }
+
+                ctx.visit(N_DATE_TRUNC).sql('(').visit(inline(part.toKeyword().toString())).sql(", ").visit(date).sql(')');
+                break;
+            }
+
+
+
+            case DUCKDB:
 
 
             case POSTGRES:
@@ -276,7 +311,11 @@ final class TruncDate<T> extends AbstractField<T> implements UNotYetImplemented 
     private final Field<String> padYear(Context<?> ctx, int length, Field<Integer> year) {
         switch (ctx.family()) {
 
+
+
+
             case HSQLDB:
+            case TRINO:
                 return DSL.lpad(year.cast(VARCHAR(10)), inline(length), inline("0"));
 
             default:

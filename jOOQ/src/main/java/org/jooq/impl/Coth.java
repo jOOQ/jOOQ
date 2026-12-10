@@ -189,9 +189,9 @@ implements
             case MYSQL:
             case POSTGRES:
             case YUGABYTEDB:
-                ctx.visit(idiv(
-                    iadd(DSL.exp(imul(value, two())), one()),
-                    isub(DSL.exp(imul(value, two())), one())
+                ctx.visit(iadd(
+                    one(),
+                    idiv(two(), isub(DSL.exp(imul(value, two())), one()))
                 ));
                 break;
 

@@ -158,7 +158,7 @@ implements
             case MARIADB:
             case MYSQL:
             case YUGABYTEDB:
-                ctx.visit(idiv(DSL.ln(idiv(iadd(one(), value), isub(one(), value))), two()));
+                ctx.visit(idiv(DSL.ln(isub(idiv(two(), isub(one(), value)), one())), two()));
                 break;
 
             default:

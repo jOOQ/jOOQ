@@ -134,7 +134,7 @@ implements
             case CLICKHOUSE:
             case SQLITE:
             case TRINO:
-                ctx.visit(idiv(DSL.cos(value), DSL.sin(value)));
+                ctx.visit(idiv(one(), DSL.tan(value)));
                 break;
 
             default:

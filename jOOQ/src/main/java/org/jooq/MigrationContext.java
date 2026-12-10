@@ -42,6 +42,7 @@ import java.util.Set;
 import org.jooq.conf.Settings;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.ApiStatus.Experimental;
 
 /**
@@ -67,6 +68,18 @@ public interface MigrationContext extends Scope {
      */
     @NotNull
     Set<Schema> migratedSchemas();
+
+    /**
+     * The exception that caused a {@link Migration} to fail, if any.
+     * <p>
+     * This is available on the
+     * {@link MigrationListener#migrationFailure(MigrationContext)} event, and
+     * on the subsequent
+     * {@link MigrationListener#migrationEnd(MigrationContext)} event of a
+     * failed migration. It is <code>null</code> otherwise.
+     */
+    @Nullable
+    Throwable exception();
 
     /**
      * The {@link Commit} from which a {@link Migration} has started.

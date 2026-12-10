@@ -67,6 +67,23 @@ public interface MigrationListener extends EventListener {
     default void migrationEnd(MigrationContext ctx) {}
 
     /**
+     * Invoked when a {@link Migration} fails, before
+     * {@link #migrationEnd(MigrationContext)}.
+     * <p>
+     * The failure is available from {@link MigrationContext#exception()}.
+     * Exceptions thrown from this event don't replace the migration failure,
+     * but are added to it as suppressed exceptions.
+     * <p>
+     * This event is invoked within the migration's transaction, which is
+     * rolled back after the event. Side effects that should persist (e.g.
+     * writing to an audit table) must use a separate transaction or
+     * connection.
+     *
+     * @param ctx The context containing information about the migration.
+     */
+    default void migrationFailure(MigrationContext ctx) {}
+
+    /**
      * Invoked at the start of a set of {@link Queries} that describe a single
      * version increment.
      *

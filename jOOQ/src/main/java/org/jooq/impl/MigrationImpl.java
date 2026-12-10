@@ -985,6 +985,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
             }
             catch (Throwable e) {
                 failure = e;
+                migrationFailure(listener, ctx, e);
                 throw e;
             }
             finally {
@@ -1021,12 +1022,31 @@ final class MigrationImpl extends AbstractScope implements Migration {
             }
             catch (Throwable e) {
                 failure = e;
+                migrationFailure(listener, ctx, e);
                 throw e;
             }
             finally {
                 migrationEnd(listener, ctx, failure);
             }
         });
+    }
+
+    /**
+     * [#20847] Call
+     * {@link MigrationListener#migrationFailure(MigrationContext)} without
+     * masking the migration failure.
+     */
+    private static final void migrationFailure(MigrationListener listener, DefaultMigrationContext ctx, Throwable failure) {
+
+        // The redo log exception is an internal wrapper of the actual failure
+        ctx.exception(failure instanceof DataMigrationRedoLogException && failure.getCause() != null ? failure.getCause() : failure);
+
+        try {
+            listener.migrationFailure(ctx);
+        }
+        catch (Throwable e) {
+            failure.addSuppressed(e);
+        }
     }
 
     /**

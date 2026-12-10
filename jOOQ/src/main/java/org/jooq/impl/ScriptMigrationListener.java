@@ -88,6 +88,11 @@ final class ScriptMigrationListener implements MigrationListener {
     }
 
     @Override
+    public final void migrationFailure(MigrationContext ctx) {
+        execute(ctx, "migrationFailure");
+    }
+
+    @Override
     public final void queriesStart(MigrationContext ctx) {
         execute(ctx, "queriesStart");
     }

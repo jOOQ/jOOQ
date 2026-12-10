@@ -368,6 +368,7 @@ final class CommitsImpl implements Commits {
     static final List<String> LISTENER_EVENTS = asList(
         "migrationStart",
         "migrationEnd",
+        "migrationFailure",
         "queriesStart",
         "queriesEnd",
         "queryStart",

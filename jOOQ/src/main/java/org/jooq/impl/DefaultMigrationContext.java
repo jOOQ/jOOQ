@@ -64,6 +64,7 @@ final class DefaultMigrationContext extends AbstractScope implements MigrationCo
     final boolean     baseline;
 
     Query             query;
+    Throwable         exception;
 
     DefaultMigrationContext(
         Configuration configuration,
@@ -127,6 +128,15 @@ final class DefaultMigrationContext extends AbstractScope implements MigrationCo
 
     final void query(Query q) {
         this.query = q;
+    }
+
+    @Override
+    public final Throwable exception() {
+        return exception;
+    }
+
+    final void exception(Throwable e) {
+        this.exception = e;
     }
 
     @Override

@@ -93,6 +93,15 @@ class MigrationListeners implements MigrationListener {
     }
 
     @Override
+    public final void migrationFailure(MigrationContext ctx) {
+        for (MigrationListener listener : ctx.settings().getMigrationListenerEndInvocationOrder() != REVERSE
+            ? Arrays.asList(listeners)
+            : Tools.reverseIterable(listeners)
+        )
+            listener.migrationFailure(ctx);
+    }
+
+    @Override
     public final void queriesStart(MigrationContext ctx) {
         for (MigrationListener listener : ctx.settings().getMigrationListenerStartInvocationOrder() != REVERSE
             ? Arrays.asList(listeners)

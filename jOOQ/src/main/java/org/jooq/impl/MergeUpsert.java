@@ -816,12 +816,29 @@ implements
 
         if (upsertSelect != null)
             ctx.formatSeparator()
-               .visit(upsertSelect);
+               .visit(upsertSelectWithoutReadonly(ctx));
         else
             ctx.formatSeparator()
                .visit(K_VALUES).sql(" (")
                .visit(wrap(collect(removeReadonly(ctx, getUpsertFields(), getUpsertValues()))))
                .sql(')');
+    }
+
+    /**
+     * [#20865] If readonly columns are removed from the column list, the
+     * upsert SELECT must be reduced to the remaining columns as well.
+     */
+    private final Select<?> upsertSelectWithoutReadonly(Context<?> ctx) {
+
+
+
+
+
+
+
+
+
+        return upsertSelect;
     }
 
     static final Iterable<Field<?>> removeReadonly(Context<?> ctx, List<Field<?>> it) {

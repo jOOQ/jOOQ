@@ -111,7 +111,9 @@ import static org.jooq.impl.TableRecordImpl.withNaturalKeys;
 import static org.jooq.impl.TableRecordImpl.writable;
 import static org.jooq.impl.Tools.EMPTY_FIELD;
 import static org.jooq.impl.Tools.anyMatch;
+import static org.jooq.impl.Tools.collect;
 import static org.jooq.impl.Tools.concat;
+import static org.jooq.impl.Tools.filter;
 import static org.jooq.impl.Tools.fieldName;
 import static org.jooq.impl.Tools.fieldNames;
 import static org.jooq.impl.Tools.isEmpty;
@@ -1529,9 +1531,29 @@ implements
 
 
 
+
+
+
+
+
+
+
+
+
         else
             accept0(ctx);
     }
+
+
+
+
+
+
+
+
+
+
+
 
 
 

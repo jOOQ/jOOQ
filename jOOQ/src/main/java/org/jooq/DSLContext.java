@@ -12870,6 +12870,26 @@ public interface DSLContext extends Scope {
     RowCountQuery setCatalog(Catalog catalog);
 
     /**
+     * The <code>SET LOCK TIMEOUT</code> statement.
+     * <p>
+     * Set the session's lock timeout to a new value.
+     * <p>
+     * The lock timeout is the number of milliseconds a statement waits for a
+     * lock (e.g. a table lock held by another session), before failing. A value
+     * of <code>0</code> means that statements don't wait for locks, and a
+     * negative value means that statements wait indefinitely. Dialects that use
+     * other units or ranges get the closest equivalent, e.g. values are rounded
+     * up to whole seconds in {@link SQLDialect#MYSQL} and
+     * {@link SQLDialect#ORACLE}, where the timeout applies to DDL statements
+     * only.
+     *
+     * @see DSL#setLockTimeout(int)
+     */
+    @NotNull @CheckReturnValue
+    @Support({ H2, MARIADB, MYSQL, POSTGRES, YUGABYTEDB })
+    RowCountQuery setLockTimeout(int lockTimeout);
+
+    /**
      * The <code>SET SCHEMA</code> statement.
      * <p>
      * Set the current schema to a new value.

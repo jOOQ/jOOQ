@@ -12400,6 +12400,32 @@ public class DSL {
     }
 
     /**
+     * The <code>SET LOCK TIMEOUT</code> statement.
+     * <p>
+     * Set the session's lock timeout to a new value.
+     * <p>
+     * The lock timeout is the number of milliseconds a statement waits for a
+     * lock (e.g. a table lock held by another session), before failing. A value
+     * of <code>0</code> means that statements don't wait for locks, and a
+     * negative value means that statements wait indefinitely. Dialects that use
+     * other units or ranges get the closest equivalent, e.g. values are rounded
+     * up to whole seconds in {@link SQLDialect#MYSQL} and
+     * {@link SQLDialect#ORACLE}, where the timeout applies to DDL statements
+     * only.
+     * <p>
+     * Unlike statement construction methods in the {@link DSLContext} API, this
+     * creates an unattached, and thus not directly renderable or executable
+     * statement. It can be used as a subquery or nested in procedural logic.
+     *
+     * @see DSLContext#setLockTimeout(int)
+     */
+    @NotNull @CheckReturnValue
+    @Support({ H2, MARIADB, MYSQL, POSTGRES, YUGABYTEDB })
+    public static org.jooq.RowCountQuery setLockTimeout(int lockTimeout) {
+        return dsl().setLockTimeout(lockTimeout);
+    }
+
+    /**
      * The <code>SET SCHEMA</code> statement.
      * <p>
      * Set the current schema to a new value.

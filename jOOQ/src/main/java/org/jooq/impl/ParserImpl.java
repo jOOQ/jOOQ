@@ -2997,7 +2997,15 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
     private final Query parseSet() {
         parseKeyword("SET");
 
-        if (parseKeywordIf("CATALOG"))
+        // [#20853] SET [SESSION] LOCK_TIMEOUT (H2, PostgreSQL, SQL Server, YugabyteDB)
+        if (parseKeywordIf("LOCK_TIMEOUT") || parseKeywordIf("SESSION LOCK_TIMEOUT"))
+            return parseSetLockTimeout();
+
+        // [#20853] SET [SESSION] [INNODB_]LOCK_WAIT_TIMEOUT (MariaDB, MySQL)
+        else if (parseKeywordIf("LOCK_WAIT_TIMEOUT") || parseKeywordIf("SESSION LOCK_WAIT_TIMEOUT")
+              || parseKeywordIf("INNODB_LOCK_WAIT_TIMEOUT") || parseKeywordIf("SESSION INNODB_LOCK_WAIT_TIMEOUT"))
+            return parseSetLockWaitTimeout();
+        else if (parseKeywordIf("CATALOG"))
             return parseSetCatalog();
         else if (parseKeywordIf("CONSTRAINT", "CONSTRAINTS"))
             return parseSetConstraints();
@@ -3034,6 +3042,94 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
 
     private final Query parseSetCatalog() {
         return dsl.setCatalog(parseCatalogName());
+    }
+
+    /**
+     * [#20853] Parse the H2 / SQL Server <code>SET LOCK_TIMEOUT n</code> syntax,
+     * or the PostgreSQL <code>SET lock_timeout { = | TO } value</code> syntax.
+     */
+    private final Query parseSetLockTimeout() {
+
+        // PostgreSQL: Milliseconds, or a duration string, where 0 waits indefinitely
+        if (parseIf('=') || parseKeywordIf("TO")) {
+            long milliseconds = peek('\'')
+                ? parsePostgresDuration(parseStringLiteral())
+                : parseSignedIntegerLiteral();
+
+            return dsl.setLockTimeout(milliseconds <= 0 ? -1 : lockTimeout(milliseconds));
+        }
+
+        // H2, SQL Server: Milliseconds, where 0 doesn't wait, and negative values wait indefinitely
+        else {
+            long milliseconds = parseSignedIntegerLiteral();
+            return dsl.setLockTimeout(milliseconds < 0 ? -1 : lockTimeout(milliseconds));
+        }
+    }
+
+    /**
+     * [#20853] Parse the MySQL <code>SET [SESSION] lock_wait_timeout = n [,
+     * [SESSION] innodb_lock_wait_timeout = n]</code> syntax, where the
+     * timeouts are in seconds.
+     */
+    private final Query parseSetLockWaitTimeout() {
+        if (!parseIf('='))
+            parse(":=");
+
+        long seconds = parseUnsignedIntegerLiteral();
+
+        // The other timeout of the pair is expected to have the same value
+        if (parseIf(',')) {
+            parseKeywordIf("SESSION");
+
+            if (!parseKeywordIf("LOCK_WAIT_TIMEOUT"))
+                parseKeyword("INNODB_LOCK_WAIT_TIMEOUT");
+
+            if (!parseIf('='))
+                parse(":=");
+
+            parseUnsignedIntegerLiteral();
+        }
+
+        return dsl.setLockTimeout(lockTimeout(seconds * 1000L));
+    }
+
+    /**
+     * [#20853] Parse the Oracle <code>ALTER SESSION SET DDL_LOCK_TIMEOUT = n</code>
+     * syntax, where the timeout is in seconds.
+     */
+    private final Query parseAlterSessionSetDDLLockTimeout() {
+        parse('=');
+        return dsl.setLockTimeout(lockTimeout(parseUnsignedIntegerLiteral() * 1000L));
+    }
+
+    private final int lockTimeout(long milliseconds) {
+
+        // Timeouts that can't be represented, e.g. MySQL's maximum, are treated as indefinite
+        return milliseconds > Integer.MAX_VALUE ? -1 : (int) milliseconds;
+    }
+
+    private static final java.util.regex.Pattern P_POSTGRES_DURATION = java.util.regex.Pattern.compile("(?i)\\s*(\\d+)\\s*(us|ms|s|min|h|d)?\\s*");
+
+    /**
+     * [#20853] Parse a PostgreSQL duration in milliseconds, e.g. <code>'5s'</code>.
+     */
+    private final long parsePostgresDuration(String duration) {
+        java.util.regex.Matcher m = P_POSTGRES_DURATION.matcher(duration);
+
+        if (!m.matches())
+            throw exception("Unsupported duration: " + duration);
+
+        long value = Long.parseLong(m.group(1));
+        String unit = m.group(2) == null ? "ms" : m.group(2).toLowerCase();
+
+        switch (unit) {
+            case "us":  return (value + 999L) / 1000L;
+            case "s":   return value * 1000L;
+            case "min": return value * 60000L;
+            case "h":   return value * 3600000L;
+            case "d":   return value * 86400000L;
+            default:    return value;
+        }
     }
 
     private final Query parseUse() {
@@ -5176,7 +5272,13 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
     }
 
     private final Query parseAlterSession() {
-        parseKeyword("SET CURRENT_SCHEMA");
+        parseKeyword("SET");
+
+        // [#20853] Oracle's DDL lock timeout
+        if (parseKeywordIf("DDL_LOCK_TIMEOUT"))
+            return parseAlterSessionSetDDLLockTimeout();
+
+        parseKeyword("CURRENT_SCHEMA");
         parse('=');
         return dsl.setSchema(parseSchemaName());
     }

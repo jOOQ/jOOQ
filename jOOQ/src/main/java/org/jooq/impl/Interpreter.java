@@ -325,6 +325,10 @@ final class Interpreter {
         else if (query instanceof RefreshMaterializedView)
             ;
 
+        // [#20853] Session settings don't affect the schema
+        else if (query instanceof QOM.SetLockTimeout)
+            ;
+
         else if (query instanceof SetCommand q)
             accept0(q);
 

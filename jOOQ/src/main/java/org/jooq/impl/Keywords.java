@@ -138,6 +138,7 @@ final class Keywords {
     static final Keyword K_DAY_MICROSECOND          = keyword("day_microsecond");
     static final Keyword K_DAY_MILLISECOND          = keyword("day_millisecond");
     static final Keyword K_DAY_TO_SECOND            = keyword("day to second");
+    static final Keyword K_DDL_LOCK_TIMEOUT         = keyword("ddl_lock_timeout");
     static final Keyword K_DECLARE                  = keyword("declare");
     static final Keyword K_DEFAULT                  = keyword("default");
     static final Keyword K_DEFAULT_VALUES           = keyword("default values");
@@ -243,6 +244,7 @@ final class Keywords {
     static final Keyword K_INDEX                    = keyword("index");
     static final Keyword K_INITIALLY                = keyword("initially");
     static final Keyword K_INLINE                   = keyword("inline");
+    static final Keyword K_INNODB_LOCK_WAIT_TIMEOUT = keyword("innodb_lock_wait_timeout");
     static final Keyword K_INOUT                    = keyword("inout");
     static final Keyword K_INSERT                   = keyword("insert");
     static final Keyword K_INSTEAD                  = keyword("instead");
@@ -280,6 +282,8 @@ final class Keywords {
     static final Keyword K_LIMIT                    = keyword("limit");
     static final Keyword K_LOCAL                    = keyword("local");
     static final Keyword K_LOCK_IN_SHARE_MODE       = keyword("lock in share mode");
+    static final Keyword K_LOCK_TIMEOUT             = keyword("lock_timeout");
+    static final Keyword K_LOCK_WAIT_TIMEOUT        = keyword("lock_wait_timeout");
     static final Keyword K_LOOP                     = keyword("loop");
     static final Keyword K_MATCH                    = keyword("match");
     static final Keyword K_MATCHED                  = keyword("matched");

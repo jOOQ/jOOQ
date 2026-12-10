@@ -4728,6 +4728,11 @@ public class DefaultDSLContext extends AbstractScope implements DSLContext, Seri
     }
 
     @Override
+    public org.jooq.RowCountQuery setLockTimeout(int lockTimeout) {
+        return new SetLockTimeout(configuration(), lockTimeout);
+    }
+
+    @Override
     public org.jooq.RowCountQuery setSchema(@Stringly.Name String schema) {
         return new SetSchema(configuration(), DSL.schema(DSL.name(schema)));
     }

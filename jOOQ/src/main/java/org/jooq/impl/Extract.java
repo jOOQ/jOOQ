@@ -433,6 +433,19 @@ final class Extract<T> extends AbstractField<T> implements QOM.Extract<T> {
                 }
                 break;
 
+            // [jOOQ/jOOQ#18747] The default emulation produces DOUBLE values
+            // in DuckDB, as "/" isn't an integer division there
+            case DUCKDB:
+                switch (datePart) {
+                    case CENTURY:
+                    case DECADE:
+                    case MILLENNIUM:
+                    case QUARTER:
+                        acceptNativeFunction(ctx);
+                        return;
+                }
+                break;
+
             case HSQLDB:
                 switch (datePart) {
                     case EPOCH:

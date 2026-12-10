@@ -393,6 +393,19 @@ implements
     @Override
     public final void accept(Context<?> ctx) {
 
+
+
+
+
+
+
+
+
+
+
+
+
+
         // [#15506] Transform the statement if UDT paths have to be emulated
         FieldMapsForInsert.OrSelect ei = insertMaps.emulateUDTPaths(ctx, select);
         FieldMapForUpdate eu = updateMap.emulateUDTPaths(ctx);

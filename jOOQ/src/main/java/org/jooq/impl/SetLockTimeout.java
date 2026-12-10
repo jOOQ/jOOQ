@@ -167,19 +167,18 @@ implements
     // -------------------------------------------------------------------------
 
     @Override
-    public final Integer $lockTimeout() {
+    public final int $lockTimeout() {
         return lockTimeout;
     }
 
     @Override
-    public final QOM.SetLockTimeout $lockTimeout(Integer newValue) {
+    public final QOM.SetLockTimeout $lockTimeout(int newValue) {
         return $constructor().apply(newValue);
     }
 
     public final Function1<? super Integer, ? extends QOM.SetLockTimeout> $constructor() {
         return (a1) -> new SetLockTimeout(configuration(), a1);
     }
-
 
 
 

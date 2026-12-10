@@ -81,6 +81,7 @@ import static org.jooq.impl.DSL.when;
 import static org.jooq.impl.Default.patchDefaultForUpdate;
 import static org.jooq.impl.Keywords.K_ROW;
 import static org.jooq.impl.Names.N_T;
+import static org.jooq.impl.Tools.allMatch;
 import static org.jooq.impl.Tools.anyMatch;
 import static org.jooq.impl.Tools.apply;
 import static org.jooq.impl.Tools.collect;
@@ -108,6 +109,7 @@ import java.util.function.Function;
 
 import org.jooq.Clause;
 import org.jooq.Condition;
+import org.jooq.Configuration;
 import org.jooq.Context;
 import org.jooq.Field;
 import org.jooq.FieldOrRow;
@@ -184,6 +186,9 @@ extends
             for (Entry<FieldOrRow, FieldOrRowOrSelect> entry : flattenEntrySet(entrySet(), true)) {
                 FieldOrRow key = entry.getKey();
                 FieldOrRowOrSelect value = entry.getValue();
+
+
+
 
 
 
@@ -403,6 +408,18 @@ extends
         else
             return super.put(key, value);
     }
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

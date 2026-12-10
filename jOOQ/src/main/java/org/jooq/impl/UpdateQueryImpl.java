@@ -934,7 +934,13 @@ implements
         if (!condition.hasWhere())
             executeWithoutWhere("UPDATE without WHERE", getExecuteUpdateWithoutWhere(configuration().settings()));
 
-        return updateMap.size() > 0;
+        return updateMap.size() > 0
+
+
+
+
+
+            ;
     }
 
     @Override

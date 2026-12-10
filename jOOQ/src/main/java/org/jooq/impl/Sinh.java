@@ -78,6 +78,8 @@ implements
     QOM.Sinh
 {
 
+    static final Set<SQLDialect> NO_SUPPORT_NATIVE = SQLDialect.supportedUntil();
+
     final Field<? extends Number> value;
 
     Sinh(
@@ -134,6 +136,16 @@ implements
 
 
 
+            case POSTGRES: {
+
+
+
+
+
+                ctx.visit(function(N_SINH, getDataType(), value));
+                break;
+            }
+
 
 
 
@@ -151,7 +163,6 @@ implements
             case HSQLDB:
             case MARIADB:
             case MYSQL:
-            case POSTGRES:
             case TRINO:
             case YUGABYTEDB:
                 ctx.visit(idiv(

@@ -78,6 +78,8 @@ implements
     QOM.Cosh
 {
 
+    static final Set<SQLDialect> NO_SUPPORT_NATIVE = SQLDialect.supportedUntil();
+
     final Field<? extends Number> value;
 
     Cosh(
@@ -134,6 +136,16 @@ implements
 
 
 
+            case POSTGRES: {
+
+
+
+
+
+                ctx.visit(function(N_COSH, getDataType(), value));
+                break;
+            }
+
 
 
 
@@ -152,7 +164,6 @@ implements
             case HSQLDB:
             case MARIADB:
             case MYSQL:
-            case POSTGRES:
             case YUGABYTEDB:
                 ctx.visit(idiv(
                     iadd(

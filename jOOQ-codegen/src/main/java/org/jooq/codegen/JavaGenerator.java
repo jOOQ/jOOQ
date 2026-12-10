@@ -12701,6 +12701,11 @@ public class JavaGenerator extends AbstractGenerator {
 
 
 
+
+
+
+
+
             // [#5291] Some dialects report valid SQL expressions (e.g. PostgreSQL), others
             //         report actual values (e.g. MySQL).
             if (dataType.defaulted())

@@ -166,6 +166,7 @@ import org.jooq.TableField;
 // ...
 import org.jooq.UniqueKey;
 import org.jooq.conf.WriteIfReadonly;
+import org.jooq.exception.DataAccessException;
 import org.jooq.impl.FieldMapForUpdate.SetClause;
 import org.jooq.impl.QOM.Insert;
 import org.jooq.impl.QOM.UnmodifiableList;
@@ -865,6 +866,18 @@ implements
 
         if (select != null) {
             Set<Field<?>> keysFlattened = insertMaps.keysFlattened(ctx, GeneratorStatementType.INSERT);
+
+
+
+
+
+
+
+
+
+
+
+
 
             // [#2995] Prevent the generation of wrapping parentheses around the
             //         INSERT .. SELECT statement's SELECT because they would be

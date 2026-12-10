@@ -274,6 +274,9 @@ implements
 
 
 
+
+
+
         return readonly || isSyntheticReadonlyColumn(column, identity);
     }
 

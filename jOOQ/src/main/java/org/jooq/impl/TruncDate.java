@@ -160,9 +160,23 @@ final class TruncDate<T> extends AbstractField<T> implements UNotYetImplemented 
                 break;
             }
 
+            // [jOOQ/jOOQ#18747] DuckDB's DATE_TRUNC() truncates CENTURY and
+            // MILLENNIUM to years 1900, 2000, etc. rather than 1901, 2001, etc.
+            // (unlike PostgreSQL, or DuckDB's own EXTRACT())
+            case DUCKDB: {
+                switch (part) {
+                    case CENTURY:
+                    case MILLENNIUM:
+                        acceptDefaultEmulation(ctx);
+                        break familySwitch;
+                }
+
+                ctx.visit(N_DATE_TRUNC).sql('(').visit(inline(part.toKeyword().toString())).sql(", ").visit(date).sql(')');
+                break;
+            }
 
 
-            case DUCKDB:
+
 
 
             case POSTGRES:

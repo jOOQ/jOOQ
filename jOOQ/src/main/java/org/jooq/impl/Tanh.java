@@ -78,6 +78,8 @@ implements
     QOM.Tanh
 {
 
+    static final Set<SQLDialect> NO_SUPPORT_NATIVE = SQLDialect.supportedUntil();
+
     final Field<? extends Number> value;
 
     Tanh(
@@ -133,6 +135,16 @@ implements
 
 
 
+            case POSTGRES: {
+
+
+
+
+
+                ctx.visit(function(N_TANH, getDataType(), value));
+                break;
+            }
+
 
 
 
@@ -150,7 +162,6 @@ implements
             case HSQLDB:
             case MARIADB:
             case MYSQL:
-            case POSTGRES:
             case YUGABYTEDB:
                 ctx.visit(idiv(
                     isub(DSL.exp(imul(value, two())), one()),

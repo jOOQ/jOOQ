@@ -49,6 +49,7 @@ import java.util.function.Predicate;
 
 import org.jooq.Catalog;
 import org.jooq.Check;
+import org.jooq.DataType;
 import org.jooq.Domain;
 import org.jooq.Field;
 import org.jooq.ForeignKey;

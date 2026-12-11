@@ -95,6 +95,14 @@ final class DomainDataType<T> extends DefaultDataType<T> {
         this.baseType = baseType;
     }
 
+    /**
+     * [#20894] The type this domain is based on, which may itself be a domain
+     * type or a UDT.
+     */
+    final DataType<T> baseType() {
+        return baseType;
+    }
+
     @Override
     DefaultDataType<T> construct(
         Integer newPrecision,

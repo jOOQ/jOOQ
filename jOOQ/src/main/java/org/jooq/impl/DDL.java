@@ -68,7 +68,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -103,6 +105,7 @@ import org.jooq.ForeignKey;
 import org.jooq.Index;
 import org.jooq.Key;
 import org.jooq.Meta;
+import org.jooq.Name;
 import org.jooq.Named;
 // ...
 import org.jooq.Queries;
@@ -668,6 +671,15 @@ final class DDL {
                 for (DataType<? extends EnumType> e : sortIf(schema.getEnums(), !configuration.respectEnumOrder()))
                     queries.add(createEnum(e));
 
+        // [#20894] Domains, UDTs, and sequences may be referenced by tables and views (e.g. as column data types,
+        //          or in DEFAULT expressions), so they're created before them.
+        queries.addAll(createDomainsAndUDTs(schemas));
+
+        if (configuration.flags().contains(SEQUENCE))
+            for (Schema schema : schemas)
+                for (Sequence<?> sequence : sortIf(schema.getSequences(), !configuration.respectSequenceOrder()))
+                    queries.add(createSequence(sequence));
+
         // [#15291] There exist some corner cases where inline constraints don't work, including when there's an
         //          explicit or implicit CONSTRAINT .. USING INDEX clause where an index has to be created before
         //          the constraint.
@@ -709,21 +721,6 @@ final class DDL {
                     for (Constraint constraint : foreignKeys(table))
                         queries.add(ctx.alterTable(table).add(constraint));
 
-        if (configuration.flags().contains(UDT))
-            for (Schema schema : schemas)
-                for (UDT<?> udt : sortIf(schema.getUDTs(), !configuration.respectUDTOrder()))
-                    queries.add(createType(udt));
-
-        if (configuration.flags().contains(DOMAIN))
-            for (Schema schema : schemas)
-                for (Domain<?> domain : sortIf(schema.getDomains(), !configuration.respectDomainOrder()))
-                    queries.add(createDomain(domain));
-
-        if (configuration.flags().contains(SEQUENCE))
-            for (Schema schema : schemas)
-                for (Sequence<?> sequence : sortIf(schema.getSequences(), !configuration.respectSequenceOrder()))
-                    queries.add(createSequence(sequence));
-
         if (configuration.flags().contains(COMMENT))
             for (Schema schema : schemas)
                 for (Table<?> table : sortIf(schema.getTables(), !configuration.respectTableOrder()))
@@ -747,6 +744,92 @@ final class DDL {
 
 
         return ctx.queries(queries);
+    }
+
+    /**
+     * [#20894] Create domains and UDTs in dependency order.
+     * <p>
+     * Domains may be based on other domains or on UDTs, and UDT attributes may
+     * reference domains or other UDTs. Domains are created before UDTs, unless
+     * they depend on a UDT (or a domain) that has to be created first.
+     */
+    private final List<Query> createDomainsAndUDTs(List<Schema> schemas) {
+        Map<String, Named> objects = new LinkedHashMap<>();
+
+        if (configuration.flags().contains(DOMAIN))
+            for (Schema schema : schemas)
+                for (Domain<?> domain : sortIf(schema.getDomains(), !configuration.respectDomainOrder()))
+                    objects.putIfAbsent(typeKey(domain.getSchema(), domain.getName()), domain);
+
+        if (configuration.flags().contains(UDT))
+            for (Schema schema : schemas)
+                for (UDT<?> udt : sortIf(schema.getUDTs(), !configuration.respectUDTOrder()))
+                    objects.putIfAbsent(typeKey(udt.getSchema(), udt.getName()), udt);
+
+        List<Query> result = new ArrayList<>();
+        Set<Named> visited = new HashSet<>();
+
+        for (Named object : objects.values())
+            createDomainOrUDT(object, objects, visited, result);
+
+        return result;
+    }
+
+    private final void createDomainOrUDT(Named object, Map<String, Named> objects, Set<Named> visited, List<Query> result) {
+
+        // Objects that have already been created, or cyclic dependencies, which can't be resolved
+        if (!visited.add(object))
+            return;
+
+        if (object instanceof Domain<?> domain) {
+            DataType<?> type = domain.getDataType();
+
+            // [#20894] A domain's own type is wrapped in a DomainDataType, whose getDomain() is the domain itself.
+            //          The dependency is the type the domain is based on. Copies of a domain (e.g. in a Snapshot)
+            //          may wrap the original domain's DomainDataType again, so unwrap all such layers.
+            while (type instanceof DomainDataType<?> d && d.getDomain().getQualifiedName().equals(domain.getQualifiedName()))
+                type = d.baseType();
+
+            createDomainOrUDTDependency(type, domain.getSchema(), objects, visited, result);
+            result.add(createDomain(domain));
+        }
+        else if (object instanceof UDT<?> udt) {
+            for (Field<?> field : udt.fields())
+                createDomainOrUDTDependency(field.getDataType(), udt.getSchema(), objects, visited, result);
+
+            result.add(createType(udt));
+        }
+    }
+
+    private final void createDomainOrUDTDependency(DataType<?> type, Schema referencing, Map<String, Named> objects, Set<Named> visited, List<Query> result) {
+        while (type.isArray() && type.getArrayComponentDataType() != null)
+            type = type.getArrayComponentDataType();
+
+        Named dependency;
+        Domain<?> domain = type.getDomain();
+
+        if (domain != null) {
+            dependency = objects.get(typeKey(domain.getSchema(), domain.getName()));
+        }
+        else {
+
+            // Unqualified type references are relative to the referencing object's schema
+            Name name = type.getQualifiedName();
+            dependency = name.qualified()
+                ? objects.get(typeKey(name.qualifier().last(), name.last()))
+                : objects.get(typeKey(referencing, name.last()));
+        }
+
+        if (dependency != null)
+            createDomainOrUDT(dependency, objects, visited, result);
+    }
+
+    private static final String typeKey(Schema schema, String name) {
+        return typeKey(schema == null ? "" : schema.getName(), name);
+    }
+
+    private static final String typeKey(String schema, String name) {
+        return (schema == null ? "" : schema.toUpperCase()) + '.' + (name == null ? "" : name.toUpperCase());
     }
 
     private final boolean inlineForeignKeyDefinitions() {

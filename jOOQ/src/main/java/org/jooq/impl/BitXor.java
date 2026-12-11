@@ -174,7 +174,6 @@ implements
                 break;
 
             default:
-                ctx.sql('(');
                 SQL op = Expression.HASH_OP_FOR_BIT_XOR.contains(ctx.dialect()) ? Operators.OP_NUM : Operators.OP_HAT;
                 Expression.acceptAssociative(
                     ctx,
@@ -183,7 +182,6 @@ implements
                     c -> c.sql(' '),
                     Expression.Associativity.BOTH
                 );
-                ctx.sql(')');
                 break;
         }
     }

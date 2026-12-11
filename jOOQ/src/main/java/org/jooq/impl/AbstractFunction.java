@@ -40,9 +40,11 @@ package org.jooq.impl;
 import static org.jooq.impl.Tools.camelCase;
 import static org.jooq.impl.Tools.getMappedSchema;
 import static org.jooq.impl.Tools.isComplex;
+import static org.jooq.impl.Tools.visitUnparenthesised;
 
 import org.jooq.Context;
 import org.jooq.DataType;
+import org.jooq.Field;
 import org.jooq.Name;
 import org.jooq.QueryPart;
 import org.jooq.Schema;
@@ -76,14 +78,30 @@ abstract class AbstractFunction<T> extends AbstractField<T> implements QOM.Funct
             default: {
                 acceptFunctionName(ctx, applySchemaMapping, getQualifiedName());
 
+                // [#20895] Function arguments don't need to be parenthesised
+                QueryPart a = unparenthesisedArguments(args);
+
                 if (ctx.format() && isComplex(ctx, args))
-                    ctx.sqlIndentStart('(').visit(args).sqlIndentEnd(')');
+                    ctx.sqlIndentStart('(').visit(a).sqlIndentEnd(')');
                 else
-                    ctx.sql('(').visit(args).sql(')');
+                    ctx.sql('(').visit(a).sql(')');
 
                 break;
             }
         }
+    }
+
+    /**
+     * [#20895] Render function arguments without any excess parentheses, e.g.
+     * <code>f(a + b)</code> instead of <code>f((a + b))</code>.
+     */
+    private static final QueryPart unparenthesisedArguments(QueryPart args) {
+        if (args instanceof Field)
+            return CustomQueryPart.of(c -> visitUnparenthesised(c, args));
+        else if (args instanceof QueryPartListView<?> l)
+            return QueryPartCollectionView.wrap(l, Tools::visitUnparenthesised);
+        else
+            return args;
     }
 
     static void acceptFunctionName(Context<?> ctx, boolean applySchemaMapping, Name name) {

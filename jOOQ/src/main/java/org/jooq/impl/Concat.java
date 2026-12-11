@@ -44,6 +44,7 @@ import static org.jooq.impl.ExpressionOperator.CONCAT;
 import static org.jooq.impl.Names.N_CONCAT;
 import static org.jooq.impl.Tools.EMPTY_FIELD;
 import static org.jooq.impl.Tools.castAllIfNeeded;
+import static org.jooq.impl.Tools.visitDelegate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -75,7 +76,7 @@ final class Concat extends AbstractField<String> implements QOM.Concat {
             return;
         }
         else if (arguments.length == 1) {
-            ctx.visit(arguments[0]);
+            visitDelegate(ctx, this, arguments[0]);
             return;
         }
 
@@ -105,15 +106,15 @@ final class Concat extends AbstractField<String> implements QOM.Concat {
 
         }
 
-        ctx.sql('(');
         Expression.acceptAssociative(
             ctx,
+            this,
             (QOM.UOperator2) toExpression(op, cast),
             op.toQueryPart(),
             c -> c.sql(' '),
-            Expression.Associativity.BOTH
+            Expression.Associativity.BOTH,
+            false
         );
-        ctx.sql(')');
     }
 
     private final List<Field<String>> cast(Context<?> ctx) {

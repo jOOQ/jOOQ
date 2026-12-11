@@ -48,6 +48,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.util.UUID;
 
+import org.jooq.Configuration;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record;
@@ -83,6 +84,12 @@ final class MigrationLock {
      */
     private static final ThreadLocal<String> HELD   = new ThreadLocal<>();
 
+    /**
+     * [#9506] The internal flag muting the {@link org.jooq.tools.LoggerListener}'s
+     * logging of expected exceptions.
+     */
+    private static final String           MUTE      = "org.jooq.tools.LoggerListener.exception.mute";
+
     private MigrationLock() {}
 
     /**
@@ -117,10 +124,14 @@ final class MigrationLock {
         int timeout = setting == null ? 60 : Math.max(0, setting);
         long deadline = System.currentTimeMillis() + 1000L * timeout;
         boolean logged = false;
+        DSLContext muted = muted(ctx);
 
         for (;;) {
             try {
-                ctx.transaction(c -> c.dsl()
+
+                // [#20811] A constraint violation is expected here when the lock is held by
+                //          another migration, so don't let the LoggerListener log it.
+                muted.transaction(c -> c.dsl()
                     .insertInto(LOCK)
                     .columns(ID, LOCKED_AT, LOCKED_BY)
                     .values(1, new Timestamp(ctx.configuration().clock().millis()), holder)
@@ -141,8 +152,12 @@ final class MigrationLock {
             Record2<String, Timestamp> current = ctx.select(LOCKED_BY, LOCKED_AT).from(LOCK).where(ID.eq(inline(1))).fetchOne();
 
             // The lock was released in the meantime
-            if (current == null)
+            if (current == null) {
+                if (log.isDebugEnabled())
+                    log.debug("Migration lock could not be acquired, but was released in the meantime. Retrying", holder);
+
                 continue;
+            }
 
             long remaining = deadline - System.currentTimeMillis();
 
@@ -167,6 +182,9 @@ final class MigrationLock {
                        .replace("{table}", ctx.render(LOCK))
                 );
 
+            if (log.isDebugEnabled())
+                log.debug("Migration lock could not be acquired", "Held by " + current.value1() + " since " + current.value2() + ". Retrying for at most " + remaining + "ms");
+
             if (!logged && log.isInfoEnabled()) {
                 log.info("Waiting for migration lock held by " + current.value1() + " since " + current.value2());
                 logged = true;
@@ -184,12 +202,22 @@ final class MigrationLock {
 
     private static final void release(DSLContext ctx, String holder) {
         try {
-            ctx.transaction(c -> c.dsl().deleteFrom(LOCK).where(ID.eq(inline(1))).and(LOCKED_BY.eq(holder)).execute());
+
+            // [#20811] The lock table may have been dropped in the meantime, so don't let the
+            //          LoggerListener log the resulting exception, which is handled below.
+            muted(ctx).transaction(c -> c.dsl().deleteFrom(LOCK).where(ID.eq(inline(1))).and(LOCKED_BY.eq(holder)).execute());
 
             if (log.isDebugEnabled())
                 log.debug("Released migration lock", holder);
         }
         catch (RuntimeException e) {
+            if (!exists(ctx)) {
+                if (log.isDebugEnabled())
+                    log.debug("Migration lock table " + ctx.render(LOCK) + " doesn't exist anymore. Nothing to release", holder);
+
+                return;
+            }
+
             log.warn("Could not release the migration lock held by " + holder + ". Please release it with Migrations.releaseLock(), the jooq-migrations:releaseLock Maven goal, or manually with: DELETE FROM " + ctx.render(LOCK), e);
         }
     }
@@ -225,8 +253,14 @@ final class MigrationLock {
         if (exists(ctx))
             return;
 
+        if (log.isDebugEnabled())
+            log.debug("Migration lock table " + ctx.render(LOCK) + " doesn't exist yet. Initialising");
+
         try {
-            ctx.transaction(c -> c.dsl()
+
+            // [#20811] Concurrent initialisation is expected to fail, so don't let the
+            //          LoggerListener log the exception, which is handled below.
+            muted(ctx).transaction(c -> c.dsl()
                 .createTableIfNotExists(LOCK)
                 .columns(ID, LOCKED_AT, LOCKED_BY)
                 .primaryKey(ID)
@@ -238,7 +272,21 @@ final class MigrationLock {
         catch (RuntimeException e) {
             if (!exists(ctx))
                 throw e;
+
+            if (log.isDebugEnabled())
+                log.debug("Migration lock table " + ctx.render(LOCK) + " was initialised concurrently by another migration");
         }
+    }
+
+    /**
+     * A derived context that doesn't let the {@link org.jooq.tools.LoggerListener}
+     * log the exceptions of its statements, for statements whose failure is
+     * expected and handled.
+     */
+    private static final DSLContext muted(DSLContext ctx) {
+        Configuration c = ctx.configuration().derive();
+        c.data(MUTE, true);
+        return c.dsl();
     }
 
     private static final boolean exists(DSLContext ctx) {

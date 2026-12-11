@@ -199,8 +199,18 @@ final class Snapshot extends AbstractMeta {
 
     private class SnapshotDomain<T> extends DomainImpl<T> {
         SnapshotDomain(SnapshotSchema schema, Domain<T> domain) {
-            super(schema, domain.getQualifiedName(), domain.getCommentPart(), domain.getDataType(), domain.getChecks().toArray(EMPTY_CHECK));
+            super(schema, domain.getQualifiedName(), domain.getCommentPart(), baseType(domain), domain.getChecks().toArray(EMPTY_CHECK));
         }
+    }
+
+    /**
+     * [#20896] A domain's {@link Domain#getDataType()} is the domain's own
+     * {@link DomainDataType}, wrapping the type the domain is based on. The copy
+     * has to be based on that same type, not on the original domain.
+     */
+    private static final <T> DataType<T> baseType(Domain<T> domain) {
+        DataType<T> type = domain.getDataType();
+        return type instanceof DomainDataType<T> d && d.getDomain() == domain ? d.baseType() : type;
     }
 
     private class SnapshotTable<R extends Record> extends TableImpl<R> {

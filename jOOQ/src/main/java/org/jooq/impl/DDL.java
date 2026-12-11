@@ -749,9 +749,8 @@ final class DDL {
             DataType<?> type = domain.getDataType();
 
             // [#20894] A domain's own type is wrapped in a DomainDataType, whose getDomain() is the domain itself.
-            //          The dependency is the type the domain is based on. Copies of a domain (e.g. in a Snapshot)
-            //          may wrap the original domain's DomainDataType again, so unwrap all such layers.
-            while (type instanceof DomainDataType<?> d && d.getDomain().getQualifiedName().equals(domain.getQualifiedName()))
+            //          The dependency is the type the domain is based on.
+            if (type instanceof DomainDataType<?> d)
                 type = d.baseType();
 
             createDomainOrUDTDependency(type, domain.getSchema(), objects, visited, result);

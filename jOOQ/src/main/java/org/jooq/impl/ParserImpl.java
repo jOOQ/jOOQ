@@ -5519,9 +5519,11 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         if (tableScope != null && parseKeywordIf("ON COMMIT")) {
             if (parseKeywordIf("DELETE ROWS"))
                 onCommit = CreateTableOnCommitStep::onCommitDeleteRows;
-            else if (parseKeywordIf("DROP"))
+
+            // [#20893] Oracle's PRIVATE TEMPORARY tables use DROP DEFINITION and PRESERVE DEFINITION
+            else if (parseKeywordIf("DROP DEFINITION", "DROP"))
                 onCommit = CreateTableOnCommitStep::onCommitDrop;
-            else if (parseKeywordIf("PRESERVE ROWS"))
+            else if (parseKeywordIf("PRESERVE ROWS", "PRESERVE DEFINITION"))
                 onCommit = CreateTableOnCommitStep::onCommitPreserveRows;
             else
                 throw unsupportedClause();

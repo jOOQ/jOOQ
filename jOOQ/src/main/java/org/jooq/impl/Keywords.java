@@ -333,6 +333,8 @@ final class Keywords {
     static final Keyword K_ON                       = keyword("on");
     static final Keyword K_ON_COMMIT_DELETE_ROWS    = keyword("on commit delete rows");
     static final Keyword K_ON_COMMIT_DROP           = keyword("on commit drop");
+    static final Keyword K_ON_COMMIT_DROP_DEFINITION = keyword("on commit drop definition");
+    static final Keyword K_ON_COMMIT_PRESERVE_DEFINITION = keyword("on commit preserve definition");
     static final Keyword K_ON_COMMIT_PRESERVE_ROWS  = keyword("on commit preserve rows");
     static final Keyword K_ON_CONFLICT              = keyword("on conflict");
     static final Keyword K_ON_CONSTRAINT            = keyword("on constraint");

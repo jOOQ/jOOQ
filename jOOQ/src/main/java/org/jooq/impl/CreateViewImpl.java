@@ -225,6 +225,8 @@ implements
 
 
 
+
+
     private final void acceptDefault(Context<?> ctx) {
         List<? extends Field<?>> f = fields;
 
@@ -234,6 +236,11 @@ implements
             materialized && !NO_SUPPORT_COLUMN_RENAME_MVIEW.contains(ctx.dialect())
         || !materialized && !NO_SUPPORT_COLUMN_RENAME.contains(ctx.dialect());
         boolean replaceSupported = false ;
+
+
+
+
+
 
 
 
@@ -286,13 +293,17 @@ implements
 
 
 
+        // [#20907] The query may be empty, e.g. if the view source is unknown,
+        //         in case of which it cannot be renamed
+        Select<?> s = rename && !renameSupported ? parsed() : null;
+
         ctx.formatSeparator()
            .visit(K_AS)
            .formatSeparator()
            // [#4806] CREATE VIEW doesn't accept parameters in most databases
            .visit(
-               rename && !renameSupported
-             ? renameSelect(parsed(), f)
+               s != null
+             ? renameSelect(s, f)
              : query,
                ParamType.INLINED
            );
@@ -302,6 +313,11 @@ implements
         return selectFrom(s.asTable(name("t"), map(f, Field::getUnqualifiedName, Name[]::new)));
     }
 
+    /**
+     * The {@link #query} as a {@link Select}, parsing it if necessary, or
+     * <code>null</code> if the query is empty, e.g. when created from an
+     * unknown view source.
+     */
     final Select<?> parsed() {
         if (parsed != null)
             return parsed;

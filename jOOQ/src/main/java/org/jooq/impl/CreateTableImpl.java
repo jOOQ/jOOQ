@@ -920,6 +920,18 @@ implements
 
     private final void toSQLOnCommit(Context<?> ctx) {
         if (tableScope != null && onCommit != null) {
+
+
+
+
+
+
+
+
+
+
+
+
             switch (onCommit) {
                 case DELETE_ROWS:   ctx.formatSeparator().visit(K_ON_COMMIT_DELETE_ROWS);   break;
                 case PRESERVE_ROWS: ctx.formatSeparator().visit(K_ON_COMMIT_PRESERVE_ROWS); break;

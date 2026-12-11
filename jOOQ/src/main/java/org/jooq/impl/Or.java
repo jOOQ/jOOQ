@@ -119,15 +119,15 @@ implements
 
 
         {
-            ctx.sqlIndentStart('(');
             Expression.acceptAssociative(
                 ctx,
                 this,
+                this,
                 Operator.OR.toKeyword(),
                 Context::formatSeparator,
-                Expression.Associativity.BOTH
+                Expression.Associativity.BOTH,
+                true
             );
-            ctx.sqlIndentEnd(')');
         }
     }
 

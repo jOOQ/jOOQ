@@ -116,15 +116,15 @@ implements
             ctx.visit(arg1.ne(arg2));
         }
         else {
-            ctx.sqlIndentStart('(');
             Expression.acceptAssociative(
                 ctx,
                 this,
+                this,
                 Operator.XOR.toKeyword(),
                 Context::formatSeparator,
-                Expression.Associativity.BOTH
+                Expression.Associativity.BOTH,
+                true
             );
-            ctx.sqlIndentEnd(')');
         }
     }
 

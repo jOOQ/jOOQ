@@ -167,7 +167,6 @@ implements
 
 
             default:
-                ctx.sql('(');
                 Expression.acceptAssociative(
                     ctx,
                     this,
@@ -175,7 +174,6 @@ implements
                     c -> c.sql(' '),
                     Expression.Associativity.BOTH
                 );
-                ctx.sql(')');
                 break;
         }
     }

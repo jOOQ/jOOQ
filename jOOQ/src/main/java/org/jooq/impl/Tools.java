@@ -924,6 +924,16 @@ final class Tools {
          */
         DATA_SELECT_ALIASES,
 
+        /**
+         * [#20895] The {@link QueryPart} that is currently being rendered in a
+         * context where it doesn't need to wrap itself in parentheses, e.g. as
+         * a function argument.
+         * <p>
+         * The value is compared by identity with the {@link QueryPart} that is
+         * being rendered, so it doesn't leak into nested expressions.
+         */
+        DATA_UNPARENTHESISED,
+
         ;
 
         private final boolean resetInSubqueryScope;
@@ -3118,6 +3128,34 @@ final class Tools {
             visit.accept(ctx, alternative);
         else
             visit.accept(ctx, q);
+    }
+
+    /**
+     * [#20895] Visit a {@link QueryPart} in a context where it doesn't need
+     * to wrap itself in parentheses, e.g. as a function argument.
+     */
+    static final void visitUnparenthesised(Context<?> ctx, QueryPart part) {
+        ctx.data(SimpleDataKey.DATA_UNPARENTHESISED, part, c -> c.visit(part));
+    }
+
+    /**
+     * [#20895] Whether a {@link QueryPart} is currently being rendered in a
+     * context where it doesn't need to wrap itself in parentheses.
+     */
+    static final boolean unparenthesised(Context<?> ctx, QueryPart part) {
+        return ctx.data(SimpleDataKey.DATA_UNPARENTHESISED) == part;
+    }
+
+    /**
+     * [#20895] Visit a <code>delegate</code> {@link QueryPart} on behalf of a
+     * <code>delegating</code> {@link QueryPart}, propagating the information
+     * whether the <code>delegating</code> part needs parentheses.
+     */
+    static final void visitDelegate(Context<?> ctx, QueryPart delegating, QueryPart delegate) {
+        if (unparenthesised(ctx, delegating))
+            visitUnparenthesised(ctx, delegate);
+        else
+            ctx.visit(delegate);
     }
 
     static final void visitSubquery(

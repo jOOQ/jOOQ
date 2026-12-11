@@ -74,7 +74,7 @@ class History extends TableImpl<HistoryRecord> {
      * The column <code>JOOQ_MIGRATION_HISTORY.MIGRATED_TO_MESSAGE</code>. A
      * message associated with the migration execution.
      */
-    final TableField<HistoryRecord, String> MIGRATED_TO_MESSAGE = createField(DSL.name("MIGRATED_TO_MESSAGE"), SQLDataType.CLOB.nullable(false), this, "A message associated with the migration execution.");
+    final TableField<HistoryRecord, String> MIGRATED_TO_MESSAGE = createField(DSL.name("MIGRATED_TO_MESSAGE"), SQLDataType.CLOB, this, "A message associated with the migration execution.");
 
     /**
      * The column <code>JOOQ_MIGRATION_HISTORY.MIGRATED_TO_TAGS</code>. The

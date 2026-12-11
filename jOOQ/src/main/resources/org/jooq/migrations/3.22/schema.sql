@@ -6,7 +6,7 @@ create table "JOOQ_MIGRATION_HISTORY" (
   "MIGRATED_AT" timestamp(6) not null,
   "MIGRATED_FROM" varchar(255) not null,
   "MIGRATED_TO" varchar(255) not null,
-  "MIGRATED_TO_MESSAGE" clob not null,
+  "MIGRATED_TO_MESSAGE" clob,
   "MIGRATED_TO_TAGS" clob not null,
   "MIGRATION_TIME" bigint,
   "CLIENT_USER_NAME" varchar(255),

@@ -216,6 +216,16 @@ implements
 
 
 
+
+
+
+
+
+
+
+
+
+
             default: {
                 ctx.visit(renameIndex ? K_RENAME_INDEX : K_ALTER_INDEX);
 

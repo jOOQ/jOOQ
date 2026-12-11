@@ -59,6 +59,7 @@ import static org.jooq.impl.Names.N_GENERATE_SERIES;
 import static org.jooq.impl.Names.N_GEN_ID;
 import static org.jooq.impl.Names.N_GET_NEXT_SEQUENCE_VALUE;
 import static org.jooq.impl.Names.N_NEXTVAL;
+import static org.jooq.impl.Tools.getMappedSchema;
 
 import org.jooq.Catalog;
 import org.jooq.Comment;
@@ -281,6 +282,12 @@ implements
                         ctx.visit(K_PREVIOUS_VALUE_FOR).sql(' ').visit(sequence);
                     else if (family == FIREBIRD)
                         ctx.visit(N_GEN_ID).sql('(').visit(sequence).sql(", 0)");
+
+
+
+
+
+
 
 
 

@@ -127,7 +127,9 @@ implements
 
     @Override
     public final void accept(Context<?> ctx) {
-        ctx.visit(getQualifiedName());
+
+        // [#9446] Apply schema mapping to the object's schema
+        QualifiedImpl.acceptMappedSchemaQualifiedName(ctx, getSchema(), getQualifiedName());
     }
 
     // -------------------------------------------------------------------------

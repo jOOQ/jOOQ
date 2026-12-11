@@ -71,6 +71,23 @@ final class QualifiedImpl extends AbstractNamed implements Qualified, UTransient
             ctx.visit(mappedSchema).sql('.');
     }
 
+    /**
+     * [#9446] Render the name of a schema-scoped object (e.g. a domain, a type,
+     * a synonym, a trigger), applying schema mapping to its schema.
+     * <p>
+     * If <code>schema</code> is <code>null</code>, the schema is derived from
+     * the qualifier of <code>name</code>, if available.
+     */
+    static final void acceptMappedSchemaQualifiedName(Context<?> ctx, Schema schema, Name name) {
+        if (schema == null && name.qualified())
+            schema = new SchemaImpl(name.qualifier());
+
+        if (schema != null && ctx.qualifySchema())
+            acceptMappedSchemaPrefix(ctx, schema);
+
+        ctx.visit(name.unqualifiedName());
+    }
+
     @Override
     public final void accept(Context<?> ctx) {
         acceptMappedSchemaPrefix(ctx, getSchema());

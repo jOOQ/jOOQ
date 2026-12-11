@@ -189,6 +189,9 @@ import static org.jooq.impl.Tools.beginExecuteImmediate;
 import static org.jooq.impl.Tools.endExecuteImmediate;
 import static org.jooq.impl.Tools.executeImmediateIf;
 import static org.jooq.impl.Tools.fieldsByName;
+import static org.jooq.impl.Tools.getMappedQualifiedName;
+import static org.jooq.impl.Tools.getMappedSchema;
+import static org.jooq.impl.Tools.getMappedTable;
 import static org.jooq.impl.Tools.filter;
 import static org.jooq.impl.Tools.map;
 import static org.jooq.impl.Tools.toSQLDDLTypeDeclaration;
@@ -233,6 +236,7 @@ import org.jooq.Nullability;
 import org.jooq.Query;
 import org.jooq.Record1;
 import org.jooq.SQLDialect;
+import org.jooq.Schema;
 import org.jooq.Select;
 import org.jooq.Statement;
 import org.jooq.Table;
@@ -1478,6 +1482,9 @@ implements
 
 
 
+
+
+
         if (CreateTableImpl.EMULATE_COLUMN_COMMENT_IN_BLOCK.contains(ctx.dialect())) {
             List<Field<?>> comments = addColumnComments();
 
@@ -2342,6 +2349,9 @@ implements
                 break;
         }
     }
+
+
+
 
 
 

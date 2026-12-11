@@ -3946,6 +3946,21 @@ final class Tools {
     }
 
     /**
+     * [#9446] The qualified name of a {@link Table} according to the
+     * configured schema and table mapping, e.g. for use in string literals of
+     * procedural DDL emulations, where the {@link Table} itself cannot be
+     * rendered.
+     */
+    static final Name getMappedQualifiedName(Scope scope, Table<?> table) {
+        Table<?> mappedTable = getMappedTable(scope, table);
+        Schema mappedSchema = table.getSchema() == null ? null : getMappedSchema(scope, table.getSchema());
+
+        return mappedSchema == null || "".equals(mappedSchema.getName())
+            ? mappedTable.getUnqualifiedName()
+            : mappedSchema.getQualifiedName().append(mappedTable.getUnqualifiedName());
+    }
+
+    /**
      * Map a {@link UDT} according to the configured schema mapping
      */
     static final <R extends UDTRecord<R>> UDT<R> getMappedUDT(Scope scope, UDT<R> udt) {
@@ -6731,8 +6746,9 @@ final class Tools {
 
 
         // [#15048] User defined types may need quoting, etc.
+        // [#9446] And they may need schema mapping
         else if (type.isOther() && !(type instanceof BuiltInDataType))
-            ctx.visit(type.getQualifiedName());
+            QualifiedImpl.acceptMappedSchemaQualifiedName(ctx, null, type.getQualifiedName());
         else
             ctx.sql(typeName);
 

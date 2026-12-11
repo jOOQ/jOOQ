@@ -61,6 +61,7 @@ import static org.jooq.impl.Comparators.TABLE_VIEW_COMP;
 import static org.jooq.impl.CreateSequenceImpl.NO_SUPPORT_AS;
 import static org.jooq.impl.DSL.constraint;
 import static org.jooq.impl.Tools.EMPTY_STRING;
+import static org.jooq.impl.Tools.getMappedSchema;
 import static org.jooq.impl.Tools.map;
 import static org.jooq.tools.StringUtils.isEmpty;
 
@@ -654,6 +655,18 @@ final class DDL {
         return result;
     }
 
+    /**
+     * [#9446] The schema is created without its catalog qualification, but
+     * catalog-specific schema mappings still have to be applied.
+     */
+    private final Schema unqualifiedSchema(Schema schema) {
+        Schema mapped = getMappedSchema(ctx, schema);
+
+        return mapped instanceof RenamedSchema
+            ? new RenamedSchema(null, schema, mapped.getName())
+            : DSL.schema(schema.getUnqualifiedName());
+    }
+
     final Queries queries(Meta meta) {
         List<Query> queries = new ArrayList<>();
         List<Schema> schemas = sortIf(meta.getSchemas(), !configuration.respectSchemaOrder());
@@ -661,9 +674,9 @@ final class DDL {
         for (Schema schema : schemas)
             if (configuration.flags().contains(SCHEMA) && !schema.getUnqualifiedName().empty())
                 if (configuration.createSchemaIfNotExists())
-                    queries.add(ctx.createSchemaIfNotExists(schema.getUnqualifiedName()));
+                    queries.add(ctx.createSchemaIfNotExists(unqualifiedSchema(schema)));
                 else
-                    queries.add(ctx.createSchema(schema.getUnqualifiedName()));
+                    queries.add(ctx.createSchema(unqualifiedSchema(schema)));
 
         // [#9509] Enum types may be referenced by tables, UDTs, and domains, so they're created first
         if (configuration.flags().contains(ENUM))

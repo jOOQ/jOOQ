@@ -127,9 +127,14 @@ implements
             case MARIADB:
             case MYSQL:
             case POSTGRES:
-            case YUGABYTEDB:
-                ctx.visit(DSL.setSchema(catalog.getName()));
+            case YUGABYTEDB: {
+
+                // [#9446] Apply catalog mapping, not schema mapping, to the catalog
+                Catalog mapped = getMappedCatalog(ctx, catalog);
+                String name = mapped == null || "".equals(mapped.getName()) ? catalog.getName() : mapped.getName();
+                ctx.visit(DSL.setSchema(new RenamedSchema(null, DSL.schema(catalog.getUnqualifiedName()), name)));
                 break;
+            }
 
             default:
                 ctx.visit(K_SET).sql(' ').visit(K_CATALOG).sql(' ').visit(catalog);

@@ -33,7 +33,7 @@ class History extends TableImpl<HistoryRecord> {
      * [#20810] History tables created by previous jOOQ versions are upgraded
      * by {@link HistoryUpgrade}. Any amendment to this table definition
      * requires a new version in {@link HistoryUpgrade#VERSIONS} and the
-     * <code>/org/jooq/migrations/history</code> resources, which is enforced
+     * <code>/org/jooq/migrations</code> resources, which is enforced
      * by <code>HistoryUpgradeTest</code>.
      */
     static final History HISTORY = new History();

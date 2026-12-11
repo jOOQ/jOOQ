@@ -77,7 +77,7 @@ import org.jetbrains.annotations.Nullable;
  * script of the table, and optionally an {@link org.jooq.ContentType#INCREMENT}
  * script with explicit upgrade statements (e.g. to provide values for existing
  * rows of new <code>NOT NULL</code> columns). See the
- * <code>/org/jooq/migrations/history</code> resources.
+ * <code>/org/jooq/migrations</code> resources.
  * <p>
  * This meta-migration can't be recorded in the history table that it migrates,
  * so it is run as an unrecorded migration, see
@@ -92,7 +92,7 @@ final class HistoryUpgrade {
     /**
      * The resource directory containing the history table versions.
      */
-    static final String             RESOURCES = "/org/jooq/migrations/history/";
+    static final String             RESOURCES = "/org/jooq/migrations/";
 
     /**
      * All versions of the history table, in order, named after the first jOOQ

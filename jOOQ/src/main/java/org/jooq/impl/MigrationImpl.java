@@ -922,14 +922,10 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
                         // [#20824] Errors are migration failures, too
                         catch (Throwable e) {
-                            StringWriter s = new StringWriter();
-                            e.printStackTrace(new PrintWriter(s));
-
                             if (log.isErrorEnabled())
                                 log.error("Setting " + to().id() + " as baseline failed: " + e.getMessage());
 
-                            log(watch, record, FAILURE, OPEN, s.toString());
-                            throw new DataMigrationRedoLogException(record, e);
+                            throw logFailure(watch, record, e);
                         }
                     }
 
@@ -976,14 +972,10 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
                 // [#20824] Errors are migration failures, too
                 catch (Throwable e) {
-                    StringWriter s = new StringWriter();
-                    e.printStackTrace(new PrintWriter(s));
-
                     if (log.isErrorEnabled())
                         log.error("Version " + from().id() + " migration to " + to().id() + " failed: " + e.getMessage());
 
-                    log(watch, record, FAILURE, OPEN, s.toString());
-                    throw new DataMigrationRedoLogException(record, e);
+                    throw logFailure(watch, record, e);
                 }
             }
             catch (Throwable e) {
@@ -1166,6 +1158,31 @@ final class MigrationImpl extends AbstractScope implements Migration {
             record.setResolution(resolution);
 
         record.update();
+    }
+
+    /**
+     * Record a migration failure in the history, and return the exception that
+     * makes {@link #run(ContextTransactionalRunnable)} apply the redo log.
+     * <p>
+     * In dialects that abort the transaction after an error (e.g. PostgreSQL),
+     * the <code>FAILURE</code> history record can't be written in the failed
+     * transaction anymore. An exception from that attempt must not prevent the
+     * redo log from writing it after the rollback, nor mask the actual
+     * failure.
+     */
+    private final DataMigrationRedoLogException logFailure(StopWatch watch, HistoryRecord record, Throwable failure) {
+        StringWriter s = new StringWriter();
+        failure.printStackTrace(new PrintWriter(s));
+
+        try {
+            log(watch, record, FAILURE, OPEN, s.toString());
+        }
+        catch (RuntimeException e) {
+            if (log.isDebugEnabled())
+                log.debug("Could not record migration failure in the migration's transaction. It will be recorded by the redo log.", e);
+        }
+
+        return new DataMigrationRedoLogException(record, failure);
     }
 
     private final void execute(DefaultMigrationContext ctx, MigrationListener listener, Queries q, boolean untracked) {

@@ -311,6 +311,22 @@ abstract class AbstractDMLQuery<R extends Record> extends AbstractRowCountQuery 
         return table;
     }
 
+    /**
+     * [#20911] Whether the DML target table must be declared, even in dialects
+     * that otherwise declare aliases elsewhere (e.g. in SQL Server's
+     * <code>UPDATE … FROM</code>), in order to apply schema mapping.
+     * <p>
+     * This is the case for plain, unaliased tables, whose declaration renders
+     * the same thing as a reference to them, except for schema mapping. Tables
+     * that share their name with a CTE of this statement are excluded, as they
+     * may reference that CTE, e.g. in SQL Server's updatable CTEs.
+     */
+    final boolean declareUnaliasedTable(Table<?> t) {
+        return t instanceof TableImpl<?> ti
+            && ti.alias == null
+            && (with == null || !anyMatch(with.ctes, cte -> cte.$name().equals(ti.$name())));
+    }
+
     final Table<?> table(Scope ctx) {
 
 

@@ -753,9 +753,9 @@ implements
 
            // [#4314] Not all SQL dialects support declaring aliased tables in
            // UPDATE statements
+           // [#20911] Unaliased tables must still be declared, to apply schema mapping
            .declareTables(
                true
-
 
 
 

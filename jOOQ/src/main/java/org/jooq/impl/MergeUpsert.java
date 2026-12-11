@@ -49,6 +49,7 @@ import static org.jooq.impl.Keywords.K_WITH_PRIMARY_KEY;
 import static org.jooq.impl.QueryPartListView.wrap;
 import static org.jooq.impl.Tools.EMPTY_FIELD;
 import static org.jooq.impl.Tools.collect;
+import static org.jooq.impl.Tools.fieldNames;
 import static org.jooq.impl.Tools.filter;
 import static org.jooq.impl.Tools.map;
 
@@ -635,7 +636,9 @@ implements
 
         // [#5110] This is not yet supported by Derby
         if (upsertSelect != null) {
-            Table<?> s = upsertSelect.asTable("s");
+            // [#12775] Don't rely on the upsert SELECT's column names. They
+            //          may be unnamed (e.g. bind values), or ambiguous.
+            Table<?> s = upsertSelect.asTable(DSL.name("s"), fieldNames(upsertSelect.getSelect().size()));
 
             // [#579] TODO: Currently, this syntax may require aliasing
             // on the call-site

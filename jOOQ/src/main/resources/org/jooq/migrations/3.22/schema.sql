@@ -20,8 +20,12 @@ create table "JOOQ_MIGRATION_HISTORY" (
   "RESOLUTION_MESSAGE" clob,
   "CHECKSUMS" clob,
   constraint "JOOQ_MIGR_HIST_PK" primary key ("ID"),
-  constraint "JOOQ_MIGR_HIST_CHK1" check (("STATUS" IN('STARTING', 'REVERTING', 'MIGRATING', 'SUCCESS', 'FAILURE'))),
-  constraint "JOOQ_MIGR_HIST_CHK2" check (("RESOLUTION" IN('OPEN', 'RESOLVED', 'IGNORED')))
+  constraint "JOOQ_MIGR_HIST_CHK1" check (("STATUS" in (
+    'STARTING', 'REVERTING', 'MIGRATING', 'SUCCESS', 'FAILURE'
+  ))),
+  constraint "JOOQ_MIGR_HIST_CHK2" check (("RESOLUTION" in (
+    'OPEN', 'RESOLVED', 'IGNORED'
+  )))
 );
 comment on table "JOOQ_MIGRATION_HISTORY" is 'The migration history of jOOQ Migrations.';
 comment on column "JOOQ_MIGRATION_HISTORY"."ID" is 'The database version ID.';

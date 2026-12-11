@@ -369,12 +369,12 @@ implements
 
 
         // [#2464] Use the USING clause to declare aliases in MySQL
-        // [#20912] Without a USING clause, the table in FROM is the only table
-        //          declaration, which must be rendered as such, e.g. to apply
-        //          the RenderMapping to tables without a schema. Otherwise,
-        //          TableImpl treats it as a reference to a table in scope.
+        // [#20912] Unaliased tables must still be declared, e.g. to apply the
+        //          RenderMapping to tables without a schema. Otherwise, TableImpl
+        //          treats them as references to a table in scope.
+        // [#20911] This includes the case where there's a USING clause
         else
-            ctx.visit(K_FROM).sql(' ').declareTables(!specialDeleteAsSyntax || !hasUsing && Tools.alias(t) == null, c -> c.visit(t));
+            ctx.visit(K_FROM).sql(' ').declareTables(!specialDeleteAsSyntax || Tools.alias(t) == null, c -> c.visit(t));
 
         // [#14011] Additional predicates that are added for various reasons
         ConditionProviderImpl where0 = new ConditionProviderImpl();

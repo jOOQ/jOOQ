@@ -951,6 +951,9 @@ implements
      */
     @SuppressWarnings("unchecked")
     protected static final <R extends Record, TR extends Table<R>, T, X, U> TableField<R, U> createField(Name name, DataType<T> type, TR table, String comment, Converter<X, U> converter, Binding<T, X> binding, Generator<R, TR, U> generator) {
+        // [#7850] Generated DEFAULT and computed column expressions are parsed with the table's columns in scope
+        type = ParsedField.table(type, table);
+
         Binding<T, U> actualBinding = DefaultBinding.newBinding(converter, type, binding);
         DataType<U> actualType =
             converter == null && binding == null

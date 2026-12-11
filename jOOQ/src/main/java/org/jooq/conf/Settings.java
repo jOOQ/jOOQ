@@ -605,6 +605,8 @@ public class Settings
     protected Boolean parseMetaDefaultExpressions = true;
     @XmlElement(defaultValue = "true")
     protected Boolean parseMetaViewSources = true;
+    @XmlElement(defaultValue = "true")
+    protected Boolean parseGeneratedCodeExpressions = true;
     @XmlElement(defaultValue = "TEXT_ONLY")
     @XmlSchemaType(name = "string")
     protected Redact redact = Redact.TEXT_ONLY;
@@ -7505,6 +7507,30 @@ public class Settings
     }
 
     /**
+     * [#7850] Whether to parse the plain SQL <code>CHECK</code> constraint, <code>DEFAULT</code> and computed column expressions of generated code with the {@link #getParseDialect()}, such that they can be rendered in any dialect. If parsing fails, the expression is rendered as plain SQL instead.
+     * 
+     * @return
+     *     possible object is
+     *     {@link Boolean }
+     *     
+     */
+    public Boolean isParseGeneratedCodeExpressions() {
+        return parseGeneratedCodeExpressions;
+    }
+
+    /**
+     * [#7850] Whether to parse the plain SQL <code>CHECK</code> constraint, <code>DEFAULT</code> and computed column expressions of generated code with the {@link #getParseDialect()}, such that they can be rendered in any dialect. If parsing fails, the expression is rendered as plain SQL instead.
+     * 
+     * @param value
+     *     allowed object is
+     *     {@link Boolean }
+     *     
+     */
+    public void setParseGeneratedCodeExpressions(Boolean value) {
+        this.parseGeneratedCodeExpressions = value;
+    }
+
+    /**
      * [#18679] The behaviour when formatting values with {@link org.jooq.DataType#redacted()}.
      * <p>
      * This feature is available in the commercial distribution only.
@@ -10713,6 +10739,15 @@ public class Settings
     }
 
     /**
+     * [#7850] Whether to parse the plain SQL <code>CHECK</code> constraint, <code>DEFAULT</code> and computed column expressions of generated code with the {@link #getParseDialect()}, such that they can be rendered in any dialect. If parsing fails, the expression is rendered as plain SQL instead.
+     * 
+     */
+    public Settings withParseGeneratedCodeExpressions(Boolean value) {
+        setParseGeneratedCodeExpressions(value);
+        return this;
+    }
+
+    /**
      * [#18679] The behaviour when formatting values with {@link org.jooq.DataType#redacted()}.
      * <p>
      * This feature is available in the commercial distribution only.
@@ -11118,6 +11153,7 @@ public class Settings
         builder.append("parseRetainCommentsBetweenQueries", parseRetainCommentsBetweenQueries);
         builder.append("parseMetaDefaultExpressions", parseMetaDefaultExpressions);
         builder.append("parseMetaViewSources", parseMetaViewSources);
+        builder.append("parseGeneratedCodeExpressions", parseGeneratedCodeExpressions);
         builder.append("redact", redact);
         builder.append("readonlyTableRecordInsert", readonlyTableRecordInsert);
         builder.append("readonlyUpdatableRecordUpdate", readonlyUpdatableRecordUpdate);
@@ -13445,6 +13481,15 @@ public class Settings
                 return false;
             }
         }
+        if (parseGeneratedCodeExpressions == null) {
+            if (other.parseGeneratedCodeExpressions!= null) {
+                return false;
+            }
+        } else {
+            if (!parseGeneratedCodeExpressions.equals(other.parseGeneratedCodeExpressions)) {
+                return false;
+            }
+        }
         if (redact == null) {
             if (other.redact!= null) {
                 return false;
@@ -13806,6 +13851,7 @@ public class Settings
         result = ((prime*result)+((parseRetainCommentsBetweenQueries == null)? 0 :parseRetainCommentsBetweenQueries.hashCode()));
         result = ((prime*result)+((parseMetaDefaultExpressions == null)? 0 :parseMetaDefaultExpressions.hashCode()));
         result = ((prime*result)+((parseMetaViewSources == null)? 0 :parseMetaViewSources.hashCode()));
+        result = ((prime*result)+((parseGeneratedCodeExpressions == null)? 0 :parseGeneratedCodeExpressions.hashCode()));
         result = ((prime*result)+((redact == null)? 0 :redact.hashCode()));
         result = ((prime*result)+((readonlyTableRecordInsert == null)? 0 :readonlyTableRecordInsert.hashCode()));
         result = ((prime*result)+((readonlyUpdatableRecordUpdate == null)? 0 :readonlyUpdatableRecordUpdate.hashCode()));

@@ -880,7 +880,23 @@ public final class Internal {
      */
     @NotNull
     public static final <R extends Record> Check<R> createCheck(Table<R> table, Name name, String condition, boolean enforced, boolean deferrable, boolean initiallyDeferred) {
-        return new CheckImpl<>(table, name, DSL.condition(condition), enforced, deferrable, initiallyDeferred);
+
+        // [#7850] Parse the plain SQL condition lazily, unless turned off by Settings.parseGeneratedCodeExpressions
+        return new CheckImpl<>(table, name, new ParsedCondition(table, condition), enforced, deferrable, initiallyDeferred);
+    }
+
+    /**
+     * Factory method for plain SQL expressions of generated code, such as
+     * <code>DEFAULT</code> or computed column expressions.
+     * <p>
+     * [#7850] The expression is parsed lazily when it is rendered, unless
+     * parsing is turned off by
+     * {@link org.jooq.conf.Settings#isParseGeneratedCodeExpressions()}, or
+     * unless it fails, in case of which it is rendered as plain SQL.
+     */
+    @NotNull
+    public static final <T> Field<T> createExpression(String sql, DataType<T> type) {
+        return new ParsedField<>(sql, type);
     }
 
     /**

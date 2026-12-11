@@ -13063,7 +13063,6 @@ public class JavaGenerator extends AbstractGenerator {
 
 
 
-
     private final void appendTypeReferenceDefault(
         Database db,
         JavaWriter out,
@@ -13080,26 +13079,25 @@ public class JavaGenerator extends AbstractGenerator {
                 // [#5574] While MySQL usually reports actual values, it does report
                 //         a CURRENT_TIMESTAMP expression, inconsistently
                 // [#15686] Same for HANA
+                // [#7850] Generate a parse call rather than a plain SQL call
                 if (d != null && P_TS_EXPRESSION.matcher(d).matches())
-                    sb.append(out.ref(DSL.class))
-                      .append(".field(")
-                      .append(out.ref(DSL.class))
-                      .append(".raw(\"")
+                    sb.append(out.ref(Internal.class))
+                      .append(".createExpression(\"")
                       .append(escapeString(d))
-                      .append("\")");
+                      .append("\"");
                 else
                     sb.append(out.ref(DSL.class))
                       .append(".inline(\"")
                       .append(escapeString(d))
                       .append("\"");
             }
+
+            // [#7850] Generate a parse call rather than a plain SQL call
             else
-                sb.append(out.ref(DSL.class))
-                  .append(".field(")
-                  .append(out.ref(DSL.class))
-                  .append(".raw(\"")
+                sb.append(out.ref(Internal.class))
+                  .append(".createExpression(\"")
                   .append(escapeString(d))
-                  .append("\")");
+                  .append("\"");
 
             sb.append(", ")
               .append(sqlDataTypeRef);

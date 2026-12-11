@@ -1822,6 +1822,10 @@ inside of queries (including procedural statements) are still not supported.]]><
       <element name="parseMetaViewSources" type="boolean" minOccurs="0" maxOccurs="1" default="true">
         <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[[#8469] Whether to parse view sources retrieved from {@link java.sql.DatabaseMetaData}.]]></jxb:javadoc></jxb:property></appinfo></annotation>
       </element>
+
+      <element name="parseGeneratedCodeExpressions" type="boolean" minOccurs="0" maxOccurs="1" default="true">
+        <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[[#7850] Whether to parse the plain SQL <code>CHECK</code> constraint, <code>DEFAULT</code> and computed column expressions of generated code with the {@link #getParseDialect()}, such that they can be rendered in any dialect. If parsing fails, the expression is rendered as plain SQL instead.]]></jxb:javadoc></jxb:property></appinfo></annotation>
+      </element>
       
       <element name="redact" type="jooq-runtime:Redact" minOccurs="0" maxOccurs="1" default="TEXT_ONLY">
         <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[[#18679] The behaviour when formatting values with {@link org.jooq.DataType#redacted()}.

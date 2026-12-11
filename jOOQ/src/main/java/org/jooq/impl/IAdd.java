@@ -100,7 +100,7 @@ implements
 
     @Override
     public final void accept0(Context<?> ctx) {
-        ctx.visit(new Add($arg1(), $arg2()));
+        visitDelegate(ctx, this, new Add($arg1(), $arg2()));
     }
 
 

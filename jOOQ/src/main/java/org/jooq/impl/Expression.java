@@ -890,8 +890,58 @@ implements
         RIGHT
     }
 
-    @SuppressWarnings("unchecked")
+    /**
+     * Render an associative binary operator expression, wrapped in
+     * parentheses.
+     */
     static final <Q1 extends QueryPart, Q2 extends UOperator2<Q1, Q1, Q2>> void acceptAssociative(
+        Context<?> ctx,
+        Q2 exp,
+        QueryPart operator,
+        Consumer<? super Context<?>> formatSeparator,
+        Associativity associativity
+    ) {
+        acceptAssociative(ctx, exp, exp, operator, formatSeparator, associativity, false);
+    }
+
+    /**
+     * Render an associative binary operator expression, wrapped in
+     * parentheses.
+     *
+     * @param owner The {@link QueryPart} being rendered, which may differ from
+     *            <code>exp</code> if <code>exp</code> is an auxiliary
+     *            expression. [#20895] The parentheses are omitted if
+     *            <code>owner</code> is rendered in a context where it doesn't
+     *            need them, e.g. as a function argument.
+     * @param indent Whether to indent the parenthesised content when
+     *            formatting.
+     */
+    static final <Q1 extends QueryPart, Q2 extends UOperator2<Q1, Q1, Q2>> void acceptAssociative(
+        Context<?> ctx,
+        QueryPart owner,
+        Q2 exp,
+        QueryPart operator,
+        Consumer<? super Context<?>> formatSeparator,
+        Associativity associativity,
+        boolean indent
+    ) {
+        if (Tools.unparenthesised(ctx, owner)) {
+            acceptAssociative0(ctx, exp, operator, formatSeparator, associativity);
+        }
+        else if (indent) {
+            ctx.sqlIndentStart('(');
+            acceptAssociative0(ctx, exp, operator, formatSeparator, associativity);
+            ctx.sqlIndentEnd(')');
+        }
+        else {
+            ctx.sql('(');
+            acceptAssociative0(ctx, exp, operator, formatSeparator, associativity);
+            ctx.sql(')');
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static final <Q1 extends QueryPart, Q2 extends UOperator2<Q1, Q1, Q2>> void acceptAssociative0(
         Context<?> ctx,
         Q2 exp,
         QueryPart operator,

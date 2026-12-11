@@ -3135,7 +3135,14 @@ final class Tools {
      * to wrap itself in parentheses, e.g. as a function argument.
      */
     static final void visitUnparenthesised(Context<?> ctx, QueryPart part) {
-        ctx.data(SimpleDataKey.DATA_UNPARENTHESISED, part, c -> c.visit(part));
+
+        // [#20895] A VisitListener may replace the part by an expression that
+        //          contains it, e.g. 0 - part, in case of which the part needs
+        //          its parentheses again. Keep them to be on the safe side.
+        if (ctx.configuration().visitListenerProviders().length > 0)
+            ctx.visit(part);
+        else
+            ctx.data(SimpleDataKey.DATA_UNPARENTHESISED, part, c -> c.visit(part));
     }
 
     /**

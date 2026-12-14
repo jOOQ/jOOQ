@@ -80,6 +80,8 @@ import org.jooq.Identity;
 import org.jooq.InverseForeignKey;
 import org.jooq.JoinType;
 import org.jooq.Name;
+import org.jooq.Name.Quoted;
+// ...
 import org.jooq.Record;
 import org.jooq.Row;
 import org.jooq.SQLDialect;
@@ -481,13 +483,17 @@ implements
         if (ctx.declareTables())
             ctx.scopeMarkStart(this);
 
-        if (ctx.qualifySchema() && (ctx.declareTables()
+        // [#20920] Internal pseudo tables and synthetic aliases (e.g. SQL Server's
+        //          INSERTED and DELETED tables) must never be mapped
+        boolean systemName = getSchema() == null && getQualifiedName().quoted() == Quoted.SYSTEM;
+
+        if (!systemName && ctx.qualifySchema() && (ctx.declareTables()
             || (!NO_SUPPORT_QUALIFIED_TVF_CALLS.contains(ctx.dialect()) || parameters == null)
         )) {
             QualifiedImpl.acceptMappedSchemaPrefix(ctx, getSchema());
         }
 
-        ctx.visit(getMappedTable(ctx, this).getUnqualifiedName());
+        ctx.visit(systemName ? getUnqualifiedName() : getMappedTable(ctx, this).getUnqualifiedName());
 
         if (parameters != null && ctx.declareTables()) {
 

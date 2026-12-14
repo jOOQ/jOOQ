@@ -79,6 +79,7 @@ import org.jooq.Identity;
 import org.jooq.InverseForeignKey;
 import org.jooq.JoinType;
 import org.jooq.Name;
+import org.jooq.Name.Quoted;
 // ...
 import org.jooq.Record;
 import org.jooq.Row;
@@ -435,8 +436,12 @@ implements
         if (ctx.declareTables())
             ctx.scopeMarkStart(this);
 
+        // [#20920] Internal pseudo tables and synthetic aliases (e.g. SQL Server's
+        //          INSERTED and DELETED tables) must never be mapped
+        boolean systemName = getSchema() == null && getQualifiedName().quoted() == Quoted.SYSTEM;
+
         // [#12579] Locally scoped CTE must not be mapped
-        boolean noSchemaMapping = getSchema() == null && (
+        boolean noSchemaMapping = systemName || getSchema() == null && (
                !ctx.declareTables() && ctx.inScope(this)
             || anyMatch(ctx.scopeParts(CommonTableExpressionList.class),
                     l -> anyMatch(l, cte -> cte.$name().equals($name()))
@@ -449,7 +454,7 @@ implements
             QualifiedImpl.acceptMappedSchemaPrefix(ctx, getSchema());
         }
 
-        ctx.visit(getMappedTable(ctx, this).getUnqualifiedName());
+        ctx.visit(systemName ? getUnqualifiedName() : getMappedTable(ctx, this).getUnqualifiedName());
 
         if (parameters != null && ctx.declareTables()) {
 

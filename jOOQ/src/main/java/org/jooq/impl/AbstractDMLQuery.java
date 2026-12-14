@@ -322,9 +322,12 @@ abstract class AbstractDMLQuery<R extends Record> extends AbstractRowCountQuery 
      * may reference that CTE, e.g. in SQL Server's updatable CTEs.
      */
     final boolean declareUnaliasedTable(Table<?> t) {
-        return t instanceof TableImpl<?> ti
-            && ti.alias == null
-            && (with == null || !anyMatch(with.ctes, cte -> cte.$name().equals(ti.$name())));
+        if (t instanceof TableImpl<?> ti) {
+            return ti.alias == null
+                && (with == null || !anyMatch(with.ctes, cte -> cte.$name().equals(ti.$name())));
+        }
+        else
+            return false;
     }
 
     final Table<?> table(Scope ctx) {

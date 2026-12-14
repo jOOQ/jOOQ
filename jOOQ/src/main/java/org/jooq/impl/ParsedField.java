@@ -103,7 +103,10 @@ implements
                 && type.generationLocation() == SERVER
                 && type.generatedAlwaysAs() instanceof ParsedField<T> p
                 && p.table == null)
-            type = type.generatedAlwaysAs(new ParsedField<>(table, p.sql, p.getDataType(), p.parseDialect));
+
+            // DataType.generatedAlwaysAs() makes the column readonly, which may have been turned off explicitly,
+            // e.g. with <readonlyComputedColumns>false</readonlyComputedColumns>
+            type = type.generatedAlwaysAs(new ParsedField<>(table, p.sql, p.getDataType(), p.parseDialect)).readonly(type.readonly());
 
         return type;
     }

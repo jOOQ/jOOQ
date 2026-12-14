@@ -64,18 +64,25 @@ implements
 
     private final Table<?>                               table;
     private final String                                 sql;
+    private final SQLDialect                             parseDialect;
     private final Field<T>                               plain;
     private transient volatile Map<SQLDialect, Field<T>> parsed;
 
     ParsedField(String sql, DataType<T> type) {
-        this(null, sql, type);
+        this(null, sql, type, null);
     }
 
-    private ParsedField(Table<?> table, String sql, DataType<T> type) {
+    /**
+     * [#20922] An expression of a given table, in a fixed parse dialect, e.g.
+     * a computed column expression loaded by {@link MetaImpl}, or
+     * <code>null</code> to use {@link org.jooq.conf.Settings#getParseDialect()}.
+     */
+    ParsedField(Table<?> table, String sql, DataType<T> type, SQLDialect parseDialect) {
         super(DSL.unquotedName(sql), type);
 
         this.table = table;
         this.sql = sql;
+        this.parseDialect = parseDialect;
         this.plain = DSL.field(DSL.raw(sql), type);
     }
 
@@ -89,14 +96,14 @@ implements
             return type;
 
         if (type.defaultValue() instanceof ParsedField<T> p && p.table == null)
-            type = type.defaultValue(new ParsedField<>(table, p.sql, p.getDataType()));
+            type = type.defaultValue(new ParsedField<>(table, p.sql, p.getDataType(), p.parseDialect));
 
         // Client side computed columns may be arbitrary generator functions, which must not be evaluated here
         if (type.generatedAlwaysAsGenerator() != null
                 && type.generationLocation() == SERVER
                 && type.generatedAlwaysAs() instanceof ParsedField<T> p
                 && p.table == null)
-            type = type.generatedAlwaysAs(new ParsedField<>(table, p.sql, p.getDataType()));
+            type = type.generatedAlwaysAs(new ParsedField<>(table, p.sql, p.getDataType(), p.parseDialect));
 
         return type;
     }
@@ -122,7 +129,7 @@ implements
 
 
             default:
-                ctx.visit(ParsedSQL.get(ctx, sql, plain, parsed(),
+                ctx.visit(ParsedSQL.get(ctx, sql, plain, parsed(), parseDialect,
                     d -> ParsedSQL.parseField(d, table, sql).coerce(getDataType())
                 ));
                 break;

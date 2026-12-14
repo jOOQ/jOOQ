@@ -1980,11 +1980,17 @@ final class MetaImpl extends AbstractMeta {
 
         private final Check<Record> createCheck(Record r) {
             String checkName = r.get(3, String.class);
+            String condition = r.get(4, String.class);
 
             return new CheckImpl<>(
                 this,
                 name(checkName),
-                DSL.condition(r.get(4, String.class)),
+
+                // [#20922] Parse CHECK constraint conditions lazily, resolving column references
+                //          to this table's columns, as with generated code (see [#7850])
+                FALSE.equals(settings().isParseMetaDefaultExpressions())
+                    ? DSL.condition(condition)
+                    : new ParsedCondition(this, condition, dialect()),
                 schema.enforced(getName(), checkName),
                 schema.deferrable(getName(), checkName),
                 schema.initiallyDeferred(getName(), checkName)
@@ -2264,6 +2270,13 @@ final class MetaImpl extends AbstractMeta {
                         ) {
                             if (FALSE.equals(settings().isParseMetaDefaultExpressions())) {
                                 d = DSL.field(defaultValue, type);
+                            }
+
+                            // [#20922] Computed column expressions may reference other columns of this table,
+                            //          which can only be resolved once all columns are known, so the expression
+                            //          is parsed lazily, when it is rendered
+                            else if (isGenerated) {
+                                d = new ParsedField<>(this, defaultValue, type, dialect());
                             }
                             else {
                                 try {

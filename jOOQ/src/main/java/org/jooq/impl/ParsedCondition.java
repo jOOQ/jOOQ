@@ -61,12 +61,23 @@ implements
 
     private final Table<?>                                table;
     private final String                                  sql;
+    private final SQLDialect                              parseDialect;
     private final Condition                               plain;
     private transient volatile Map<SQLDialect, Condition> parsed;
 
     ParsedCondition(Table<?> table, String sql) {
+        this(table, sql, null);
+    }
+
+    /**
+     * [#20922] A condition of a given table, in a fixed parse dialect, e.g. a
+     * <code>CHECK</code> constraint loaded by {@link MetaImpl}, or
+     * <code>null</code> to use {@link org.jooq.conf.Settings#getParseDialect()}.
+     */
+    ParsedCondition(Table<?> table, String sql, SQLDialect parseDialect) {
         this.table = table;
         this.sql = sql;
+        this.parseDialect = parseDialect;
         this.plain = DSL.condition(sql);
     }
 
@@ -96,7 +107,7 @@ implements
 
 
             default: {
-                Condition c = ParsedSQL.get(ctx, sql, plain, parsed(), d -> ParsedSQL.parseCondition(d, table, sql));
+                Condition c = ParsedSQL.get(ctx, sql, plain, parsed(), parseDialect, d -> ParsedSQL.parseCondition(d, table, sql));
 
                 // Plain SQL conditions are parenthesised already. Parsed conditions
                 // are parenthesised as well, as this wrapper hides their operator

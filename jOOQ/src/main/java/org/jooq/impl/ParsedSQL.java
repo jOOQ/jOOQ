@@ -71,6 +71,13 @@ import org.jooq.tools.JooqLogger;
  * {@link org.jooq.conf.Settings#isParseGeneratedCodeExpressions()}, and it is
  * lenient: If it fails, the failure is logged once per parse dialect, and the
  * plain SQL expression is rendered instead, as before.
+ * <p>
+ * [#20922] The same applies to expressions loaded by {@link MetaImpl}, which
+ * are written in the dialect of the database they're loaded from, rather than
+ * in the {@link org.jooq.conf.Settings#getParseDialect()}. Whether they're
+ * parsed is governed by
+ * {@link org.jooq.conf.Settings#isParseMetaDefaultExpressions()} when they're
+ * loaded.
  *
  * @author Lukas Eder
  */
@@ -96,6 +103,10 @@ final class ParsedSQL {
      * @param sql The plain SQL string.
      * @param plain The plain SQL fallback expression.
      * @param cache The cache of parse results.
+     * @param parseDialect The fixed dialect of the plain SQL string, e.g.
+     *            for expressions loaded by {@link MetaImpl}, or
+     *            <code>null</code> for expressions of generated code, which
+     *            are parsed with {@link org.jooq.conf.Settings#getParseDialect()}.
      * @param parse The parse call, given a {@link DSLContext} that is
      *            configured for parsing.
      */
@@ -104,23 +115,34 @@ final class ParsedSQL {
         String sql,
         Q plain,
         Map<SQLDialect, Q> cache,
+        SQLDialect parseDialect,
         Function<? super DSLContext, ? extends Q> parse
     ) {
-        if (FALSE.equals(ctx.settings().isParseGeneratedCodeExpressions()))
+
+        // [#20922] MetaImpl expressions are parsed only if Settings.parseMetaDefaultExpressions
+        //          was enabled when they were loaded
+        if (parseDialect == null && FALSE.equals(ctx.settings().isParseGeneratedCodeExpressions()))
             return plain;
 
         // The parse result depends only on the parse dialect, not the render dialect
         return cache.computeIfAbsent(
-            defaultIfNull(ctx.settings().getParseDialect(), SQLDialect.DEFAULT),
+            parseDialect != null ? parseDialect : defaultIfNull(ctx.settings().getParseDialect(), SQLDialect.DEFAULT),
             d -> {
                 try {
-                    return parse.apply(ctx.configuration().deriveSettings(s -> s.withParseUnknownFunctions(IGNORE)).dsl());
+                    return parse.apply(ctx.configuration().deriveSettings(s -> parseDialect != null
+                        ? s.withParseUnknownFunctions(IGNORE).withParseDialect(parseDialect)
+                        : s.withParseUnknownFunctions(IGNORE)
+                    ).dsl());
                 }
 
                 // Generated expressions may use vendor specific syntax that isn't supported by
                 // the parser, in case of which they're rendered as plain SQL, as before
                 catch (RuntimeException e) {
-                    log.info("Cannot parse generated expression (to skip parsing, use Settings.parseGeneratedCodeExpressions): " + sql, e);
+                    if (parseDialect != null)
+                        log.info("Cannot parse meta expression (to skip parsing, use Settings.parseMetaDefaultExpressions): " + sql, e);
+                    else
+                        log.info("Cannot parse generated expression (to skip parsing, use Settings.parseGeneratedCodeExpressions): " + sql, e);
+
                     return plain;
                 }
             }

@@ -1816,7 +1816,7 @@ inside of queries (including procedural statements) are still not supported.]]><
       </element>
 
       <element name="parseMetaDefaultExpressions" type="boolean" minOccurs="0" maxOccurs="1" default="true">
-        <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[[#8469] Whether to parse default expressions retrieved from {@link java.sql.DatabaseMetaData}.]]></jxb:javadoc></jxb:property></appinfo></annotation>
+        <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[[#8469] Whether to parse default expressions retrieved from {@link java.sql.DatabaseMetaData}. [#20922] This includes computed column expressions and <code>CHECK</code> constraint conditions, whose column references are resolved to the columns of their table. If parsing fails, the expression is kept as plain SQL instead.]]></jxb:javadoc></jxb:property></appinfo></annotation>
       </element>
 
       <element name="parseMetaViewSources" type="boolean" minOccurs="0" maxOccurs="1" default="true">

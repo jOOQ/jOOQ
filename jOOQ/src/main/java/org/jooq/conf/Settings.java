@@ -7459,7 +7459,7 @@ public class Settings
     }
 
     /**
-     * [#8469] Whether to parse default expressions retrieved from {@link java.sql.DatabaseMetaData}.
+     * [#8469] Whether to parse default expressions retrieved from {@link java.sql.DatabaseMetaData}. [#20922] This includes computed column expressions and <code>CHECK</code> constraint conditions, whose column references are resolved to the columns of their table. If parsing fails, the expression is kept as plain SQL instead.
      * 
      * @return
      *     possible object is
@@ -7471,7 +7471,7 @@ public class Settings
     }
 
     /**
-     * [#8469] Whether to parse default expressions retrieved from {@link java.sql.DatabaseMetaData}.
+     * [#8469] Whether to parse default expressions retrieved from {@link java.sql.DatabaseMetaData}. [#20922] This includes computed column expressions and <code>CHECK</code> constraint conditions, whose column references are resolved to the columns of their table. If parsing fails, the expression is kept as plain SQL instead.
      * 
      * @param value
      *     allowed object is
@@ -10721,7 +10721,7 @@ public class Settings
     }
 
     /**
-     * [#8469] Whether to parse default expressions retrieved from {@link java.sql.DatabaseMetaData}.
+     * [#8469] Whether to parse default expressions retrieved from {@link java.sql.DatabaseMetaData}. [#20922] This includes computed column expressions and <code>CHECK</code> constraint conditions, whose column references are resolved to the columns of their table. If parsing fails, the expression is kept as plain SQL instead.
      * 
      */
     public Settings withParseMetaDefaultExpressions(Boolean value) {

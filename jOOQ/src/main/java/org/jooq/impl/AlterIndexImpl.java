@@ -158,6 +158,7 @@ implements
 
     private static final Set<SQLDialect>     NO_SUPPORT_IF_EXISTS = SQLDialect.supportedBy(CUBRID, DERBY, FIREBIRD, MARIADB, MYSQL);
     private static final Set<SQLDialect>     SUPPORT_RENAME_INDEX = SQLDialect.supportedBy(DERBY);
+    private static final Set<SQLDialect>     NO_SUPPORT_QUALIFIED = SQLDialect.supportedBy(DERBY);
 
     private final boolean supportsIfExists(Context<?> ctx) {
         return !NO_SUPPORT_IF_EXISTS.contains(ctx.dialect());
@@ -236,7 +237,11 @@ implements
 
                 // [#9869] Qualify the index with the ON table's schema, not
                 //         with the ON table itself
-                ctx.visit(IndexImpl.qualifyIndex(index, on));
+                // [#20926] Derby can only rename indexes in the current schema
+                if (NO_SUPPORT_QUALIFIED.contains(ctx.dialect()))
+                    ctx.qualify(false, c -> c.visit(index));
+                else
+                    ctx.visit(IndexImpl.qualifyIndex(index, on));
 
                 ctx.sql(' ');
 

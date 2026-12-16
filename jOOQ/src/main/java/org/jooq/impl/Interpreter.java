@@ -45,6 +45,7 @@ import static org.jooq.SQLDialect.CLICKHOUSE;
 import static org.jooq.SQLDialect.MARIADB;
 // ...
 import static org.jooq.SQLDialect.MYSQL;
+// ...
 import static org.jooq.TableOptions.TableType.MATERIALIZED_VIEW;
 import static org.jooq.TableOptions.TableType.VIEW;
 import static org.jooq.conf.InterpreterWithMetaLookups.THROW_ON_FAILURE;
@@ -150,6 +151,11 @@ final class Interpreter {
 
     // [#10214] Dialects where a DATABASE is what jOOQ calls a SCHEMA, see also MetaImpl.INVERSE_SCHEMA_CATALOG
     private static final Set<SQLDialect>                         DATABASE_IS_SCHEMA        = SQLDialect.supportedBy(CLICKHOUSE, MARIADB, MYSQL);
+
+
+
+
+
 
     private final Configuration                                  configuration;
     private final InterpreterNameLookupCaseSensitivity           caseSensitivity;
@@ -1260,6 +1266,36 @@ final class Interpreter {
             return result != null ? result.interpretedTable() : t;
         };
     }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     private final void accept0(AlterViewImpl query) {
         Table<?> table = query.$view();

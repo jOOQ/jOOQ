@@ -46,9 +46,14 @@ import static java.util.Collections.emptySet;
 import static java.util.Collections.unmodifiableList;
 import static java.util.stream.Collectors.joining;
 import static org.jooq.ContentType.SCRIPT;
+// ...
+import static org.jooq.impl.DSL.coalesce;
 import static org.jooq.impl.DSL.createSchemaIfNotExists;
 import static org.jooq.impl.DSL.dropSchemaIfExists;
+import static org.jooq.impl.DSL.inline;
+import static org.jooq.impl.DSL.max;
 import static org.jooq.impl.DSL.name;
+import static org.jooq.impl.DSL.select;
 import static org.jooq.impl.DSL.table;
 import static org.jooq.impl.History.HISTORY;
 import static org.jooq.impl.HistoryImpl.initCtx;
@@ -97,6 +102,7 @@ import org.jooq.MigrationContext;
 import org.jooq.MigrationListener;
 import org.jooq.Queries;
 import org.jooq.Query;
+import org.jooq.SQLDialect;
 import org.jooq.Schema;
 import org.jooq.Table;
 import org.jooq.Tag;
@@ -121,6 +127,19 @@ import org.jooq.tools.json.JSONArray;
 final class MigrationImpl extends AbstractScope implements Migration {
 
     static final JooqLogger log = JooqLogger.getLogger(MigrationImpl.class);
+
+    /**
+     * [#9684] Dialects that don't allow for running DDL statements in a
+     * transaction, along with other statements.
+     */
+    static final Set<SQLDialect> NO_SUPPORT_DDL_IN_TRANSACTION  = SQLDialect.supportedBy();
+
+    /**
+     * [#9684] Dialects whose identity values aren't sequential, meaning they
+     * don't reflect the order of the history, and may not fit in an
+     * {@link Integer}.
+     */
+    static final Set<SQLDialect> NO_SUPPORT_SEQUENTIAL_IDENTITY = SQLDialect.supportedBy();
 
     /**
      * The migration history, or <code>null</code> if this is an unrecorded
@@ -1099,6 +1118,11 @@ final class MigrationImpl extends AbstractScope implements Migration {
         String message
     ) {
         HistoryRecord record = history.historyCtx.newRecord(HISTORY);
+
+        // [#9684] This can't conflict with concurrent migrations because of the MigrationLock
+        if (NO_SUPPORT_SEQUENTIAL_IDENTITY.contains(dsl().dialect()))
+            record.setId(1 + history.historyCtx.fetchValue(select(coalesce(max(HISTORY.ID), inline(0))).from(HISTORY)));
+
         String hostName;
 
         try {
@@ -1319,9 +1343,27 @@ final class MigrationImpl extends AbstractScope implements Migration {
         }
     }
 
+    private static final void runWithoutTransaction(ContextTransactionalRunnable runnable) {
+        try {
+            runnable.run();
+        }
+        catch (RuntimeException | Error e) {
+            throw e;
+        }
+        catch (Throwable e) {
+            throw new DataMigrationException("Exception during migration", e);
+        }
+    }
+
     private final void run(final ContextTransactionalRunnable runnable) {
         try {
-            dsl().transaction(runnable);
+
+            // [#9684] Without a transaction, all statements are auto-committed, similar to
+            //          dialects where DDL statements commit implicitly.
+            if (NO_SUPPORT_DDL_IN_TRANSACTION.contains(dsl().dialect()))
+                runWithoutTransaction(runnable);
+            else
+                dsl().transaction(runnable);
         }
         catch (DataMigrationRedoLogException e) {
             try {
@@ -1337,10 +1379,15 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
                 e.record.touched(true);
 
-                if (record == null)
+                if (record == null) {
                     e.record.insert();
-                else
+                }
+
+                // [#9684] Some dialects don't allow for updating primary key columns, even if the value doesn't change
+                else {
+                    e.record.touched(HISTORY.ID, false);
                     e.record.update();
+                }
             }
             catch (DataAccessException s) {
                 e.addSuppressed(s);

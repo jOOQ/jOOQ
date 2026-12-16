@@ -1442,6 +1442,18 @@ implements
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
         if (CreateTableImpl.EMULATE_COLUMN_COMMENT_IN_BLOCK.contains(ctx.dialect())) {
             List<Field<?>> comments = addColumnComments();
 

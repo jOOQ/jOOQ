@@ -43,6 +43,7 @@ import org.jooq.Condition;
 import org.jooq.Context;
 import org.jooq.SQLDialect;
 import org.jooq.Table;
+import org.jooq.impl.ParsedSQL.CacheKey;
 import org.jooq.impl.QOM.UEmptyCondition;
 
 /**
@@ -59,11 +60,11 @@ implements
     UEmptyCondition
 {
 
-    private final Table<?>                                table;
-    private final String                                  sql;
-    private final SQLDialect                              parseDialect;
-    private final Condition                               plain;
-    private transient volatile Map<SQLDialect, Condition> parsed;
+    private final Table<?>                              table;
+    private final String                                sql;
+    private final SQLDialect                            parseDialect;
+    private final Condition                             plain;
+    private transient volatile Map<CacheKey, Condition> parsed;
 
     ParsedCondition(Table<?> table, String sql) {
         this(table, sql, null);
@@ -81,7 +82,7 @@ implements
         this.plain = DSL.condition(sql);
     }
 
-    private final Map<SQLDialect, Condition> parsed() {
+    private final Map<CacheKey, Condition> parsed() {
         if (parsed == null)
             parsed = ParsedSQL.cache();
 

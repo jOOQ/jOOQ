@@ -40,6 +40,7 @@ package org.jooq.impl;
 import static java.lang.Boolean.FALSE;
 import static org.jooq.conf.ParseUnknownFunctions.IGNORE;
 import static org.jooq.conf.ParseWithMetaLookups.IGNORE_ON_FAILURE;
+import static org.jooq.impl.Tools.parseNameCase;
 import static org.jooq.impl.Tools.selectQueryImpl;
 import static org.jooq.tools.StringUtils.defaultIfNull;
 
@@ -55,6 +56,7 @@ import org.jooq.MetaProvider;
 import org.jooq.QueryPart;
 import org.jooq.SQLDialect;
 import org.jooq.Table;
+import org.jooq.conf.ParseNameCase;
 import org.jooq.tools.JooqLogger;
 
 /**
@@ -69,7 +71,7 @@ import org.jooq.tools.JooqLogger;
  * <p>
  * Parsing can be turned off with
  * {@link org.jooq.conf.Settings#isParseGeneratedCodeExpressions()}, and it is
- * lenient: If it fails, the failure is logged once per parse dialect, and the
+ * lenient: If it fails, the failure is logged once per {@link CacheKey}, and the
  * plain SQL expression is rendered instead, as before.
  * <p>
  * [#20922] The same applies to expressions loaded by {@link MetaImpl}, which
@@ -88,9 +90,20 @@ final class ParsedSQL {
     private ParsedSQL() {}
 
     /**
-     * A new cache for parsed expressions, by parse dialect.
+     * The parts of a configuration that the parse result depends on.
+     * <p>
+     * The {@link ParseNameCase} has to be a part of the key, because if there's
+     * no explicit {@link org.jooq.conf.Settings#getParseDialect()}, its default
+     * depends on the render dialect, see
+     * {@link Tools#parseNameCase(org.jooq.Configuration)}. Unquoted column
+     * references may thus be resolved in one dialect, but not in another.
      */
-    static final <Q extends QueryPart> Map<SQLDialect, Q> cache() {
+    static final record CacheKey(SQLDialect parseDialect, ParseNameCase parseNameCase) {}
+
+    /**
+     * A new cache for parsed expressions, by parse dialect and name case.
+     */
+    static final <Q extends QueryPart> Map<CacheKey, Q> cache() {
         return new ConcurrentHashMap<>();
     }
 
@@ -114,7 +127,7 @@ final class ParsedSQL {
         Context<?> ctx,
         String sql,
         Q plain,
-        Map<SQLDialect, Q> cache,
+        Map<CacheKey, Q> cache,
         SQLDialect parseDialect,
         Function<? super DSLContext, ? extends Q> parse
     ) {
@@ -124,10 +137,11 @@ final class ParsedSQL {
         if (parseDialect == null && FALSE.equals(ctx.settings().isParseGeneratedCodeExpressions()))
             return plain;
 
-        // The parse result depends only on the parse dialect, not the render dialect
+        SQLDialect d = parseDialect != null ? parseDialect : ctx.settings().getParseDialect();
+
         return cache.computeIfAbsent(
-            parseDialect != null ? parseDialect : defaultIfNull(ctx.settings().getParseDialect(), SQLDialect.DEFAULT),
-            d -> {
+            new CacheKey(defaultIfNull(d, SQLDialect.DEFAULT), parseNameCase(ctx.configuration(), d)),
+            k -> {
                 try {
                     return parse.apply(ctx.configuration().deriveSettings(s -> parseDialect != null
                         ? s.withParseUnknownFunctions(IGNORE).withParseDialect(parseDialect)

@@ -46,6 +46,7 @@ import org.jooq.DataType;
 import org.jooq.Field;
 import org.jooq.SQLDialect;
 import org.jooq.Table;
+import org.jooq.impl.ParsedSQL.CacheKey;
 import org.jooq.impl.QOM.UEmptyField;
 
 /**
@@ -62,11 +63,11 @@ implements
     UEmptyField<T>
 {
 
-    private final Table<?>                               table;
-    private final String                                 sql;
-    private final SQLDialect                             parseDialect;
-    private final Field<T>                               plain;
-    private transient volatile Map<SQLDialect, Field<T>> parsed;
+    private final Table<?>                             table;
+    private final String                               sql;
+    private final SQLDialect                           parseDialect;
+    private final Field<T>                             plain;
+    private transient volatile Map<CacheKey, Field<T>> parsed;
 
     ParsedField(String sql, DataType<T> type) {
         this(null, sql, type, null);
@@ -111,7 +112,7 @@ implements
         return type;
     }
 
-    private final Map<SQLDialect, Field<T>> parsed() {
+    private final Map<CacheKey, Field<T>> parsed() {
         if (parsed == null)
             parsed = ParsedSQL.cache();
 

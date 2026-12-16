@@ -7727,10 +7727,19 @@ final class Tools {
      * parse dialect.
      */
     static final ParseNameCase parseNameCase(Configuration configuration) {
+        return parseNameCase(configuration, configuration.settings().getParseDialect());
+    }
+
+    /**
+     * Get the {@link ParseNameCase}, looking up the default value from an
+     * explicit parse dialect, or from the configuration's dialect, if the parse
+     * dialect is <code>null</code>.
+     */
+    static final ParseNameCase parseNameCase(Configuration configuration, SQLDialect parseDialect) {
         ParseNameCase result = defaultIfNull(configuration.settings().getParseNameCase(), ParseNameCase.DEFAULT);
 
         if (result == ParseNameCase.DEFAULT) {
-            switch (defaultIfNull(configuration.settings().getParseDialect(), configuration.family()).family()) {
+            switch (defaultIfNull(parseDialect, configuration.family()).family()) {
 
 
 

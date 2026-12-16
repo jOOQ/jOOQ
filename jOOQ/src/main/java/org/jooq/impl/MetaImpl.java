@@ -1276,8 +1276,12 @@ final class MetaImpl extends AbstractMeta {
             while (it.hasNext()) {
                 String indexName = it.next().get(5, String.class);
 
+                // [#20941] Table statistics rows (DatabaseMetaData.tableIndexStatistic) don't have an index name
+                if (indexName == null)
+                    it.remove();
+
                 // It's generally a good heuristic to assume an index that shares the name of the constraint is system generated
-                if (constraints.contains(indexName))
+                else if (constraints.contains(indexName))
                     it.remove();
 
                 else switch (family()) {

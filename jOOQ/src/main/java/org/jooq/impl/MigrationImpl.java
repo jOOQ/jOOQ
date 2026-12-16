@@ -439,7 +439,10 @@ final class MigrationImpl extends AbstractScope implements Migration {
 
     @Override
     public final void verify() {
-        withProperties(() -> verify0(migrationContext(false)));
+        withProperties(() -> {
+            HistoryRecord currentRecord = history == null ? null : verifyResolved();
+            verify0(migrationContext(false), currentRecord);
+        });
     }
 
     @Override
@@ -452,6 +455,9 @@ final class MigrationImpl extends AbstractScope implements Migration {
      * hasn't been resolved yet. This is a verification of the database state,
      * not of the migration, so it is performed even without
      * {@link org.jooq.conf.Settings#isMigrationAutoVerification()}.
+     * <p>
+     * [#9684] This should be called prior to {@link #migrationContext(boolean)},
+     * which is expensive, as it compares the actual and expected schemas.
      *
      * @return The current history record, if any.
      */
@@ -489,7 +495,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
             """.replace("{from}", record.getMigratedFrom()).stripTrailing();
     }
 
-    private final void verify0(DefaultMigrationContext ctx) {
+    private final void verify0(DefaultMigrationContext ctx, HistoryRecord currentRecord) {
 
         // [#20810] Unrecorded migrations don't have any history to verify
         if (history == null) {
@@ -503,8 +509,6 @@ final class MigrationImpl extends AbstractScope implements Migration {
             verifyValid(ctx);
             return;
         }
-
-        HistoryRecord currentRecord = verifyResolved();
 
         if (currentRecord != null) {
             Commit currentCommit = commits().get(currentRecord.getMigratedTo());
@@ -885,18 +889,18 @@ final class MigrationImpl extends AbstractScope implements Migration {
         // TODO: Transactions don't really make sense in most dialects. In some, they do
         //       e.g. PostgreSQL supports transactional DDL. Check if we're getting this right.
         run(() -> {
+
+            // [#20827] Failed or interrupted migrations are always verified, even without auto verification
+            HistoryRecord currentRecord = verifyResolved();
             DefaultMigrationContext ctx = migrationContext(baseline);
             MigrationListener listener = listener();
 
             if (!FALSE.equals(dsl().settings().isMigrationAutoVerification()))
-                verify0(ctx);
+                verify0(ctx, currentRecord);
 
-            // [#20807] Conflicts are always verified, even without auto verification
-            // [#20827] Failed or interrupted migrations, too
-            else {
-                verifyResolved();
+            // [#20807] Conflicts, too
+            else
                 verifyConflicts(ctx);
-            }
 
             init();
             Throwable failure = null;
@@ -1020,7 +1024,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
             MigrationListener listener = listener();
 
             if (!FALSE.equals(dsl().settings().isMigrationAutoVerification()))
-                verify0(ctx);
+                verify0(ctx, null);
             else
                 verifyConflicts(ctx);
 

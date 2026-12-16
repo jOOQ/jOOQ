@@ -103,8 +103,12 @@ final class MigrationCompatibility {
      * Dialects that don't support inline column <code>COMMENT</code> clauses in
      * <code>CREATE TABLE</code> or <code>ALTER TABLE … ADD</code> statements
      * (or an emulation thereof), see {@link Field#comment(String)}.
+     * <p>
+     * {@link SQLDialect#HSQLDB} is an exception: The clause can be emulated
+     * using multiple statements, so {@link Field#comment(String)} supports it,
+     * but the emulation isn't implemented yet.
      */
-    static final Set<SQLDialect>         NO_SUPPORT_COMMENT_INLINE_COLUMN = SQLDialect.supportedBy(CUBRID, DERBY, DUCKDB, IGNITE, SQLITE, TRINO);
+    static final Set<SQLDialect>         NO_SUPPORT_COMMENT_INLINE_COLUMN = SQLDialect.supportedBy(CUBRID, DERBY, DUCKDB, HSQLDB, IGNITE, SQLITE, TRINO);
 
     private MigrationCompatibility() {}
 

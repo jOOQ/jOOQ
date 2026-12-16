@@ -898,7 +898,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
                 verifyConflicts(ctx);
             }
 
-            init(baseline);
+            init();
             Throwable failure = null;
 
             try {
@@ -1318,12 +1318,12 @@ final class MigrationImpl extends AbstractScope implements Migration {
      * Initialise the underlying {@link Configuration} with the jOOQ Migrations
      * History.
      */
-    final void init(boolean baseline) {
+    final void init() {
         history.init();
 
-        MigrationContext ctx = migrationContext(baseline);
-        if (TRUE.equals(ctx.settings().isMigrationSchemataCreateSchemaIfNotExists()))
-            for (Schema schema : ctx.migratedSchemas())
+        // [#9684] Don't create a MigrationContext just for this, as that compares the entire actual and expected schemas
+        if (TRUE.equals(settings().isMigrationSchemataCreateSchemaIfNotExists()))
+            for (Schema schema : history.schemas())
                 dsl().createSchemaIfNotExists(schema).execute();
     }
 

@@ -1354,13 +1354,16 @@ final class MetaImpl extends AbstractMeta {
     }
 
     private final class MetaTable extends TableImpl<Record> {
-        private final MetaSchema     schema;
-        private final Result<Record> uks;
-        private final Result<Record> checks;
+        private final MetaSchema                               schema;
+        private final Result<Record>                           uks;
+        private final Result<Record>                           checks;
 
 
 
 
+        private transient volatile boolean                     primaryKeyCached;
+        private transient volatile UniqueKey<Record>           primaryKeyCache;
+        private transient volatile List<ForeignKey<Record, ?>> referencesCache;
 
         MetaTable(
             String name,
@@ -1537,7 +1540,18 @@ final class MetaImpl extends AbstractMeta {
         }
 
         @Override
-        public final UniqueKey<Record> getPrimaryKey() {
+        public final synchronized UniqueKey<Record> getPrimaryKey() {
+
+            // [#20932] The absence of a primary key is cached, too
+            if (!primaryKeyCached) {
+                primaryKeyCache = getPrimaryKey0();
+                primaryKeyCached = true;
+            }
+
+            return primaryKeyCache;
+        }
+
+        private final UniqueKey<Record> getPrimaryKey0() {
 
 
 
@@ -1564,8 +1578,17 @@ final class MetaImpl extends AbstractMeta {
         }
 
         @Override
+        public final synchronized List<ForeignKey<Record, ?>> getReferences() {
+
+            // [#20932] This is called repeatedly, e.g. also by getIndexes()
+            if (referencesCache == null)
+                referencesCache = unmodifiableList(getReferences0());
+
+            return referencesCache;
+        }
+
         @SuppressWarnings("unchecked")
-        public final List<ForeignKey<Record, ?>> getReferences() {
+        private final List<ForeignKey<Record, ?>> getReferences0() {
             Result<Record> result = meta(() -> "Error while fetching references for table: " + this, meta -> {
                 try (ResultSet rs = catalogSchema(getCatalog(), getSchema(), (c, s) -> meta.getImportedKeys(c, s, getName()))) {
                     return dsl().fetch(

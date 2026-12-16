@@ -41,6 +41,7 @@ import static java.lang.Boolean.FALSE;
 import static java.lang.Boolean.TRUE;
 import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
+import static java.util.Collections.unmodifiableList;
 // ...
 // ...
 // ...
@@ -469,6 +470,7 @@ final class MetaImpl extends AbstractMeta {
 
     private final class MetaSchema extends SchemaImpl {
         private final boolean                                empty;
+        private transient volatile List<Table<?>>            tableCache;
         private transient volatile Map<Name, Result<Record>> columnCache;
         private transient volatile Map<Name, Result<Record>> ukCache;
         private transient volatile Map<Name, Result<Record>> sequenceCache;
@@ -487,6 +489,16 @@ final class MetaImpl extends AbstractMeta {
 
         @Override
         public final synchronized List<Table<?>> getTables() {
+
+            // [#20933] This is called for every foreign key, see lookupTable(). The contents of these tables are already
+            //          cached, so re-reading only the list of tables would produce inconsistent results.
+            if (tableCache == null)
+                tableCache = unmodifiableList(initTables());
+
+            return tableCache;
+        }
+
+        private final List<Table<?>> initTables() {
             if (empty)
                 return emptyList();
 

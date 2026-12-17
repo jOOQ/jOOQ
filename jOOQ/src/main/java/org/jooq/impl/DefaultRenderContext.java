@@ -376,6 +376,10 @@ class DefaultRenderContext extends AbstractContext<RenderContext> implements Ren
                 }
             }
 
+            // [#20975] Separators generated both before and after a marker's position are redundant
+            if (e1.part instanceof ScopeMarker.Marker)
+                removeRedundantSeparator(e1.positions, replacedSQL);
+
             if (replacedSQL != null) {
                 sql.replace(e1.positions[0], e1.positions[1], replacedSQL);
                 int shift = replacedSQL.length() - (e1.positions[1] - e1.positions[0]);
@@ -403,6 +407,41 @@ class DefaultRenderContext extends AbstractContext<RenderContext> implements Ren
                             e2.bindIndex = e2.bindIndex + insertedBindValues.size();
                     }
                 }
+            }
+        }
+    }
+
+    private final void removeRedundantSeparator(int[] positions, String replacedSQL) {
+        int position = positions[0];
+        String separator = cachedRenderFormatted ? cachedNewline : " ";
+
+        // RenderFormatting::getNewline can be empty
+        if (separator.isEmpty())
+            return;
+
+        if (replacedSQL == null || replacedSQL.isEmpty()
+                ? sql.indexOf(separator, positions[1]) != positions[1]
+                : !replacedSQL.startsWith(separator))
+            return;
+
+        int start = position;
+
+        if (cachedRenderFormatted)
+            while (start > 0 && (sql.charAt(start - 1) == ' ' || sql.charAt(start - 1) == '\t'))
+                start--;
+
+        start -= separator.length();
+
+        if (start < 0 || sql.indexOf(separator, start) != start)
+            return;
+
+        int shift = position - start;
+        sql.delete(start, position);
+
+        for (ScopeStackElement e : scopeStack) {
+            if (e.positions != null && e.positions[0] >= position) {
+                e.positions[0] = e.positions[0] - shift;
+                e.positions[1] = e.positions[1] - shift;
             }
         }
     }

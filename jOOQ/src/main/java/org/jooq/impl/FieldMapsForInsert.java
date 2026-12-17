@@ -600,13 +600,10 @@ final class FieldMapsForInsert extends AbstractQueryPart implements UNotYetImple
             if (indent)
                 ctx.formatIndentStart();
 
-            String separator = "";
+            boolean first = true;
             for (Entry<Field<?>, List<Field<?>>> e : valuesFlattened(ctx, GeneratorStatementType.INSERT).entrySet()) {
                 List<Field<?>> list = e.getValue();
-                ctx.sql(separator);
-
-                if (indent)
-                    ctx.formatNewLine();
+                acceptValueSeparator(ctx, first, indent);
 
 
 
@@ -622,7 +619,7 @@ final class FieldMapsForInsert extends AbstractQueryPart implements UNotYetImple
 
 
                 ctx.visit(patchDefaultForInsert(ctx, list.get(row), e.getKey()));
-                separator = ", ";
+                first = false;
             }
 
             if (indent)
@@ -637,13 +634,18 @@ final class FieldMapsForInsert extends AbstractQueryPart implements UNotYetImple
             ctx.castMode(previous);
     }
 
+    private static final void acceptValueSeparator(Context<?> ctx, boolean first, boolean indent) {
+        if (!first)
+            ctx.sql(',');
 
-
-
-
-
-
-
+        if (indent)
+            if (first)
+                ctx.formatNewLine();
+            else
+                ctx.formatSeparator();
+        else if (!first)
+            ctx.sql(' ');
+    }
 
 
 

@@ -230,8 +230,6 @@ implements
 
 
 
-
-
     private final void acceptDefault(Context<?> ctx) {
         List<? extends Field<?>> f = fields;
 

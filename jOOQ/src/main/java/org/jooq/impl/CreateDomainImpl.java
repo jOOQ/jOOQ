@@ -211,24 +211,23 @@ implements
         }
 
         if (!c.isEmpty()) {
-            if (ctx.family() == FIREBIRD) {
-                ctx.formatSeparator().visit(DSL.check(DSL.and(Tools.map(c, x -> ((QOM.Check) x).$condition()))));
-            }
-            else {
-                boolean indent = c.size() > 1;
+            boolean indent = c.size() > 1;
 
+            // Firebird supports only a single, unnamed CHECK constraint per domain
+            if (ctx.family() == FIREBIRD)
+                c = Arrays.asList(DSL.check(DSL.and(Tools.map(c, x -> ((QOM.Check) x).$condition()))));
+
+            if (indent)
+                ctx.formatSeparator().formatIndentStart();
+
+            for (Constraint constraint : c)
                 if (indent)
-                    ctx.formatSeparator().formatIndentStart();
+                    ctx.formatSeparator().visit(constraint);
+                else
+                    ctx.sql(' ').visit(constraint);
 
-                for (Constraint constraint : c)
-                    if (indent)
-                        ctx.formatSeparator().visit(constraint);
-                    else
-                        ctx.sql(' ').visit(constraint);
-
-                if (indent)
-                    ctx.formatIndentEnd();
-            }
+            if (indent)
+                ctx.formatIndentEnd();
         }
     }
 

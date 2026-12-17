@@ -1026,7 +1026,7 @@ abstract class AbstractDMLQuery<R extends Record> extends AbstractRowCountQuery 
 
 
                     default:
-                        ctx.formatSeparator().visit(K_RETURNING).sql(' ');
+                        ctx.formatSeparator().visit(K_RETURNING).separatorRequired(true);
                         break;
                 }
 

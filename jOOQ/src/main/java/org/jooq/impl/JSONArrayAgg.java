@@ -474,11 +474,11 @@ implements
 
         JSONNull jsonNull = new JSONNull(onNull0);
         if (jsonNull.rendersContent(ctx))
-            ctx.sql(' ').visit(jsonNull);
+            ctx.separatorRequired(true).visit(jsonNull);
 
         JSONReturning jsonReturning = new JSONReturning(returning);
         if (jsonReturning.rendersContent(ctx))
-            ctx.sql(' ').visit(jsonReturning);
+            ctx.separatorRequired(true).visit(jsonReturning);
 
         ctx.sql(')');
 

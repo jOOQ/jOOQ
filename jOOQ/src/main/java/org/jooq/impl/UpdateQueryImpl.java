@@ -841,7 +841,7 @@ implements
         if (!limitEmulation(ctx)) {
             if (!orderBy.isEmpty())
                 ctx.formatSeparator()
-                   .visit(K_ORDER_BY).sql(' ')
+                   .visit(K_ORDER_BY).separatorRequired(true)
                    .visit(orderBy);
 
             DeleteQueryImpl.acceptLimit(ctx, limit);
@@ -923,7 +923,7 @@ implements
         if (!NO_SUPPORT_FROM.contains(ctx.dialect())) {
             if (!f.isEmpty())
                 ctx.formatSeparator()
-                   .visit(K_FROM).sql(' ')
+                   .visit(K_FROM).separatorRequired(true)
                    .declareTables(true, c -> c.visit(f));
         }
     }

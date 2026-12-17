@@ -163,13 +163,13 @@ implements
 
     @Override
     public final void accept(Context<?> ctx) {
-        ctx.visit(K_REVOKE).sql(' ');
+        ctx.visit(K_REVOKE);
 
         if (grantOptionFor)
-            ctx.visit(K_GRANT_OPTION_FOR)
-               .sql(' ');
+            ctx.sql(' ').visit(K_GRANT_OPTION_FOR);
 
-        ctx.visit(privileges).sql(' ')
+        ctx.separatorRequired(true)
+           .visit(privileges).separatorRequired(true)
            .visit(K_ON).sql(' ')
            .visit(on).sql(' ')
            .visit(K_FROM).sql(' ');

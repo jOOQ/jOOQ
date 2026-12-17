@@ -176,7 +176,7 @@ implements
     }
 
     final void accept0(Context<?> ctx) {
-        ctx.visit(K_TRUNCATE).sql(' ').visit(K_TABLE).sql(' ')
+        ctx.visit(K_TRUNCATE).sql(' ').visit(K_TABLE).separatorRequired(true)
            .visit(table);
 
 

@@ -169,8 +169,8 @@ implements
 
     @Override
     public final void accept(Context<?> ctx) {
-        ctx.visit(K_GRANT).sql(' ')
-           .visit(QueryPartCollectionView.wrap(privileges)).sql(' ')
+        ctx.visit(K_GRANT).separatorRequired(true)
+           .visit(QueryPartCollectionView.wrap(privileges)).separatorRequired(true)
            .visit(K_ON).sql(' ')
            .visit(on).sql(' ')
            .visit(K_TO).sql(' ');

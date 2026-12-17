@@ -3671,6 +3671,7 @@ final class SelectQueryImpl<R extends Record> extends AbstractResultQuery<R> imp
 
 
 
+
         }
 
         ctx.end(SELECT_ORDER_BY);
@@ -4909,7 +4910,7 @@ final class SelectQueryImpl<R extends Record> extends AbstractResultQuery<R> imp
 
 
                 default:
-                    result.add(DSL.field("({select} 0)").asc());
+                    result.add(CustomField.of("zero", INTEGER, c -> c.sqlIndentStart('(').visit(K_SELECT).sql(" 0").sqlIndentEnd(')')).asc());
                     break;
             }
             return result;

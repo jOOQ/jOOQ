@@ -133,12 +133,12 @@ final class XMLQuery extends AbstractField<XML> implements XMLQueryPassingStep, 
             case POSTGRES:
                 Field<XML> x = DSL.field(DSL.name("x"), XML);
 
-                ctx.sql('(').visit(
+                ctx.sqlIndentStart('(').visit(
                         select(xmlagg(x))
                         .from(unnest(DSL.field(
                             "xpath({0}, {1})", XML.getArrayDataType(), xpath, passing
                         )).as("t", x.getName())))
-                   .sql(')');
+                   .sqlIndentEnd(')');
 
                 break;
 

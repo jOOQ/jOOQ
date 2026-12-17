@@ -58,8 +58,8 @@ abstract class AbstractDDLQuery extends AbstractRowCountQuery implements DDLQuer
 
     static final void acceptCascade(Context<?> ctx, Cascade cascade) {
         if (cascade == CASCADE)
-            ctx.sql(' ').visit(K_CASCADE);
+            ctx.separatorRequired(true).visit(K_CASCADE);
         else if (cascade == RESTRICT)
-            ctx.sql(' ').visit(K_RESTRICT);
+            ctx.separatorRequired(true).visit(K_RESTRICT);
     }
 }

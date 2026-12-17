@@ -179,7 +179,7 @@ implements
 
     final void accept0(Context<?> ctx) {
         ctx.start(Clause.TRUNCATE_TRUNCATE)
-           .visit(K_TRUNCATE).sql(' ').visit(K_TABLE).sql(' ')
+           .visit(K_TRUNCATE).sql(' ').visit(K_TABLE).separatorRequired(true)
            .visit(table);
 
 

@@ -166,14 +166,13 @@ implements
     @Override
     public final void accept(Context<?> ctx) {
         ctx.start(Clause.REVOKE_PRIVILEGE)
-           .visit(K_REVOKE).sql(' ');
+           .visit(K_REVOKE);
 
         if (grantOptionFor)
-            ctx.visit(K_GRANT_OPTION_FOR)
-               .sql(' ');
+            ctx.sql(' ').visit(K_GRANT_OPTION_FOR);
 
-        ctx.visit(privileges)
-           .end(Clause.REVOKE_PRIVILEGE).sql(' ')
+        ctx.separatorRequired(true).visit(privileges)
+           .end(Clause.REVOKE_PRIVILEGE).separatorRequired(true)
            .start(Clause.REVOKE_ON)
            .visit(K_ON).sql(' ')
            .visit(on)

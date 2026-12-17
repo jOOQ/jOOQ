@@ -493,12 +493,12 @@ implements
 
                         ctx.formatSeparator()
                            .start(INSERT_ON_DUPLICATE_KEY_UPDATE)
-                           .visit(K_ON_CONFLICT)
-                           .sql(' ');
+                           .visit(K_ON_CONFLICT);
 
                         if (onConstraint != null ) {
                             ctx.data(DATA_CONSTRAINT_REFERENCE, true);
-                            ctx.visit(K_ON_CONSTRAINT)
+                            ctx.sql(' ')
+                               .visit(K_ON_CONSTRAINT)
                                .sql(' ')
                                .visit(onConstraint);
 
@@ -506,7 +506,7 @@ implements
                         }
                         else {
                             if (onConflict != null && onConflict.size() > 0)
-                                ctx.sql('(').visit(onConflict).sql(')');
+                                ctx.sql(" (").visit(onConflict).sql(')');
 
 
 
@@ -526,9 +526,9 @@ implements
                             //         doesn't allow ON CONFLICT DO UPDATE without either a conflict
                             //         column list or a constraint reference.
                             else if (table().getPrimaryKey() == null)
-                                ctx.sql("[unknown primary key]");
+                                ctx.sql(" [unknown primary key]");
                             else
-                                ctx.sql('(').qualify(false, c -> c.visit(new FieldsImpl<>(table().getPrimaryKey().getFields()))).sql(')');
+                                ctx.sql(" (").qualify(false, c -> c.visit(new FieldsImpl<>(table().getPrimaryKey().getFields()))).sql(')');
                         }
 
                         acceptOnConflictWhere(ctx);

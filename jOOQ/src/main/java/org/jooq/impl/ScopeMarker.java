@@ -42,6 +42,7 @@ package org.jooq.impl;
 // ...
 import static org.jooq.impl.Keywords.K_DECLARE;
 import static org.jooq.impl.Tools.increment;
+import static org.jooq.impl.Tools.BooleanDataKey.DATA_LIST_ALREADY_INDENTED;
 import static org.jooq.impl.Tools.SimpleDataKey.DATA_TOP_LEVEL_CTE;
 import static org.jooq.impl.WithImpl.acceptWithRecursive;
 
@@ -120,28 +121,24 @@ enum ScopeMarker {
         DATA_TOP_LEVEL_CTE,
         (ctx, beforeFirst, afterLast, object) -> {
             TopLevelCte cte = (TopLevelCte) object;
-            boolean single = cte.size() == 1;
             boolean noWith = afterLast != null && beforeFirst.positions[0] == afterLast.positions[0];
 
             if (noWith) {
                 acceptWithRecursive(ctx, cte.recursive);
-
-                if (single)
-                    ctx.formatIndentStart()
-                       .formatSeparator();
-                else
-                    ctx.sql(' ');
+                ctx.formatIndentStart()
+                   .formatSeparator();
             }
 
             // [#11587] Recurse to allow for deeply nested CTE
             ctx.scopeStart().data(DATA_TOP_LEVEL_CTE, new TopLevelCte());
-            ctx.declareCTE(true).visit(cte).declareCTE(false);
+
+            // [#11590] The list is always indented by the WITH clause, including when it is
+            //          inserted into an already existing WITH clause
+            ctx.data(DATA_LIST_ALREADY_INDENTED, true, c -> c.declareCTE(true, c1 -> c1.visit(cte)));
             ctx.scopeEnd();
 
-            if (noWith) {
-                if (single)
-                    ctx.formatIndentEnd();
-            }
+            if (noWith)
+                ctx.formatIndentEnd();
 
             // Top level CTE are inserted before all other CTEs
             else if (!Tools.isRendersSeparator(cte))

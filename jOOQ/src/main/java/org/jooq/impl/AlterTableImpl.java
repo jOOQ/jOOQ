@@ -1357,17 +1357,23 @@ implements
             boolean comma = true ;
 
             ctx.start(ALTER_TABLE_ADD)
-               .visit(addColumnKeyword(ctx))
-               .sql(' ');
-
-            if (parens)
-                ctx.sql('(');
+               .visit(addColumnKeyword(ctx));
 
             boolean indent = !multiAdd && add.size() > 1;
 
             if (indent)
-                ctx.formatIndentStart()
-                   .formatNewLine();
+                ctx.formatIndentStart();
+
+            if (parens)
+                ctx.sql(" (");
+
+            if (indent)
+                if (parens)
+                    ctx.formatNewLine();
+                else
+                    ctx.formatSeparator();
+            else if (!parens)
+                ctx.sql(' ');
 
             for (int i = 0; i < add.size(); i++) {
                 if (i > 0) {
@@ -1721,7 +1727,7 @@ implements
 
 
 
-                ctx.sql(' ');
+                ctx.separatorRequired(true);
                 ctx.qualify(false, c -> c.visit(dropColumns));
 
 

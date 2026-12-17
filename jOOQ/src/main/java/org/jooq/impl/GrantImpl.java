@@ -172,9 +172,9 @@ implements
     @Override
     public final void accept(Context<?> ctx) {
         ctx.start(Clause.GRANT_PRIVILEGE)
-           .visit(K_GRANT).sql(' ')
+           .visit(K_GRANT).separatorRequired(true)
            .visit(QueryPartCollectionView.wrap(privileges))
-           .end(Clause.GRANT_PRIVILEGE).sql(' ')
+           .end(Clause.GRANT_PRIVILEGE).separatorRequired(true)
            .start(Clause.GRANT_ON)
            .visit(K_ON).sql(' ')
            .visit(on)

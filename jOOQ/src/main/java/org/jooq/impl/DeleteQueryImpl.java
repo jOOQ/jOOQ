@@ -360,7 +360,7 @@ implements
         if (multiTableJoin)
 
             // No table declarations in this case, but references
-            ctx.visit(K_FROM).sql(' ').visit(traverseJoins(t, new TableList(), null, (r, x) -> { r.add(x); return r; })).formatSeparator();
+            ctx.visit(K_FROM).separatorRequired(true).visit(traverseJoins(t, new TableList(), null, (r, x) -> { r.add(x); return r; })).formatSeparator();
 
 
 
@@ -413,7 +413,7 @@ implements
             TableList u0 = traverseJoinsAndAddPathConditions(ctx, where0, u);
             ctx.formatSeparator()
                .visit(K_USING)
-               .sql(' ')
+               .separatorRequired(true)
                .declareTables(true, c -> c.visit(u0));
         }
 
@@ -466,7 +466,7 @@ implements
         if (!limitEmulation(ctx)) {
             if (!orderBy.isEmpty())
                 ctx.formatSeparator()
-                   .visit(K_ORDER_BY).sql(' ')
+                   .visit(K_ORDER_BY).separatorRequired(true)
                    .visit(orderBy);
 
             acceptLimit(ctx, limit);

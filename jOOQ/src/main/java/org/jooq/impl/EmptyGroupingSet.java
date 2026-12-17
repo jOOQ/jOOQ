@@ -129,7 +129,7 @@ final class EmptyGroupingSet extends AbstractField<Object> implements QOM.EmptyG
 
         // [#4292] Some dialects don't support empty GROUP BY () clauses
         else if (EMULATE_EMPTY_GROUP_BY_OTHER.contains(ctx.dialect()))
-            ctx.sql('(').visit(DSL.select(one())).sql(')');
+            ctx.sqlIndentStart('(').visit(DSL.select(one())).sqlIndentEnd(')');
 
         // Few dialects support the SQL standard "grand total" (i.e. empty grouping set)
         else

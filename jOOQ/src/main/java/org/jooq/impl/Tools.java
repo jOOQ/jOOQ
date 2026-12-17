@@ -3942,6 +3942,21 @@ final class Tools {
     }
 
     /**
+     * [#9446] The qualified name of a {@link Table} according to the
+     * configured schema and table mapping, e.g. for use in string literals of
+     * procedural DDL emulations, where the {@link Table} itself cannot be
+     * rendered.
+     */
+    static final Name getMappedQualifiedName(Scope scope, Table<?> table) {
+        Table<?> mappedTable = getMappedTable(scope, table);
+        Schema mappedSchema = table.getSchema() == null ? null : getMappedSchema(scope, table.getSchema());
+
+        return mappedSchema == null || "".equals(mappedSchema.getName())
+            ? mappedTable.getUnqualifiedName()
+            : mappedSchema.getQualifiedName().append(mappedTable.getUnqualifiedName());
+    }
+
+    /**
      * Map a {@link UDT} according to the configured {@link org.jooq.SchemaMapping}
      */
     static final <R extends UDTRecord<R>> UDT<R> getMappedUDT(Scope scope, UDT<R> udt) {

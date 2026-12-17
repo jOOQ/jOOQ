@@ -321,6 +321,9 @@ implements
 
 
 
+
+
+
     private final void acceptMySQL(Context<?> ctx) {
         if (table != null)
             ctx.visit(K_ALTER_TABLE).sql(' ').visit(table).sql(' ').visit(K_COMMENT).sql(" = ").visit(comment);

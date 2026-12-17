@@ -87,6 +87,7 @@ import static org.jooq.impl.Tools.BooleanDataKey.DATA_FORCE_STATIC_STATEMENT;
 import static org.jooq.impl.Tools.SimpleDataKey.DATA_BLOCK_NESTING;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -225,6 +226,16 @@ final class BlockImpl extends AbstractRowCountQuery implements Block {
 
 
             case MYSQL: {
+
+
+
+
+
+
+
+
+
+
 
 
 

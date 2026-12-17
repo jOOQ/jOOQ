@@ -213,14 +213,13 @@ implements
            .visit(on != null ? on : index.getTable())
            .sql(' ')
            .visit(K_DROP).sql(' ')
-           .visit(K_INDEX).sql(' ');
+           .visit(K_INDEX);
 
         if (ifExists && supportsIfExists(ctx))
-            ctx.visit(K_IF_EXISTS).sql(' ');
+            ctx.sql(' ').visit(K_IF_EXISTS);
 
         if (index != null)
-            ctx.qualify(false, c -> c.visit(index))
-               .sql(' ');
+            ctx.sql(' ').qualify(false, c -> c.visit(index));
     }
 
     @Override

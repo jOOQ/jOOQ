@@ -281,8 +281,18 @@ implements
             ctx.visit(K_VALUES);
 
             if (rows.length > 1)
-                ctx.formatIndentStart()
-                   .formatSeparator();
+                ctx.formatIndentStart();
+
+
+
+
+
+
+
+
+
+            if (rows.length > 1)
+                ctx.formatSeparator();
             else
                 ctx.sql(' ');
 

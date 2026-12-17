@@ -170,10 +170,10 @@ final class ForLock extends AbstractQueryPart implements UNotYetImplemented {
 
             // [#4151] [#6117] Some databases don't allow for qualifying column
             // names here. Copy also to TableList
-            ctx.qualify(!NO_SUPPORT_FOR_UPDATE_QUALIFIED.contains(ctx.dialect()) && ctx.qualify(), c -> c.sql(' ').visit(K_OF).sql(' ').visit(forLockOf));
+            ctx.qualify(!NO_SUPPORT_FOR_UPDATE_QUALIFIED.contains(ctx.dialect()) && ctx.qualify(), c -> c.sql(' ').visit(K_OF).separatorRequired(true).visit(forLockOf));
         }
         else if (Tools.isNotEmpty(forLockOfTables)) {
-            ctx.sql(' ').visit(K_OF).sql(' ');
+            ctx.sql(' ').visit(K_OF);
 
             switch (ctx.family()) {
 
@@ -185,13 +185,13 @@ final class ForLock extends AbstractQueryPart implements UNotYetImplemented {
 
 
                 case DERBY: {
-                    forLockOfTables.toSQLFields(ctx);
+                    forLockOfTables.toSQLFields(ctx.sql(' '));
                     break;
                 }
 
                 // Render the OF [table-names] clause
                 default:
-                    ctx.visit(wrap(forLockOfTables).qualify(false));
+                    ctx.separatorRequired(true).visit(wrap(forLockOfTables).qualify(false));
                     break;
             }
         }
@@ -199,7 +199,7 @@ final class ForLock extends AbstractQueryPart implements UNotYetImplemented {
         // [#3186] Firebird's FOR UPDATE clause has a different semantics. To achieve "regular"
         // FOR UPDATE semantics, we should use FOR UPDATE WITH LOCK
         if (ctx.family() == FIREBIRD)
-            ctx.sql(' ').visit(K_WITH_LOCK);
+            ctx.separatorRequired(true).visit(K_WITH_LOCK);
 
         if (forLockWaitMode != null) {
 
@@ -219,7 +219,7 @@ final class ForLock extends AbstractQueryPart implements UNotYetImplemented {
                 }
             }
             else {
-                ctx.sql(' ').visit(forLockWaitMode.toKeyword());
+                ctx.separatorRequired(true).visit(forLockWaitMode.toKeyword());
 
                 if (forLockWaitMode == ForLockWaitMode.WAIT)
                     ctx.sql(' ').sql(forLockWait);

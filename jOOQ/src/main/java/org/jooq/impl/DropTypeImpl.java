@@ -174,12 +174,12 @@ implements
         if (ifExists && supportsIfExists(ctx))
             ctx.sql(' ').visit(K_IF_EXISTS);
 
-        ctx.sql(' ').visit(types);
+        ctx.separatorRequired(true).visit(types);
 
         if (cascade == Cascade.CASCADE)
-            ctx.sql(' ').visit(K_CASCADE);
+            ctx.separatorRequired(true).visit(K_CASCADE);
         else if (cascade == Cascade.RESTRICT)
-            ctx.sql(' ').visit(K_RESTRICT);
+            ctx.separatorRequired(true).visit(K_RESTRICT);
 
 
 

@@ -202,7 +202,7 @@ final class ListAgg extends AbstractAggregateFunction<String> implements UNotYet
             if (ctx.family() == SQLITE)
                 ctx.sql(", ").visit(arguments.get(1));
             else
-                ctx.sql(' ').visit(K_SEPARATOR).sql(' ')
+                ctx.separatorRequired(true).visit(K_SEPARATOR).sql(' ')
                    .visit(arguments.get(1));
 
         ctx.sql(')');

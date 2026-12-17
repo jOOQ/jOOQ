@@ -207,7 +207,7 @@ implements
                        .sql(" (").visit(K_DENSE_RANK)
                        .sql(' ').visit(first ? K_FIRST : K_LAST)
                        .sql(' ').visit(K_ORDER_BY)
-                       .sql(' ').visit(keepDenseRankOrderBy)
+                       .separatorRequired(true).visit(keepDenseRankOrderBy)
                        .sql(')');
                     break;
             }
@@ -233,7 +233,7 @@ implements
 
 
                     ctx.sql(' ').visit(K_WITHIN_GROUP)
-                       .sql(" (").visit(K_ORDER_BY).sql(' ');
+                       .sql(" (").visit(K_ORDER_BY).separatorRequired(true);
 
                     if (withinGroupOrderBy.isEmpty())
                         ctx.visit(K_NULL);
@@ -293,12 +293,14 @@ implements
     final void acceptArguments1(Context<?> ctx, QueryPartCollectionView<Field<?>> args) {
         boolean parens = false;
         if (distinct) {
-            ctx.visit(K_DISTINCT).sql(' ');
+            ctx.visit(K_DISTINCT);
 
             // [#2883][#9109] PostgreSQL and H2 can use the DISTINCT keyword with formal row value expressions.
             // [#13415] ListAgg is a special case, where the second argument is the separator
             if (parens |= (args.size() > 1 && SUPPORT_DISTINCT_RVE.contains(ctx.dialect()) && !(this instanceof ListAgg)))
-                ctx.sql('(');
+                ctx.sql(" (");
+            else
+                ctx.separatorRequired(true);
         }
 
         if (!args.isEmpty())
@@ -387,7 +389,7 @@ implements
 
 
                 default:
-                    ctx.sql(' ').visit(K_ORDER_BY).sql(' ').visit(withinGroupOrderBy);
+                    ctx.sql(' ').visit(K_ORDER_BY).separatorRequired(true).visit(withinGroupOrderBy);
                     break;
             }
         }

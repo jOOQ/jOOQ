@@ -984,8 +984,7 @@ abstract class AbstractDMLQuery<R extends Record> extends AbstractRowCountQuery 
                     ctx.qualify(false);
 
                 ctx.formatSeparator()
-                   .visit(K_RETURNING)
-                   .sql(' ');
+                   .visit(K_RETURNING).separatorRequired(true);
 
                 Consumer<Context<?>> r = c1 -> c1.declareFields(true, c2 -> c2.visit(
                     // Firebird didn't support asterisks at all here until version 4.0

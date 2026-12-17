@@ -820,7 +820,7 @@ implements
 
             if (!orderBy.isEmpty())
                 ctx.formatSeparator()
-                   .visit(K_ORDER_BY).sql(' ')
+                   .visit(K_ORDER_BY).separatorRequired(true)
                    .visit(orderBy);
 
             DeleteQueryImpl.acceptLimit(ctx, limit);
@@ -855,7 +855,7 @@ implements
 
         if (!f.isEmpty())
             ctx.formatSeparator()
-               .visit(K_FROM).sql(' ')
+               .visit(K_FROM).separatorRequired(true)
                .declareTables(true, c -> c.visit(f));
 
         ctx.end(UPDATE_FROM);

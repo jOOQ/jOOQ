@@ -597,6 +597,10 @@ class DefaultRenderContext extends AbstractContext<RenderContext> implements Ren
         return this;
     }
 
+    final int indent() {
+        return indent;
+    }
+
     private final String indentation() {
         return StringUtils.leftPad("", indent, cachedIndentation);
     }

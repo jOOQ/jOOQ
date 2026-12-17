@@ -218,6 +218,16 @@ implements
 
 
 
+
+
+
+
+
+
+
+
+
+
             default: {
                 ctx.start(Clause.ALTER_INDEX_INDEX)
                    .visit(renameIndex ? K_RENAME_INDEX : K_ALTER_INDEX);

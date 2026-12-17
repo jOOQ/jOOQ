@@ -218,6 +218,10 @@ implements
 
     // LIMIT is supported but not ORDER BY
     static final Set<SQLDialect>        NO_SUPPORT_ORDER_BY_LIMIT     = SQLDialect.supportedBy(IGNITE);
+
+    // [#20970] LIMIT is supported only in the absence of FROM
+    static final Set<SQLDialect>        NO_SUPPORT_LIMIT_WITH_FROM    = SQLDialect.supportedUntil(MYSQL);
+
     static final Set<SQLDialect>        NO_SUPPORT_UPDATE_JOIN        = SQLDialect.supportedBy(CLICKHOUSE, CUBRID, DERBY, DUCKDB, FIREBIRD, H2, HSQLDB, IGNITE, POSTGRES, SQLITE, YUGABYTEDB);
     // https://github.com/ClickHouse/ClickHouse/issues/61020
     static final Set<SQLDialect>        NO_SUPPORT_QUALIFY_IN_WHERE   = SQLDialect.supportedBy(CLICKHOUSE);
@@ -867,6 +871,9 @@ implements
             return true;
 
         if (!orderBy.isEmpty() && NO_SUPPORT_ORDER_BY_LIMIT.contains(ctx.dialect()))
+            return true;
+
+        if (limit != null && !from.isEmpty() && NO_SUPPORT_LIMIT_WITH_FROM.contains(ctx.dialect()))
             return true;
 
         if (!from.isEmpty() && !supportFromOrUpdateJoin(ctx))

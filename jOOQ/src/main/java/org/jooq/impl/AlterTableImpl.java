@@ -1180,9 +1180,9 @@ implements
                         c2 -> accept1(c2)
                     );
 
-                    c1.formatSeparator();
-
                     for (Field<?> c : comments) {
+                        c1.formatSeparator();
+
                         executeImmediateIf(CreateTableImpl.REQUIRE_EXECUTE_IMMEDIATE.contains(ctx.dialect()), c1,
                             c2 -> c2.visit(commentOnColumn(table.getQualifiedName().append(c.getUnqualifiedName())).is(c.getComment()))
                         );

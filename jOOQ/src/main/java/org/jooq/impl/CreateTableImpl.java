@@ -431,10 +431,10 @@ implements
                 }
 
                 if (bcc) {
-                    c1.formatSeparator();
-
                     for (Field<?> c : $columns()) {
                         if (!c.getComment().isEmpty()) {
+                            c1.formatSeparator();
+
                             executeImmediateIf(REQUIRE_EXECUTE_IMMEDIATE.contains(ctx.dialect()), c1,
                                 c2 -> c2.visit(commentOnColumn(table.getQualifiedName().append(c.getUnqualifiedName())).is(c.getComment()))
                             );

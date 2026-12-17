@@ -189,6 +189,12 @@ public class DefaultTransactionProvider implements TransactionProvider {
         if (!savepoints.isEmpty())
             savepoint = savepoints.pop();
 
+        // [#20959] Without a connection, there's nothing to roll back or release, e.g. if
+        //          begin() couldn't acquire one, or commit() has already released it.
+        //          Avoid acquiring a new connection just for the rollback.
+        if (ctx.configuration().data(DATA_DEFAULT_TRANSACTION_PROVIDER_CONNECTION) == null)
+            return;
+
         try {
             if (savepoint == null) {
                 connection(ctx.configuration()).rollback();

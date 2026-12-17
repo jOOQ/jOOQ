@@ -2477,18 +2477,18 @@ implements
             || applySeekOnDerivedTable;
 
         if (wrapQueryExpressionBodyInDerivedTable) {
-            context.visit(K_SELECT).sql(' ');
+            context.visit(K_SELECT).separatorRequired(true);
 
 
 
 
 
             context.formatIndentStart()
-                   .formatNewLine()
+                   .formatSeparator()
                    .sql("t.*");
 
             if (hasAlternativeFields)
-                context.sql(", ")
+                context.sql(',')
                        .formatSeparator()
                        .declareFields(true, c -> c.visit(aliasOverride.aliasedFields().get(aliasOverride.aliasedFields().size() - 1)));
 
@@ -2903,7 +2903,7 @@ implements
                            .visit(op.toKeyword(family));
 
                     if (otherUnionParensRequired)
-                        context.sql(' ');
+                        context.separatorRequired(true);
                     else
                         context.formatSeparator();
 
@@ -3934,15 +3934,18 @@ implements
         // [#7222] Do this only in the presence of actual nested set operators
         else if (parensRequired && '(' == parenthesis) {
             if (derivedTableRequired) {
-                ctx.formatNewLine()
-                   .visit(K_SELECT).sql(' ');
+
+                // [#20973] There's no separator at the beginning of the first subquery
+                if (ctx.separatorRequired())
+                    ctx.formatSeparator();
+
+                ctx.visit(K_SELECT);
 
                 // [#7222] Workaround for https://issues.apache.org/jira/browse/DERBY-6983
                 if (ctx.family() == DERBY)
-                    ctx.visit(new SelectFieldList<>(Tools.<Field<?>, Field<?>, RuntimeException>map(fields, f -> Tools.unqualified(f))));
+                    ctx.separatorRequired(true).visit(new SelectFieldList<>(Tools.<Field<?>, Field<?>, RuntimeException>map(fields, f -> Tools.unqualified(f))));
                 else
-                    ctx.sql('*');
-
+                    ctx.sql(" *");
 
                 ctx.formatSeparator()
                    .visit(K_FROM)
@@ -3958,14 +3961,22 @@ implements
 
         switch (ctx.family()) {
             case FIREBIRD:
-                if (derivedTableRequired)
+                if (derivedTableRequired) {
+                    if (ctx.separatorRequired())
+                        ctx.sql(' ');
+
                     ctx.sql(parenthesis);
+                }
 
                 break;
 
             default:
-                if (parensRequired)
+                if (parensRequired) {
+                    if (ctx.separatorRequired())
+                        ctx.sql(' ');
+
                     ctx.sql(parenthesis);
+                }
 
                 break;
         }

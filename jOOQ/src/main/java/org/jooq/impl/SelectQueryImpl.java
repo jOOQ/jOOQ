@@ -3690,6 +3690,7 @@ implements
 
 
 
+
         }
 
         ctx.end(SELECT_ORDER_BY);
@@ -4934,7 +4935,7 @@ implements
 
 
                 default:
-                    result.add(DSL.field("({select} 0)").asc());
+                    result.add(CustomField.of("zero", INTEGER, c -> c.sqlIndentStart('(').visit(K_SELECT).sql(" 0").sqlIndentEnd(')')).asc());
                     break;
             }
             return result;

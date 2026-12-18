@@ -402,4 +402,3 @@ package org.jooq.impl;
 
 
 
-

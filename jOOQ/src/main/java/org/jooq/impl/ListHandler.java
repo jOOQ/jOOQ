@@ -77,6 +77,10 @@ final class ListHandler<R extends Record> {
                   ? s.getAttributes()
                   : o instanceof List<?> l
                   ? l.toArray()
+
+                  // [#21061] ClickHouse TUPLE
+                  : o instanceof Object[] a
+                  ? a.clone()
                   : null;
 
                 if (attributes != null) {
@@ -92,8 +96,8 @@ final class ListHandler<R extends Record> {
                             else if (attributes[i] instanceof Array a)
                                 attributes[i] = new ListHandler(ctx, (AbstractRow<?>) t.getRow(), t.getRecordType()).read(asList((Object[]) a.getArray()));
                         }
-                        else if (t.isRecord() && attributes[i] instanceof Struct x)
-                            attributes[i] = new ListHandler(ctx, (AbstractRow<?>) t.getRow(), t.getRecordType()).read(asList(x)).get(0);
+                        else if (t.isRecord() && attributes[i] instanceof Struct || attributes[i] instanceof Object[])
+                            attributes[i] = new ListHandler(ctx, (AbstractRow<?>) t.getRow(), t.getRecordType()).read(asList(attributes[i])).get(0);
                     }
 
                     r.fromArray(attributes);

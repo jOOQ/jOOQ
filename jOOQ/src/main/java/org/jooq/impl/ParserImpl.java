@@ -1597,8 +1597,11 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         SelectQueryImpl<Record> result = parseQueryExpressionBody(degree, with, prefix);
         List<SortField<?>> orderBy = null;
 
+        // [#21086] Set operations can only be ordered by the first subquery's column names
         for (Field<?> field : result.getSelect())
-            if (aliased(field) != null)
+            if (result.hasUnions())
+                scope.scope(field(field.getUnqualifiedName(), field.getDataType()));
+            else if (aliased(field) != null)
                 scope.scope(field);
 
         if (parseKeywordIf("ORDER")) {
@@ -1895,6 +1898,12 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             }
         }
 
+        // [#21086] The last subquery's tables aren't accessible to the ORDER BY clause, etc.
+        if (local != lhs) {
+            scope.scopeEnd(local);
+            scope.scopeStart();
+        }
+
         return lhs;
     }
 
@@ -1921,6 +1930,12 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                 default:
                     throw internalError();
             }
+        }
+
+        // [#21086] The last subquery's tables aren't accessible to the ORDER BY clause, etc.
+        if (local != lhs) {
+            scope.scopeEnd(local);
+            scope.scopeStart();
         }
 
         return lhs;

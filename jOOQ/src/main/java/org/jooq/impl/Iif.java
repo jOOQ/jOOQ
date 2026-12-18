@@ -89,6 +89,20 @@ final class Iif<T> extends AbstractField<T> implements QOM.Iif<T> {
         }
     }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     /**
      * [#21018] Format the arguments like ordinary function arguments, without
      * turning the {@link Condition} into a {@link Field}.
@@ -99,20 +113,6 @@ final class Iif<T> extends AbstractField<T> implements QOM.Iif<T> {
            .visit(QueryPartListView.wrap(CustomQueryPart.of(c -> c.visit(condition)), ifTrue, ifFalse))
            .sql(')');
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     // -------------------------------------------------------------------------
     // XXX: Query Object Model

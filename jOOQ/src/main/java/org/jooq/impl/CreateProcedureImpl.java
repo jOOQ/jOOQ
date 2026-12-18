@@ -507,4 +507,3 @@ package org.jooq.impl;
 
 
 
-

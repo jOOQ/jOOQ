@@ -45,6 +45,8 @@ import org.jooq.Context;
 import org.jooq.Field;
 import org.jooq.Function3;
 import org.jooq.Name;
+// ...
+import org.jooq.QueryPart;
 
 /**
  * @author Lukas Eder
@@ -70,7 +72,7 @@ final class Iif<T> extends AbstractField<T> implements QOM.Iif<T> {
 
             case MARIADB:
             case MYSQL:
-                ctx.visit(N_IF).sql('(').visit(condition).sql(", ").visit(ifTrue).sql(", ").visit(ifFalse).sql(')');
+                acceptIif(ctx, N_IF, condition, ifTrue, ifFalse);
                 break;
 
 
@@ -85,6 +87,31 @@ final class Iif<T> extends AbstractField<T> implements QOM.Iif<T> {
                 break;
         }
     }
+
+    /**
+     * [#21018] Format the arguments like ordinary function arguments, without
+     * turning the {@link Condition} into a {@link Field}.
+     */
+    static final void acceptIif(Context<?> ctx, Name name, QueryPart condition, QueryPart ifTrue, QueryPart ifFalse) {
+        ctx.visit(name)
+           .sql('(')
+           .visit(QueryPartListView.wrap(CustomQueryPart.of(c -> c.visit(condition)), ifTrue, ifFalse))
+           .sql(')');
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     // -------------------------------------------------------------------------
     // XXX: Query Object Model

@@ -163,7 +163,7 @@ final class DateDiff<T> extends AbstractField<Integer> implements UNotYetImpleme
                         return;
                 }
 
-                ctx.sql("{fn ").visit(N_TIMESTAMPDIFF).sql('(').visit(name).sql(", ").visit(startDate).sql(", ").visit(endDate).sql(") }");
+                ctx.sql("{fn ").visit(N_TIMESTAMPDIFF).sql('(').visit(name).sql(", ").visit(startDate).sql(", ").visit(endDate).sql(")}");
                 return;
             }
 

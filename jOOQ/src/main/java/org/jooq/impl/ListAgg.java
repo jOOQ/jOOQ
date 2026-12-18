@@ -101,6 +101,8 @@ final class ListAgg extends AbstractAggregateFunction<String> implements UNotYet
 
 
 
+    static final Field<String>           DEFAULT_SEPARATOR            = DSL.inline(",");
+
     ListAgg(boolean distinct, Field<?> arg) {
         super(distinct, N_LISTAGG, VARCHAR, arg);
     }
@@ -195,15 +197,28 @@ final class ListAgg extends AbstractAggregateFunction<String> implements UNotYet
      */
     private final void acceptGroupConcat(Context<?> ctx) {
         ctx.visit(N_GROUP_CONCAT).sql('(');
-        acceptArguments1(ctx, new QueryPartListView<>(arguments.get(0)));
+
+        // [#16666] SQLite's GROUP_CONCAT(DISTINCT ..) function doesn't support a second argument
+        // [#21018] Format both arguments as a list, if there's no ORDER BY clause between them
+        boolean singleList = ctx.family() == SQLITE
+            && arguments.size() > 1
+            && Tools.isEmpty(withinGroupOrderBy)
+            && (!distinct || !DEFAULT_SEPARATOR.equals(arguments.get(1)));
+
+        acceptArguments1(ctx, singleList ? arguments : new QueryPartListView<>(arguments.get(0)));
         acceptOrderBy(ctx);
 
-        if (arguments.size() > 1)
-            if (ctx.family() == SQLITE)
-                ctx.sql(", ").visit(arguments.get(1));
+        if (arguments.size() > 1 && !singleList) {
+            if (ctx.family() == SQLITE) {
+
+                // [#16666] SQLite's GROUP_CONCAT(DISTINCT ..) function doesn't support a second argument
+                if (!distinct || !DEFAULT_SEPARATOR.equals(arguments.get(1)))
+                    ctx.sql(", ").visit(arguments.get(1));
+            }
             else
                 ctx.separatorRequired(true).visit(K_SEPARATOR).sql(' ')
                    .visit(arguments.get(1));
+        }
 
         ctx.sql(')');
 

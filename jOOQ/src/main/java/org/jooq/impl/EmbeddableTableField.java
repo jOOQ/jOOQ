@@ -105,8 +105,16 @@ implements
             acceptDefault(ctx);
     }
 
-    private void acceptDefault(Context<?> ctx) {
-        ctx.data(DATA_LIST_ALREADY_INDENTED, true, c -> c.visit(wrap(getDataType().getRow().fields())));
+    private final void acceptRow(Context<?> ctx) {
+        ctx.visit(toRow().rf());
+    }
+
+    private final AbstractRow<?> toRow() {
+        return ((AbstractRow<?>) getDataType().getRow());
+    }
+
+    private final void acceptDefault(Context<?> ctx) {
+        ctx.data(DATA_LIST_ALREADY_INDENTED, true, c -> c.visit(wrap(toRow().fields())));
     }
 
     @Override

@@ -60,6 +60,7 @@ extends
     AbstractField<T>
 implements
     AutoAlias<Field<T>>,
+    SimpleCheckQueryPart,
     QOM.Coerce<T>
 {
 
@@ -69,6 +70,13 @@ implements
         super(field.getQualifiedName(), type);
 
         this.field = (AbstractField<?>) Tools.uncoerce(field);
+    }
+
+    @Override
+    public final boolean isSimple(Context<?> ctx) {
+
+        // [#21018] Coercions don't generate any SQL
+        return Tools.isSimple(ctx, field);
     }
 
     @Override

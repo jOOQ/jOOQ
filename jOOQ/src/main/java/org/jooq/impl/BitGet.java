@@ -101,27 +101,29 @@ implements
     final boolean parenthesised(Context<?> ctx) {
         switch (ctx.family()) {
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
             case CLICKHOUSE:
-                return true;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
             case CUBRID:
             case DUCKDB:
             case FIREBIRD:

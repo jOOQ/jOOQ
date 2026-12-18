@@ -82,6 +82,7 @@ final class Names {
     static final Name N_ARRAY_CONSTRUCT             = systemName("array_construct");
     static final Name N_ARRAY_CONSTRUCT_COMPACT     = systemName("array_construct_compact");
     static final Name N_ARRAY_SLICE                 = systemName("array_slice");
+    static final Name N_arrayStringConcat           = systemName("arrayStringConcat");
     static final Name N_arrayUniq                   = systemName("arrayUniq");
     static final Name N_BIGNUMERIC                  = systemName("bignumeric");
     static final Name N_BITCOUNT                    = systemName("bitcount");
@@ -200,7 +201,6 @@ final class Names {
     static final Name N_JSON_TREE                   = systemName("json_tree");
     static final Name N_JSON_TYPE                   = systemName("json_type");
     static final Name N_JSON_UNQUOTE                = systemName("json_unquote");
-    static final Name N_jsonMergePatch              = systemName("jsonMergePatch");
     static final Name N_KEY                         = systemName("key");
     static final Name N_LAG                         = systemName("lag");
     static final Name N_lagInFrame                  = systemName("lagInFrame");

@@ -126,7 +126,13 @@ extends
                         break;
                 }
 
-                ctx.sql('(').visit(field);
+                ctx.sql('(');
+
+                // [#21056] There's no NULL value to preserve if there's an explicit default
+                if (defaultValue == null)
+                    acceptNullableArgument(ctx, field);
+                else
+                    ctx.visit(field);
 
                 if (offset != null) {
                     switch (ctx.family()) {

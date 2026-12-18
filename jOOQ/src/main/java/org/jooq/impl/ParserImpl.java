@@ -7256,12 +7256,13 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             if (leftScalar == null && leftSelect != null)
                 throw notImplementedNonScalarSelectPredicate();
 
-            FieldOrRowOrSelect r1 = leftScalar != null
-                ? parseConcat()
+            // [#21022] Both bounds can be scalar subqueries
+            FieldOrRow r1 = leftScalar != null
+                ? toField(parseConcat())
                 : parseRow(((Row) left).size());
             parseKeyword("AND");
-            FieldOrRowOrSelect r2 = leftScalar != null
-                ? parseConcat()
+            FieldOrRow r2 = leftScalar != null
+                ? toField(parseConcat())
                 : parseRow(((Row) left).size());
 
             return symmetric

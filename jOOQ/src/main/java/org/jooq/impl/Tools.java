@@ -8347,7 +8347,6 @@ final class Tools {
 
     private static boolean derivedTableEnabled(Context<?> ctx) {
         return !FALSE.equals(ctx.settings().isRenderVariablesInDerivedTablesForEmulations())
-            && !NO_SUPPORT_CORRELATED_SUBQUERY.contains(ctx.dialect())
             && !NO_SUPPORT_CORRELATED_DERIVED_TABLE.contains(ctx.dialect());
     }
 

@@ -587,9 +587,11 @@ abstract class JoinTable<J extends JoinTable<J>> extends AbstractJoinTable<J> {
     }
 
     private static final void registerUnqualifiedMapping(Context<?> ctx, Table<?> t) {
+
+        // [#16488] Generated tables have an unqualified name, but override getSchema()
         if (t instanceof TableImpl
             && Tools.alias(t) == null
-            && t.getQualifiedName().qualified()
+            && (t.getQualifiedName().qualified() || t.getSchema() != null)
         )
             ctx.scopeRegister(t, true, DSL.table(t.getUnqualifiedName()));
     }

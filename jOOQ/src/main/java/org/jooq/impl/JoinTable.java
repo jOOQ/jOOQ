@@ -91,6 +91,7 @@ import static org.jooq.SQLDialect.TRINO;
 // ...
 import static org.jooq.SQLDialect.YUGABYTEDB;
 import static org.jooq.impl.DSL.exists;
+import static org.jooq.impl.DSL.function;
 import static org.jooq.impl.DSL.inline;
 import static org.jooq.impl.DSL.lateral;
 import static org.jooq.impl.DSL.noCondition;
@@ -114,10 +115,12 @@ import static org.jooq.impl.Keywords.K_PARTITION_BY;
 import static org.jooq.impl.Keywords.K_SEMI_JOIN;
 import static org.jooq.impl.Keywords.K_USING;
 import static org.jooq.impl.Keywords.K_WHERE;
+import static org.jooq.impl.Names.N_IGNORE;
 import static org.jooq.impl.Names.N_JOIN;
 import static org.jooq.impl.Names.N_POSITIONAL_JOIN;
 import static org.jooq.impl.Names.N_POSITIONAL_ORDINAL;
 import static org.jooq.impl.QueryPartListView.wrap;
+import static org.jooq.impl.SQLDataType.INTEGER;
 import static org.jooq.impl.TableImpl.path;
 import static org.jooq.impl.Tools.containsTable;
 import static org.jooq.impl.Tools.containsUnaliasedTable;
@@ -313,6 +316,16 @@ abstract class JoinTable<J extends JoinTable<J>> extends AbstractJoinTable<J> {
         }
 
         /**
+         * An equi-join predicate that is always <code>TRUE</code>, but
+         * references both sides of the join, so ClickHouse can use it as a hash
+         * join key. The <code>ignore()</code> function returns <code>0</code>
+         * for all arguments, including <code>NULL</code>.
+         */
+        final Condition dummyEquiJoin() {
+            return function(N_IGNORE, INTEGER, lhs).eq(function(N_IGNORE, INTEGER, rhs));
+        }
+
+        /**
          * The order of the right hand side's operand that produces the
          * "nearest" row first.
          */
@@ -399,7 +412,14 @@ abstract class JoinTable<J extends JoinTable<J>> extends AbstractJoinTable<J> {
 
                 acceptAsofNative(ctx, keyword, null);
                 ctx.formatIndentStart();
-                toSQLJoinCondition(ctx, DSL.and(condition(), mc));
+
+                // [#20146] ClickHouse's default hash join algorithm requires at
+                //          least one equi-join predicate, which can't be constant
+                if (ctx.family() == CLICKHOUSE && !hasCondition() && m != null)
+                    toSQLJoinCondition(ctx, DSL.and(m.dummyEquiJoin(), mc));
+                else
+                    toSQLJoinCondition(ctx, DSL.and(condition(), mc));
+
                 ctx.formatIndentEnd()
                    .formatIndentEnd();
                 break;

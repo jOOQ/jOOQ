@@ -373,6 +373,13 @@ abstract class AbstractDMLQuery<R extends Record> extends AbstractRowCountQuery 
     // XXX: QueryPart API
     // ------------------------------------------------------------------------
 
+    private static final void acceptWith(Context<?> ctx, WithImpl w) {
+        if (w != null)
+            ctx.visit(w);
+        else
+            markTopLevelCteAndAccept(ctx, c -> {});
+    }
+
     final void accept0(Context<?> ctx) {
         WithImpl w = with;
 
@@ -399,10 +406,12 @@ abstract class AbstractDMLQuery<R extends Record> extends AbstractRowCountQuery 
 
 
 
-        if (w != null)
-            ctx.visit(w);
-        else
-            markTopLevelCteAndAccept(ctx, c -> {});
+
+
+
+
+
+        acceptWith(ctx, w);
 
         boolean previousDeclareFields = ctx.declareFields();
 
@@ -416,6 +425,7 @@ abstract class AbstractDMLQuery<R extends Record> extends AbstractRowCountQuery 
                 ));
             });
         }
+
 
 
 

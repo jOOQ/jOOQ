@@ -57,6 +57,7 @@ extends
     AbstractRowAsField<R>
 implements
     QOM.TableAsField<R>,
+    ComplexCheckQueryPart,
     ScopeMappableWrapper<TableAsField<R>, Table<R>>
 {
 
@@ -85,6 +86,11 @@ implements
     @Override
     final Class<R> getRecordType() {
         return (Class<R>) table.getRecordType();
+    }
+
+    @Override
+    public final boolean isComplex(Context<?> ctx) {
+        return RowAsField.isComplex(ctx, getDataType().getRow().size());
     }
 
     @Override

@@ -2728,6 +2728,13 @@ final class SelectQueryImpl<R extends Record> extends AbstractResultQuery<R> imp
 
 
 
+
+
+
+
+
+
+
             semiAntiJoinPredicates = (List<Condition>) context.data(DATA_COLLECTED_SEMI_ANTI_JOIN, previousCollected);
             context.data(DATA_COLLECT_SEMI_ANTI_JOIN, previousCollect);
         }

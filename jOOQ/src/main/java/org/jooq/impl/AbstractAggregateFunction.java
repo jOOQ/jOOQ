@@ -342,7 +342,22 @@ implements
             ctx.visit(wrap(args).map((arg, i) -> applyFilterToArgument(ctx, arg, i) ? DSL.when(filter, arg == ASTERISK.get() ? one() : arg) : arg).map(fun));
     }
 
+    /**
+     * [#21018] Apply the <code>FILTER</code> clause emulation to an argument that
+     * is wrapped in some other expression, i.e. which must not be formatted as
+     * if it were the argument list.
+     */
+    final Field<?> applyFilter(Context<?> ctx, Field<?> arg) {
+        return !filter.hasWhere() || supportsFilter(ctx)
+            ? arg
+            : applyFilterMap(ctx, DSL.when(filter, arg));
+    }
+
     /* non-final */ Field<?> applyMap(Context<?> ctx, Field<?> arg) {
+        return arg;
+    }
+
+    /* non-final */ Field<?> applyFilterMap(Context<?> ctx, Field<?> arg) {
         return arg;
     }
 
@@ -413,7 +428,7 @@ implements
 
 
                 default:
-                    ctx.sql(' ').visit(K_ORDER_BY).separatorRequired(true).visit(orderBy);
+                    ctx.separatorRequired(true).visit(K_ORDER_BY).separatorRequired(true).visit(orderBy);
                     break;
             }
         }

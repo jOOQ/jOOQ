@@ -137,7 +137,7 @@ implements
 
         // MySQL knows the <=> operator
         else if (SUPPORT_DISTINCT_WITH_ARROW.contains(ctx.dialect()))
-            ctx.visit(condition("{not}({0} <=> {1})", arg1, arg2));
+            ctx.visit(condition("{not} ({0} <=> {1})", arg1, arg2));
 
         // SQLite knows the IS / IS NOT predicate
         else if (SQLITE == ctx.family())

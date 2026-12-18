@@ -39,6 +39,7 @@ package org.jooq.impl;
 
 // ...
 import static org.jooq.impl.Names.N_XMLATTRIBUTES;
+import static org.jooq.impl.Tools.BooleanDataKey.DATA_LIST_ALREADY_INDENTED;
 import static org.jooq.impl.Tools.isSimple;
 import static org.jooq.impl.Tools.unalias;
 import static org.jooq.impl.Tools.BooleanDataKey.DATA_AS_REQUIRED;
@@ -90,7 +91,10 @@ final class XMLAttributesImpl extends AbstractQueryPart implements XMLAttributes
             if (format)
                 c.formatIndentStart().formatNewLine();
 
-            c.declareFields(true, x -> x.visit(new SelectFieldList<>(attributes).map(xmlCastMapper(ctx))));
+            // [#21018] The list must not be indented again
+            c.data(DATA_LIST_ALREADY_INDENTED, format, c1 ->
+                c1.declareFields(true, x -> x.visit(new SelectFieldList<>(attributes).map(xmlCastMapper(ctx))))
+            );
 
             if (format)
                 c.formatIndentEnd().formatNewLine();

@@ -228,13 +228,10 @@ implements
             }
 
             case CLICKHOUSE: {
-                Field<?> agg = arrayAggEmulation(distinct, arguments.get(0), withinGroupOrderBy);
-
-                ctx.visit(N_toJSONString).sql('(').visit(
-                    arguments.get(0).getDataType().isJSON()
-                       ? agg.cast(JSON.array())
-                       : agg
-                ).sql(')');
+                if ($arg1().getDataType().isJSON())
+                    ctx.visit(JSONEntryImpl.concatClickHouse("[", arrayAggEmulation(distinct, $arg1().cast(VARCHAR), withinGroupOrderBy), "]"));
+                else
+                    ctx.visit(N_toJSONString).sql('(').visit(arrayAggEmulation(distinct, $arg1(), withinGroupOrderBy)).sql(')');
 
                 break;
             }

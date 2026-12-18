@@ -2811,7 +2811,9 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         UpdateFromStep<?> s2;
 
         if (peek('(')) {
-            Row row = parseRow();
+            parse('(');
+            Row row = row(parseList(',', c -> parseFieldName(table)));
+            parse(')');
             parse('=');
 
             // TODO Can we extract a public API for this?
@@ -2823,14 +2825,14 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             s2 = (UpdateFromStep<?>) s1;
         }
         else {
-            Map<Field<?>, Object> map = parseSetClauseList();
+            Map<Field<?>, Object> map = parseSetClauseList(table);
             s2 = s1.set(map);
         }
 
         UpdateWhereStep<?> s3 = from != null
             ? s2.from(from)
             : parseKeywordIf("FROM")
-            ? s2.from(parseList(',', t -> parseJoinedTable(() -> peekKeyword(KEYWORD_LOOKUP_IN_UPDATE_FROM))))
+            ? s2.from(parseList(',', t -> scope.scope(parseJoinedTable(() -> peekKeyword(KEYWORD_LOOKUP_IN_UPDATE_FROM)))))
             : s2;
         UpdateOrderByStep<?> s4 = parseKeywordIf("ALL")
             ? s3
@@ -2847,10 +2849,14 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
     }
 
     private final Map<Field<?>, Object> parseSetClauseList() {
+        return parseSetClauseList(null);
+    }
+
+    private final Map<Field<?>, Object> parseSetClauseList(Table<?> target) {
         Map<Field<?>, Object> map = new LinkedHashMap<>();
 
         do {
-            Field<?> field = parseFieldName();
+            Field<?> field = parseFieldName(target);
 
             if (map.containsKey(field))
                 throw exception("Duplicate column in set clause list: " + field);
@@ -2886,6 +2892,14 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
         }
 
         TableLike<?> usingTable = parseCorrelationNameIf(table != null ? table : using, () -> peekKeyword("ON"));
+
+        // [#21084] The source query can't access the target table, so register tables only now
+        Table<?> source = usingTable instanceof Table<?> t ? t : null;
+        Table<?> t1 = scope.scope(target);
+
+        if (source != null)
+            scope.scope(source);
+
         parseKeyword("ON");
         Condition on = parseCondition();
         boolean update = false;
@@ -2905,11 +2919,12 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
 
             boolean notMatchedBySource = false;
 
+            // [#21084] Only one of the tables is accessible if rows aren't matched
             if (parseKeywordIf("WHEN MATCHED") || (notMatchedBySource = parseKeywordIf("WHEN NOT MATCHED BY SOURCE"))) {
                 update = true;
 
                 if (parseKeywordIf("AND"))
-                    updateAnd = parseCondition();
+                    updateAnd = parseHidingTable(notMatchedBySource ? source : null, () -> parseCondition());
 
                 if (parseKeywordIf("THEN DELETE")) {
                     s2 = notMatchedBySource
@@ -2922,7 +2937,7 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                 }
                 else {
                     parseKeyword("THEN UPDATE SET");
-                    updateSet = parseSetClauseList();
+                    updateSet = parseHidingTable(notMatchedBySource ? source : null, () -> parseSetClauseList(t1));
 
                     if (updateAnd == null && parseKeywordIf("WHERE"))
                         updateWhere = parseCondition();
@@ -2950,22 +2965,22 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                 boolean byTarget = parseKeywordIf("BY TARGET");
 
                 if (parseKeywordIf("AND"))
-                    insertAnd = parseCondition();
+                    insertAnd = parseHidingTable(t1, () -> parseCondition());
 
                 parseKeyword("THEN INSERT");
                 parse('(');
-                insertColumns = parseUniqueList("identifier", ',', c -> parseFieldName());
+                insertColumns = parseUniqueList("identifier", ',', c -> parseFieldName(t1));
                 parse(')');
                 parseKeyword("VALUES");
                 parse('(');
-                insertValues = parseList(',', c -> c.parseKeywordIf("DEFAULT") ? default_() : c.parseField());
+                insertValues = parseHidingTable(t1, () -> parseList(',', c -> c.parseKeywordIf("DEFAULT") ? default_() : c.parseField()));
                 parse(')');
 
                 if (insertColumns.size() != insertValues.size())
                     throw exception("Insert column size (" + insertColumns.size() + ") must match values size (" + insertValues.size() + ")");
 
                 if (insertWhere == null && parseKeywordIf("WHERE"))
-                    insertWhere = parseCondition();
+                    insertWhere = parseHidingTable(t1, () -> parseCondition());
 
                 MergeNotMatchedThenStep<?> s3 = byTarget
                     ? insertAnd != null
@@ -2985,6 +3000,22 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             throw exception("At least one of UPDATE or INSERT clauses is required");
 
         return s2;
+    }
+
+    /**
+     * [#21084] Parse some content in a nested scope, from which a table is not
+     * accessible.
+     */
+    private final <T> T parseHidingTable(Table<?> table, Supplier<T> content) {
+        if (table == null)
+            return content.get();
+
+        scope.scopeStart();
+        T result = content.get();
+        scope.tableScope.hide(table.getQualifiedName());
+        scope.scopeEnd(null);
+        scope.tableScope.show(table.getQualifiedName());
+        return result;
     }
 
     private final Query parseOpen() {
@@ -15913,7 +15944,29 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
     }
 
     private final TableField<?, ?> parseFieldName() {
-        return (TableField<?, ?>) lookupField(position, parseName());
+        return parseFieldName(null);
+    }
+
+    /**
+     * [#21084] Parse a field name that can only reference the argument DML
+     * target table, if available, not any other table in scope.
+     */
+    private final TableField<?, ?> parseFieldName(Table<?> target) {
+        int positionBeforeName = position();
+        Name name = parseName();
+
+        if (target == null || target instanceof JoinTable || name.qualified() || metaLookups() == ParseWithMetaLookups.OFF)
+            return (TableField<?, ?>) lookupField(positionBeforeName, name);
+
+        if (target.fieldsIncludingHidden().field(name.last()) instanceof TableField<?, ?> f)
+            return f;
+
+        if (metaLookups() == THROW_ON_FAILURE) {
+            position(positionBeforeName);
+            throw exception("Unknown field identifier");
+        }
+
+        return (TableField<?, ?>) field(name);
     }
 
     private final Sequence<?> parseSequenceName() {

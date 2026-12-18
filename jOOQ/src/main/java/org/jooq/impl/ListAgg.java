@@ -264,13 +264,18 @@ implements
         ctx.sql('(');
 
         // The explicit cast is needed in Postgres
-        QueryPartListView<Field<?>> args =  wrap(castIfNeeded((Field<?>) arguments.get(0), String.class));
-        acceptArguments1(ctx, args);
+        Field<?> arg = castIfNeeded((Field<?>) arguments.get(0), String.class);
+        Field<?> separator = arguments.size() > 1 ? arguments.get(1) : inline("");
 
-        if (arguments.size() > 1)
-            ctx.sql(", ").visit(arguments.get(1));
-        else
-            ctx.sql(", ").visit(inline(""));
+        // [#21019] The CASE expression produced by the FILTER emulation is rendered on
+        //         several lines, in case of which the separator starts on a new line, too
+        if (filter.hasWhere() && !supportsFilter(ctx) && !supportsHaving(ctx)) {
+            acceptArguments1(ctx, wrap(arg, separator));
+        }
+        else {
+            acceptArguments1(ctx, wrap(arg));
+            ctx.sql(", ").visit(separator);
+        }
 
         acceptHaving(ctx);
 

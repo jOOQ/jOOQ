@@ -349,8 +349,26 @@ implements
 
         if (!filter.hasWhere() || supportsFilter(ctx) || supportsHaving(ctx))
             ctx.visit(wrap(args).map(fun));
-        else
-            ctx.visit(wrap(args).map((arg, i) -> applyFilterToArgument(ctx, arg, i) ? applyFilterMap(ctx, DSL.when(filter, arg == ASTERISK.get() ? one() : arg)) : arg).map(fun));
+        else {
+
+            // [#21019] Don't use QueryPartCollectionView.map() here, as the CASE expression
+            //         produced by the emulation must be considered for formatting decisions
+            List<Field<?>> l = new ArrayList<>(args.size());
+            int i = 0;
+
+            for (Field<?> arg : args) {
+                if (args.mapper != null)
+                    arg = args.mapper.apply(arg, i);
+
+                l.add(fun.apply(applyFilterToArgument(ctx, arg, i)
+                    ? applyFilterMap(ctx, DSL.when(filter, arg == ASTERISK.get() ? one() : arg))
+                    : arg
+                ));
+                i++;
+            }
+
+            ctx.visit(wrap(l));
+        }
     }
 
     /**

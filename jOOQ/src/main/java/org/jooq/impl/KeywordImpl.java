@@ -50,7 +50,7 @@ import org.jooq.impl.QOM.UTransient;
  *
  * @author Lukas Eder
  */
-final class KeywordImpl extends AbstractQueryPart implements Keyword, UTransient {
+final class KeywordImpl extends AbstractQueryPart implements Keyword, SimpleQueryPart, UTransient {
 
     private final String      asIs;
 

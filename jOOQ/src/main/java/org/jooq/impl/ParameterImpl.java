@@ -74,7 +74,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * @author Lukas Eder
  */
-final class ParameterImpl<T> extends AbstractField<T> implements Parameter<T>, UEmpty, TypedReference<T> {
+final class ParameterImpl<T> extends AbstractField<T> implements Parameter<T>, SimpleCheckQueryPart, UEmpty, TypedReference<T> {
 
     private final ParamMode   paramMode;
     private final boolean     isUnnamed;
@@ -117,6 +117,13 @@ final class ParameterImpl<T> extends AbstractField<T> implements Parameter<T>, U
 
 
 
+
+    @Override
+    public final boolean isSimple(Context<?> ctx) {
+
+        // [#21020] References are formatted like column references, unlike declarations
+        return !ctx.declareParameters();
+    }
 
     @Override
     public final void accept(Context<?> ctx) {

@@ -52,6 +52,7 @@ import static org.jooq.Clause.INSERT_RETURNING;
 // ...
 // ...
 // ...
+import static org.jooq.SQLDialect.CLICKHOUSE;
 // ...
 // ...
 // ...
@@ -157,7 +158,6 @@ import org.jooq.Record;
 // ...
 import org.jooq.Row;
 import org.jooq.SQLDialect;
-import org.jooq.SQLDialectCategory;
 import org.jooq.Scope;
 import org.jooq.Select;
 import org.jooq.Table;
@@ -193,7 +193,7 @@ implements
     static final Set<SQLDialect> NO_SUPPORT_SUBQUERY_IN_MERGE_USING            = SQLDialect.supportedBy(DERBY);
     static final Set<SQLDialect> REQUIRE_NEW_MYSQL_EXCLUDED_EMULATION          = SQLDialect.supportedBy(MYSQL);
     static final Set<SQLDialect> SUPPORT_NATIVE_EXCLUDED                       = SQLDialect.supportedBy(DUCKDB, POSTGRES, SQLITE, YUGABYTEDB);
-    static final Set<SQLDialect> NO_SUPPORT_INSERT_ALIASED_TABLE               = SQLDialect.supportedBy(DERBY, DUCKDB, FIREBIRD, H2, MARIADB, MYSQL, TRINO);
+    static final Set<SQLDialect> NO_SUPPORT_INSERT_ALIASED_TABLE               = SQLDialect.supportedBy(CLICKHOUSE, DERBY, DUCKDB, FIREBIRD, H2, MARIADB, MYSQL, TRINO);
     static final Set<SQLDialect> NO_SUPPORT_ON_CONSTRAINT_ON_CONFLICT          = SQLDialect.supportedUntil(DUCKDB);
 
     final FieldMapsForInsert     insertMaps;

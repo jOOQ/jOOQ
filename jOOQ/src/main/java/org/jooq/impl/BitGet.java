@@ -167,7 +167,7 @@ implements
 
 
             case CLICKHOUSE:
-                ctx.visit(function(N_bitTest, getDataType(), value, bit));
+                ctx.visit(function(N_bitTest, getDataType(), isVal(value) ? value.cast(value.getDataType()) : value, bit));
                 break;
 
             case H2:

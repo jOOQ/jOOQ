@@ -298,13 +298,15 @@ implements
 
             case CLICKHOUSE: {
                 if (entries.isEmpty())
-                    ctx.visit(function(N_toJSONString, getDataType(), function(N_MAP, OTHER)));
-                else if (entries.size() == 1)
-                    ctx.visit(toJSONString(ctx, getDataType(), entries.get(0)));
+                    ctx.visit(inline("{}"));
                 else
-                    ctx.visit(function(N_jsonMergePatch, getDataType(),
-                        map(entries, e -> toJSONString(ctx, getDataType(), e), Field[]::new)
-                    ));
+                    ctx.visit(JSONEntryImpl.concatClickHouse("{", array(map(entries, e ->
+                        DSL.concat(
+                            function(N_toJSONString, VARCHAR, e.key()),
+                            inline(":"),
+                            JSONEntryImpl.toJSONStringClickHouse(ctx, e.value(), onNull)
+                        )
+                    )), "}"));
 
                 break;
             }
@@ -385,12 +387,6 @@ implements
             default:
                 return f.cast(JSON);
         }
-    }
-
-    static final Field<?> toJSONString(Context<?> ctx, DataType<?> t, JSONEntry<?> e) {
-        return function(N_toJSONString, t, function(N_MAP, OTHER,
-            e.key(), JSONEntryImpl.jsonCast(ctx, e.value())
-        ));
     }
 
     static final <T> Field<T[]> absentOnNullIf(

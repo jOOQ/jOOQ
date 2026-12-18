@@ -47,6 +47,7 @@ import static org.jooq.SQLDialect.MYSQL;
 import static org.jooq.impl.AbstractRowAsField.forceMultisetContent;
 import static org.jooq.impl.DSL.case_;
 import static org.jooq.impl.DSL.coalesce;
+import static org.jooq.impl.DSL.concat;
 import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.function;
 import static org.jooq.impl.DSL.inline;
@@ -67,6 +68,8 @@ import static org.jooq.impl.Names.N_PARSE_JSON;
 import static org.jooq.impl.Names.N_RAWTOHEX;
 import static org.jooq.impl.Names.N_TO_HEX;
 import static org.jooq.impl.Names.N_TO_VARIANT;
+import static org.jooq.impl.Names.N_arrayStringConcat;
+import static org.jooq.impl.Names.N_toJSONString;
 import static org.jooq.impl.SQLDataType.BIT;
 import static org.jooq.impl.SQLDataType.BOOLEAN;
 import static org.jooq.impl.SQLDataType.JSON;
@@ -96,6 +99,7 @@ import org.jooq.Scope;
 import org.jooq.Select;
 // ...
 import org.jooq.conf.NestedCollectionEmulation;
+import org.jooq.impl.QOM.JSONOnNull;
 import org.jooq.impl.QOM.UNoQueryPart;
 
 
@@ -221,6 +225,27 @@ implements
                 ctx.visit(K_KEY).sql(' ').visit(key).sql(' ').visit(K_VALUE).sql(' ').visit(jsonCast(ctx, value));
                 break;
         }
+    }
+
+    /**
+     * [#21060] ClickHouse's <code>JSON</code> type supports only objects, and
+     * removes their <code>NULL</code> attributes. Hence, JSON documents are
+     * concatenated from strings, instead.
+     */
+    static final Field<String> toJSONStringClickHouse(Context<?> ctx, Field<?> field, JSONOnNull onNull) {
+        Field<String> result = isJSON(ctx, field.getDataType())
+            ? field.cast(VARCHAR)
+            : function(N_toJSONString, VARCHAR, jsonCast(ctx, field));
+
+        return onNull == JSONOnNull.ABSENT_ON_NULL ? result : coalesce(result, inline("null"));
+    }
+
+    /**
+     * [#21060] Concatenate JSON array elements or object attributes, skipping
+     * <code>NULL</code> values.
+     */
+    static final Field<String> concatClickHouse(String prefix, Field<?> array, String suffix) {
+        return concat(inline(prefix), function(N_arrayStringConcat, VARCHAR, array, inline(",")), inline(suffix));
     }
 
     static final Function<? super Field<?>, ? extends Field<?>> jsonCastMapper(final Context<?> ctx) {

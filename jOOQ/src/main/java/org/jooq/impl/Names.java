@@ -341,6 +341,7 @@ final class Names {
     static final Name N_TRUNCNUM                    = systemName("truncnum");
     static final Name N_TUPLE                       = systemName("tuple");
     static final Name N_U                           = systemName("u");
+    static final Name N_unhex                       = systemName("unhex");
     static final Name N_uniq                        = systemName("uniq");
     static final Name N_UNNEST                      = systemName("unnest");
     static final Name N_UUID_TO_CHAR                = systemName("uuid_to_char");
@@ -541,6 +542,7 @@ final class Names {
     static final Name N_GOTO                        = systemName("goto");
     static final Name N_HEX                         = systemName("hex");
     static final Name N_IFNULL                      = systemName("ifnull");
+    static final Name N_IGNORE                      = systemName("ignore");
     static final Name N_IIF                         = systemName("iif");
     static final Name N_INSERTING                   = systemName("inserting");
     static final Name N_INSTR                       = systemName("instr");

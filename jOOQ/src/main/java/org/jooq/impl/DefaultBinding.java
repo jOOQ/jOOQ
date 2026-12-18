@@ -165,6 +165,7 @@ import static org.jooq.impl.Names.N_ST_GEOMFROMTEXT;
 import static org.jooq.impl.Names.N_ST_GEOMFROMWKB;
 import static org.jooq.impl.Names.N_TO_BINARY;
 import static org.jooq.impl.Names.N_XMLTYPE;
+import static org.jooq.impl.Names.N_unhex;
 import static org.jooq.impl.R2DBC.isR2dbc;
 import static org.jooq.impl.SQLDataType.BIGINT;
 import static org.jooq.impl.SQLDataType.BLOB;
@@ -2670,6 +2671,13 @@ public class DefaultBinding<T, U> implements Binding<T, U> {
 
 
 
+                // [#21047] The JDBC driver sends byte[] as Array(UInt8), not as String
+                case CLICKHOUSE:
+                    ctx.render().visit(N_unhex).sql('(');
+                    super.sqlBind0(ctx, value);
+                    ctx.render().sql(')');
+                    break;
+
                 default:
                     super.sqlBind0(ctx, value);
                     break;
@@ -2797,6 +2805,11 @@ public class DefaultBinding<T, U> implements Binding<T, U> {
 
 
 
+
+
+                case CLICKHOUSE:
+                    ctx.statement().setString(ctx.index(), convertBytesToHex(value));
+                    break;
 
                 case H2:
                     blobs.set(new DefaultBindingSetStatementContext<>(ctx.executeContext(), ctx.statement(), ctx.index(), value));

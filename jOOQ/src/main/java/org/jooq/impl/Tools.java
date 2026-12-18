@@ -5450,8 +5450,7 @@ final class Tools {
 
 
             case FIREBIRD:
-                ctx.visit(K_EXECUTE_BLOCK).formatSeparator()
-                   .visit(K_AS).formatSeparator()
+                ctx.visit(K_EXECUTE_BLOCK).sql(' ').visit(K_AS).formatSeparator()
                    .visit(K_BEGIN).formatIndentStart().formatSeparator();
                 break;
 
@@ -5498,7 +5497,7 @@ final class Tools {
                    .visit(K_END);
 
                 if (decrement(ctx.data(), DATA_BLOCK_NESTING))
-                    ctx.sql(" $").sql(ctx.settings().getRenderDollarQuotedStringToken()).sql('$');
+                    ctx.formatSeparator().sql('$').sql(ctx.settings().getRenderDollarQuotedStringToken()).sql('$');
 
                 break;
         }

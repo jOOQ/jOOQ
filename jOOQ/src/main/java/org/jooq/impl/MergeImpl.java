@@ -1896,12 +1896,18 @@ implements
 
         if (delete != null) {
 
+            // [#21019] A DELETE clause following an UPDATE clause starts on a new line
+            if (update != null)
+                ctx.formatSeparator();
+            else
+                ctx.sql(' ');
+
+            ctx.visit(K_DELETE);
 
 
 
 
 
-            ctx.sql(' ').visit(K_DELETE);
         }
     }
 

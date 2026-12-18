@@ -2435,17 +2435,19 @@ final class SelectQueryImpl<R extends Record> extends AbstractResultQuery<R> imp
 
 
 
-            context.formatIndentStart()
-                   .formatSeparator()
-                   .sql("t.*");
-
             if (hasAlternativeFields)
-                context.sql(',')
+                context.formatIndentStart()
                        .formatSeparator()
-                       .declareFields(true, c -> c.visit(aliasOverride.aliasedFields().get(aliasOverride.aliasedFields().size() - 1)));
+                       .sql("t.*,")
+                       .formatSeparator()
+                       .declareFields(true, c -> c.visit(aliasOverride.aliasedFields().get(aliasOverride.aliasedFields().size() - 1)))
+                       .formatIndentEnd();
 
-            context.formatIndentEnd()
-                   .formatSeparator()
+            // [#21019] Like any other asterisk, don't render this one on a new line
+            else
+                context.sql(" t.*");
+
+            context.formatSeparator()
                    .visit(K_FROM).sql(" (")
                    .formatIndentStart()
                    .formatNewLine();

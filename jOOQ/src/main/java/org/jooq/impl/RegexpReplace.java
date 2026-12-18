@@ -37,6 +37,7 @@
  */
 package org.jooq.impl;
 
+import static org.jooq.impl.DSL.inline;
 import static org.jooq.impl.Keywords.K_IN;
 import static org.jooq.impl.Keywords.K_OCCURRENCE;
 import static org.jooq.impl.Keywords.K_WITH;
@@ -45,6 +46,7 @@ import static org.jooq.impl.Names.N_REGEX_REPLACE;
 import static org.jooq.impl.Names.N_REPLACE_REGEXPR;
 import static org.jooq.impl.Names.N_replaceRegexpAll;
 import static org.jooq.impl.Names.N_replaceRegexpOne;
+import static org.jooq.impl.QueryPartListView.wrap;
 
 import org.jooq.Context;
 import org.jooq.Field;
@@ -77,25 +79,16 @@ final class RegexpReplace extends AbstractField<String> implements UNotYetImplem
 
             case POSTGRES:
             case YUGABYTEDB:
-                ctx.visit(N_REGEXP_REPLACE).sql('(').visit(field).sql(", ").visit(pattern).sql(", ").visit(replacement);
-
-                if (all)
-                    ctx.sql(", 'g')");
-                else
-                    ctx.sql(')');
+                // [#21018] Format these like ordinary function arguments
+                ctx.visit(N_REGEXP_REPLACE).sql('(').visit(all ? wrap(field, pattern, replacement, inline("g")) : wrap(field, pattern, replacement)).sql(')');
 
                 break;
 
             case CLICKHOUSE:
                 ctx.visit(all ? N_replaceRegexpAll : N_replaceRegexpOne)
-                   .sql('(').visit(field).sql(", ").visit(pattern).sql(", ").visit(replacement).sql(')');
+                   .sql('(').visit(wrap(field, pattern, replacement)).sql(')');
 
                 break;
-
-
-
-
-
 
 
 
@@ -127,12 +120,7 @@ final class RegexpReplace extends AbstractField<String> implements UNotYetImplem
             case HSQLDB:
             case MARIADB:
             default:
-                ctx.visit(N_REGEXP_REPLACE).sql('(').visit(field).sql(", ").visit(pattern).sql(", ").visit(replacement);
-
-                if (all)
-                    ctx.sql(')');
-                else
-                    ctx.sql(", 1, 1)");
+                ctx.visit(N_REGEXP_REPLACE).sql('(').visit(all ? wrap(field, pattern, replacement) : wrap(field, pattern, replacement, inline(1), inline(1))).sql(')');
 
                 break;
         }

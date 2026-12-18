@@ -248,7 +248,7 @@ implements
                 else {
                     ctx.visit(getDataType().getFromType() == JSON.class ? N_JSON_AGG : N_JSONB_AGG).sql('(');
                     acceptDistinct(ctx);
-                    ctx.visit($arg1());
+                    ctx.visit(wrap($arg1()));
                     acceptOrderBy(ctx);
                     ctx.sql(')');
 
@@ -286,7 +286,7 @@ implements
             case SQLITE: {
                 ctx.visit(N_JSON_GROUP_ARRAY).sql('(');
                 acceptDistinct(ctx);
-                ctx.visit($arg1());
+                ctx.visit(wrap($arg1()));
                 acceptOrderBy(ctx);
                 ctx.sql(')');
 
@@ -309,7 +309,7 @@ implements
 
                 ctx.visit(N_ARRAY_AGG).sql('(');
                 acceptDistinct(ctx);
-                ctx.visit(jsonCast(ctx, $arg1()));
+                ctx.visit(wrap(jsonCast(ctx, $arg1())));
                 acceptOrderBy(ctx);
                 ctx.sql(')');
 
@@ -405,7 +405,7 @@ implements
             CustomField.of(N_GROUP_CONCAT, VARCHAR, c1 -> {
                 c1.visit(groupConcatEmulationWithoutArrayWrappers(
                     distinct,
-                    CustomField.of(Names.N_FIELD, VARCHAR, c2 -> acceptArguments2(c2, QueryPartListView.wrap(arg2))),
+                    applyFilter(ctx, arg2).coerce(VARCHAR),
                     withinGroupOrderBy
                 ));
                 acceptFilterClause(ctx);
@@ -488,7 +488,7 @@ implements
 
     private final void acceptDistinct(Context<?> ctx) {
         if (distinct)
-            ctx.visit(K_DISTINCT).sql(' ');
+            ctx.visit(K_DISTINCT).separatorRequired(true);
     }
 
     @Override

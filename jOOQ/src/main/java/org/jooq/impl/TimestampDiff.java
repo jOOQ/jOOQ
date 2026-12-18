@@ -140,7 +140,7 @@ final class TimestampDiff<T> extends AbstractField<DayToSecond> implements QOM.T
                 break;
 
             case DERBY:
-                ctx.sql("1000 * {fn ").visit(N_TIMESTAMPDIFF).sql('(').visit(keyword("sql_tsi_second")).sql(", ").visit(timestamp2).sql(", ").visit(timestamp1).sql(") }");
+                ctx.sql("1000 * {fn ").visit(N_TIMESTAMPDIFF).sql('(').visit(keyword("sql_tsi_second")).sql(", ").visit(timestamp2).sql(", ").visit(timestamp1).sql(")}");
                 break;
 
 

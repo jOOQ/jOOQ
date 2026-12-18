@@ -71,6 +71,7 @@ extends
     AbstractField<E>
 implements
     TableField<R, E>,
+    ComplexCheckQueryPart,
     UNotYetImplemented
 {
 
@@ -133,6 +134,15 @@ implements
             acceptRow(ctx);
         else
             acceptDefault(ctx);
+    }
+
+    @Override
+    public final boolean isComplex(Context<?> ctx) {
+
+        // [#21018] The nested list must be indented even if it's the only element of the parent list
+        return toRow().size() > 1
+            && !forceMultisetContent(ctx, () -> true)
+            && !forceRowContent(ctx);
     }
 
     private final void acceptRow(Context<?> ctx) {

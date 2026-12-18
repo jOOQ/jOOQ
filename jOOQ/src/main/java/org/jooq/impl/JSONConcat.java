@@ -116,29 +116,7 @@ implements
                 break;
 
             case SQLITE:
-                ctx.visit(DSL.field(
-                    "case "
-                  + "when {0} is null or {1} is null then null "
-                  + "when json_type({0}) = 'object' and json_type({1}) = 'object' then ("
-                  +   "select json_group_object(k, case when t in ('true', 'false') then json(t) when t in ('object', 'array') then json(v) else v end) "
-                  +   "from ("
-                  +     "select key k, type t, value v from json_each({0}) where key not in (select key from json_each({1})) "
-                  +     "union all "
-                  +     "select key, type, value from json_each({1})"
-                  +   ") j"
-                  + ") "
-                  + "else ("
-                  +   "select json_group_array(case when t in ('true', 'false') then json(t) when t in ('object', 'array') then json(v) else v end) "
-                  +   "from ("
-                  +     "select 0 g, key k, type t, value v from json_each(case when json_type({0}) = 'array' then {0} else json_array(json({0})) end) "
-                  +     "union all "
-                  +     "select 1, key, type, value from json_each(case when json_type({1}) = 'array' then {1} else json_array(json({1})) end) "
-                  +     "order by g, k"
-                  +   ") j"
-                  + ") "
-                  + "end",
-                    getDataType(), json1, json2
-                ));
+                JSONConcat.acceptSQLite(ctx, json1, json2);
                 break;
 
             case DUCKDB:
@@ -174,6 +152,42 @@ implements
                 ctx.visit(jsonbConcat(json1.cast(JSONB), json2.cast(JSONB)).cast(JSON));
                 break;
         }
+    }
+
+    /**
+     * [#21018] The emulation is generated with the {@link Context} API, rather than
+     * with a plain SQL template, to make sure it is formatted.
+     */
+    static final void acceptSQLite(Context<?> ctx, Field<?> json1, Field<?> json2) {
+        ctx.sql("case").formatIndentStart().formatSeparator()
+           .sql("when ").visit(json1).sql(" is null or ").visit(json2).sql(" is null then null").formatSeparator()
+           .sql("when json_type(").visit(json1).sql(") = 'object' and json_type(").visit(json2).sql(") = 'object' then ").sqlIndentStart('(')
+           .sql("select json_group_object(k, case when t in ('true', 'false') then json(t) when t in ('object', 'array') then json(v) else v end)").formatSeparator()
+           .sql("from ").sqlIndentStart('(')
+           .sql("select key k, type t, value v").formatSeparator()
+           .sql("from json_each(").visit(json1).sql(')').formatSeparator()
+           .sql("where key not in ").sqlIndentStart('(')
+           .sql("select key").formatSeparator()
+           .sql("from json_each(").visit(json2).sql(')')
+           .sqlIndentEnd(')').formatSeparator()
+           .sql("union all").formatSeparator()
+           .sql("select key, type, value").formatSeparator()
+           .sql("from json_each(").visit(json2).sql(')')
+           .sqlIndentEnd(") j")
+           .sqlIndentEnd(')').formatSeparator()
+           .sql("else ").sqlIndentStart('(')
+           .sql("select json_group_array(case when t in ('true', 'false') then json(t) when t in ('object', 'array') then json(v) else v end)").formatSeparator()
+           .sql("from ").sqlIndentStart('(')
+           .sql("select 0 g, key k, type t, value v").formatSeparator()
+           .sql("from json_each(case when json_type(").visit(json1).sql(") = 'array' then ").visit(json1).sql(" else json_array(json(").visit(json1).sql(")) end)").formatSeparator()
+           .sql("union all").formatSeparator()
+           .sql("select 1, key, type, value").formatSeparator()
+           .sql("from json_each(case when json_type(").visit(json2).sql(") = 'array' then ").visit(json2).sql(" else json_array(json(").visit(json2).sql(")) end)").formatSeparator()
+           .sql("order by g, k")
+           .sqlIndentEnd(") j")
+           .sqlIndentEnd(')')
+           .formatIndentEnd().formatSeparator()
+           .sql("end");
     }
 
 

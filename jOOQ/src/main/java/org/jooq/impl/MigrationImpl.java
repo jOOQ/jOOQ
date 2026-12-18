@@ -47,6 +47,7 @@ import static java.util.Collections.unmodifiableList;
 import static java.util.stream.Collectors.joining;
 import static org.jooq.ContentType.SCRIPT;
 // ...
+import static org.jooq.SQLDialect.YUGABYTEDB;
 import static org.jooq.impl.DSL.coalesce;
 import static org.jooq.impl.DSL.createSchemaIfNotExists;
 import static org.jooq.impl.DSL.dropSchemaIfExists;
@@ -131,8 +132,16 @@ final class MigrationImpl extends AbstractScope implements Migration {
     /**
      * [#9684] Dialects that don't allow for running DDL statements in a
      * transaction, along with other statements.
+     * <p>
+     * By default (<code>ysql_yb_ddl_transaction_block_enabled=false</code>, up
+     * to YugabyteDB 2026.1), YugabyteDB runs DDL statements in separate
+     * transactions. A schema change like <code>ALTER TABLE</code> aborts all
+     * other transactions that are active on the same tablet, including the
+     * migration's own one, if it has written to the altered table. In colocated
+     * databases, all tables share a tablet, so writing to the history table is
+     * sufficient.
      */
-    static final Set<SQLDialect> NO_SUPPORT_DDL_IN_TRANSACTION  = SQLDialect.supportedBy();
+    static final Set<SQLDialect> NO_SUPPORT_DDL_IN_TRANSACTION  = SQLDialect.supportedBy(YUGABYTEDB);
 
     /**
      * [#9684] Dialects whose identity values aren't sequential, meaning they

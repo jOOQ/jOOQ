@@ -37,6 +37,7 @@
  */
 package org.jooq.impl;
 
+import static java.lang.Boolean.TRUE;
 import static java.lang.Integer.MAX_VALUE;
 import static java.lang.Integer.MIN_VALUE;
 // ...
@@ -79,6 +80,7 @@ import static org.jooq.impl.QOM.FrameUnits.GROUPS;
 import static org.jooq.impl.QOM.FrameUnits.RANGE;
 import static org.jooq.impl.QOM.FrameUnits.ROWS;
 import static org.jooq.impl.SQLDataType.INTEGER;
+import static org.jooq.impl.Tools.BooleanDataKey.DATA_LIST_ALREADY_INDENTED;
 import static org.jooq.impl.Tools.EMPTY_FIELD;
 import static org.jooq.impl.Tools.EMPTY_SORTFIELD;
 import static org.jooq.impl.Tools.isEmpty;
@@ -113,6 +115,7 @@ import org.jooq.impl.QOM.FrameUnits;
 import org.jooq.impl.QOM.UnmodifiableList;
 
 import org.jetbrains.annotations.NotNull;
+
 
 /**
  * @author Lukas Eder
@@ -261,12 +264,21 @@ implements
             || !isSimple(ctx, partitionBy)
             || !isSimple(ctx, o);
 
+        // [#21018] If this is the emulation of a referenced window definition, then
+        //         the referencing window specification is already indented.
+        if (TRUE.equals(ctx.data(DATA_LIST_ALREADY_INDENTED))) {
+            ctx.data(DATA_LIST_ALREADY_INDENTED, false);
+            indent = false;
+        }
+
         if (indent)
             ctx.formatIndentStart()
                .formatNewLine();
 
-        if (windowDefinition != null)
-            ctx.declareWindows(false, c -> c.visit(windowDefinition));
+        if (windowDefinition != null) {
+            boolean alreadyIndented = indent;
+            ctx.declareWindows(false, c1 -> c1.data(DATA_LIST_ALREADY_INDENTED, alreadyIndented, c2 -> c2.visit(windowDefinition)));
+        }
 
         if (hasPartitionBy) {
             if (hasWindowDefinitions)

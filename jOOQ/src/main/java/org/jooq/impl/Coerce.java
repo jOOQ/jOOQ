@@ -56,6 +56,8 @@ extends
 implements
     AutoAlias<Field<T>>,
     NamedCheckField<T>,
+    SimpleCheckQueryPart,
+    ComplexCheckQueryPart,
     QOM.Coerce<T>
 {
 
@@ -70,6 +72,18 @@ implements
     @Override
     public final boolean hasName(Context<?> ctx) {
         return Tools.hasName(ctx, field);
+    }
+
+    @Override
+    public final boolean isSimple(Context<?> ctx) {
+
+        // [#21018] Coercions don't generate any SQL
+        return Tools.isSimple(ctx, field);
+    }
+
+    @Override
+    public final boolean isComplex(Context<?> ctx) {
+        return Tools.isComplex(ctx, field);
     }
 
     @Override

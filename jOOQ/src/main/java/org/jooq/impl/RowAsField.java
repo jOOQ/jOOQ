@@ -84,7 +84,13 @@ import org.jooq.SQLDialect;
 /**
  * @author Lukas Eder
  */
-final class RowAsField<ROW extends Row, REC extends Record> extends AbstractRowAsField<REC> implements QOM.RowAsField<REC> {
+final class RowAsField<ROW extends Row, REC extends Record>
+extends
+    AbstractRowAsField<REC>
+implements
+    QOM.RowAsField<REC>,
+    ComplexCheckQueryPart
+{
 
     // [#11485] Trino supports this, but their JDBC driver doesn't expose Structs yet: https://github.com/trinodb/trino/issues/16479
     static final Set<SQLDialect> NO_NATIVE_SUPPORT = SQLDialect.supportedBy(CUBRID, DERBY, FIREBIRD, HSQLDB, IGNITE, MARIADB, MYSQL, SQLITE, TRINO);
@@ -110,6 +116,21 @@ final class RowAsField<ROW extends Row, REC extends Record> extends AbstractRowA
     @Override
     final Class<REC> getRecordType() {
         return (Class<REC>) Tools.recordType(row.size());
+    }
+
+    @Override
+    public final boolean isComplex(Context<?> ctx) {
+        return isComplex(ctx, row.size());
+    }
+
+    /**
+     * [#21018] The emulation produces a nested list, which must be indented even if
+     * it's the only element of the parent list.
+     */
+    static final boolean isComplex(Context<?> ctx, int size) {
+        return size > 1
+            && NO_NATIVE_SUPPORT.contains(ctx.dialect())
+            && !forceMultisetContent(ctx, () -> true);
     }
 
     @Override

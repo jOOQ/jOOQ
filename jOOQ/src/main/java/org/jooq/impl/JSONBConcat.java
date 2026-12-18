@@ -116,29 +116,7 @@ implements
                 break;
 
             case SQLITE:
-                ctx.visit(DSL.field(
-                    "case "
-                  + "when {0} is null or {1} is null then null "
-                  + "when json_type({0}) = 'object' and json_type({1}) = 'object' then ("
-                  +   "select json_group_object(k, case when t in ('true', 'false') then json(t) when t in ('object', 'array') then json(v) else v end) "
-                  +   "from ("
-                  +     "select key k, type t, value v from json_each({0}) where key not in (select key from json_each({1})) "
-                  +     "union all "
-                  +     "select key, type, value from json_each({1})"
-                  +   ") j"
-                  + ") "
-                  + "else ("
-                  +   "select json_group_array(case when t in ('true', 'false') then json(t) when t in ('object', 'array') then json(v) else v end) "
-                  +   "from ("
-                  +     "select 0 g, key k, type t, value v from json_each(case when json_type({0}) = 'array' then {0} else json_array(json({0})) end) "
-                  +     "union all "
-                  +     "select 1, key, type, value from json_each(case when json_type({1}) = 'array' then {1} else json_array(json({1})) end) "
-                  +     "order by g, k"
-                  +   ") j"
-                  + ") "
-                  + "end",
-                    getDataType(), json1, json2
-                ));
+                JSONConcat.acceptSQLite(ctx, json1, json2);
                 break;
 
             case DUCKDB:

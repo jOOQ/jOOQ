@@ -115,9 +115,10 @@ implements
                 ).else_(function(N_JSON_MERGE_PRESERVE, getDataType(), json1, json2)));
                 break;
 
-            case SQLITE:
+            case SQLITE: {
                 JSONConcat.acceptSQLite(ctx, json1, json2);
                 break;
+            }
 
             case DUCKDB:
                 ctx.visit(DSL.field(

@@ -115,9 +115,10 @@ implements
                 ).else_(function(N_JSON_MERGE_PRESERVE, getDataType(), json1, json2)));
                 break;
 
-            case SQLITE:
+            case SQLITE: {
                 JSONConcat.acceptSQLite(ctx, json1, json2);
                 break;
+            }
 
             case DUCKDB:
                 ctx.visit(DSL.field(
@@ -154,6 +155,19 @@ implements
         }
     }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
     /**
      * [#21018] The emulation is generated with the {@link Context} API, rather than
      * with a plain SQL template, to make sure it is formatted.
@@ -189,19 +203,6 @@ implements
            .formatIndentEnd().formatSeparator()
            .sql("end");
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     // -------------------------------------------------------------------------
     // XXX: Query Object Model

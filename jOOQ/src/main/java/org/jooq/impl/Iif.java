@@ -137,6 +137,20 @@ implements
         }
     }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     /**
      * [#21018] Format the arguments like ordinary function arguments, without
      * turning the {@link Condition} into a {@link Field}.
@@ -147,20 +161,6 @@ implements
            .visit(QueryPartListView.wrap(CustomQueryPart.of(c -> c.visit(condition)), ifTrue, ifFalse))
            .sql(')');
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     // -------------------------------------------------------------------------
     // XXX: Query Object Model

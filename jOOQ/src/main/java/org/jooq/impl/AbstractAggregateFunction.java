@@ -78,7 +78,9 @@ import static org.jooq.SQLDialect.TRINO;
 import static org.jooq.SQLDialect.YUGABYTEDB;
 import static org.jooq.impl.DSL.condition;
 import static org.jooq.impl.DSL.falseCondition;
+import static org.jooq.impl.DSL.function;
 import static org.jooq.impl.DSL.one;
+import static org.jooq.impl.DSL.systemName;
 import static org.jooq.impl.DSL.zero;
 import static org.jooq.impl.Keywords.K_DENSE_RANK;
 import static org.jooq.impl.Keywords.K_DISTINCT;
@@ -95,9 +97,12 @@ import static org.jooq.impl.Keywords.K_WITHIN_GROUP;
 import static org.jooq.impl.Names.N_COUNT;
 import static org.jooq.impl.Names.N_COUNTIF;
 import static org.jooq.impl.Names.N_COUNT_IF;
+import static org.jooq.impl.Names.N_TUPLE;
 import static org.jooq.impl.QueryPartCollectionView.wrap;
 import static org.jooq.impl.SQLDataType.DOUBLE;
 import static org.jooq.impl.SQLDataType.NUMERIC;
+import static org.jooq.impl.SQLDataType.OTHER;
+import static org.jooq.impl.Tools.EMPTY_FIELD;
 import static org.jooq.impl.Tools.camelCase;
 import static org.jooq.impl.Tools.isEmpty;
 
@@ -124,6 +129,7 @@ import org.jooq.SQL;
 import org.jooq.SQLDialect;
 import org.jooq.SQLDialectCategory;
 import org.jooq.SortField;
+import org.jooq.SortOrder;
 // ...
 import org.jooq.WindowBeforeOverStep;
 import org.jooq.impl.QOM.FrameUnits;
@@ -396,6 +402,54 @@ implements
 
     /* non-final */ boolean applyFilterToWithinGroup(Context<?> ctx) {
         return false;
+    }
+
+    /**
+     * [#21044] ClickHouse doesn't support <code>ORDER BY</code> in
+     * <code>argMin()</code> and <code>argMax()</code>, but the
+     * <code>-ArgMin</code> and <code>-ArgMax</code> combinators can be used to
+     * aggregate only the rows having the minimum or maximum value for some
+     * expression, e.g.
+     * <pre><code>
+     * -- Standard
+     * max_by(v, x ORDER BY a, b DESC)
+     *
+     * -- ClickHouse
+     * argMaxArgMinArgMax(v, b, a, x)
+     * </code></pre>
+     */
+    final void acceptClickHouseOrderBy(Context<?> ctx, Field<?> value, Field<?> by, boolean desc) {
+
+        // The most significant sort expression is the last combinator. The least significant one is the
+        // aggregate function itself.
+        List<SortField<?>> o = new ArrayList<>();
+        o.add(desc ? by.desc() : by.asc());
+        o.addAll(withinGroupOrderBy);
+
+        StringBuilder name = new StringBuilder();
+        List<Field<?>> args = new ArrayList<>();
+        args.add(value);
+
+        for (int i = o.size() - 1; i >= 0; i--) {
+            boolean d = o.get(i).$sortOrder() == SortOrder.DESC;
+            List<Field<?>> tuple = new ArrayList<>();
+            tuple.add(o.get(i).$field());
+
+            // ClickHouse doesn't support nesting identical combinators, so use a tuple instead
+            if (i < o.size() - 1)
+                while (i > 0 && d == (o.get(i - 1).$sortOrder() == SortOrder.DESC))
+                    tuple.add(0, o.get(--i).$field());
+
+            name.append(args.size() == 1 ? "arg" : "Arg").append(d ? "Max" : "Min");
+            args.add(tuple.size() == 1 ? tuple.get(0) : function(N_TUPLE, OTHER, tuple.toArray(EMPTY_FIELD)));
+        }
+
+        ctx.visit(systemName(name.toString())).sql('(');
+        acceptArguments1(ctx, QueryPartListView.wrap(args));
+        ctx.sql(')');
+
+        acceptFilterClause(ctx);
+        acceptOverClause(ctx);
     }
 
     final boolean emulateWindowAggregateOrderBy(Context<?> ctx) {

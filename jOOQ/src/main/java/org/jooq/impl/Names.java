@@ -171,6 +171,7 @@ final class Names {
     static final Name N_HEX_TO_BINARY               = systemName("hex_to_binary");
     static final Name N_HEX_TO_INTEGER              = systemName("hex_to_integer");
     static final Name N_IF                          = systemName("if");
+    static final Name N_IGNORE                      = systemName("ignore");
     static final Name N_INSERT                      = systemName("insert");
     static final Name N_INSERTED                    = systemName("inserted");
     static final Name N_IS_FIRST                    = systemName("is_first");
@@ -330,6 +331,7 @@ final class Names {
     static final Name N_TIMESTAMP_DIFF              = systemName("timestamp_diff");
     static final Name N_TIMESTAMP_SUB               = systemName("timestamp_sub");
     static final Name N_toJSONString                = systemName("toJSONString");
+    static final Name N_toNullable                  = systemName("toNullable");
     static final Name N_TO_BLOB                     = systemName("to_blob");
     static final Name N_TO_BINARY                   = systemName("to_binary");
     static final Name N_TO_CLOB                     = systemName("to_clob");
@@ -542,7 +544,6 @@ final class Names {
     static final Name N_GOTO                        = systemName("goto");
     static final Name N_HEX                         = systemName("hex");
     static final Name N_IFNULL                      = systemName("ifnull");
-    static final Name N_IGNORE                      = systemName("ignore");
     static final Name N_IIF                         = systemName("iif");
     static final Name N_INSERTING                   = systemName("inserting");
     static final Name N_INSTR                       = systemName("instr");

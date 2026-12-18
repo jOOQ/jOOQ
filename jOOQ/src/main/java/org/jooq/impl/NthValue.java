@@ -91,7 +91,9 @@ implements
 
 
             default:
-                ctx.visit(N_NTH_VALUE).sql('(').visit(field).sql(", ").visit(offset);
+                ctx.visit(N_NTH_VALUE).sql('(');
+                acceptNullableArgument(ctx, field);
+                ctx.sql(", ").visit(offset);
 
 
 

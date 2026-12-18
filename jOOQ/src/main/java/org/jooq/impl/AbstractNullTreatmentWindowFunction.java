@@ -37,13 +37,16 @@
  */
 package org.jooq.impl;
 
+import static org.jooq.SQLDialect.CLICKHOUSE;
 import static org.jooq.impl.Keywords.K_IGNORE_NULLS;
 import static org.jooq.impl.Keywords.K_RESPECT_NULLS;
+import static org.jooq.impl.Names.N_toNullable;
 
 import java.util.function.Function;
 
 import org.jooq.Context;
 import org.jooq.DataType;
+import org.jooq.Field;
 import org.jooq.Name;
 // ...
 import org.jooq.WindowIgnoreNullsStep;
@@ -69,6 +72,30 @@ implements
     // -------------------------------------------------------------------------
     // XXX QueryPart API
     // -------------------------------------------------------------------------
+
+    /**
+     * [#21056] In ClickHouse, window functions that access a row outside of the
+     * window frame produce the argument type's default value (e.g. <code>0</code>),
+     * rather than <code>NULL</code>, unless the argument type is
+     * <code>Nullable</code>.
+     */
+    static final void acceptNullableArgument(Context<?> ctx, Field<?> field) {
+        if (ctx.family() == CLICKHOUSE && supportsNullable(field.getDataType()))
+            ctx.visit(N_toNullable).sql('(').visit(field).sql(')');
+        else
+            ctx.visit(field);
+    }
+
+    private static final boolean supportsNullable(DataType<?> type) {
+
+        // [#21056] Composite types cannot be Nullable. Unknown types might be composite.
+        return !type.isArray()
+            && !type.isAssociativeArray()
+            && !type.isMultiset()
+            && !type.isRecord()
+            && !type.isSpatial()
+            && !type.isOther();
+    }
 
 
 

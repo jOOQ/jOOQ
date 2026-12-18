@@ -120,8 +120,12 @@ final class ParameterImpl<T> extends AbstractField<T> implements Parameter<T>, S
     @Override
     public final boolean isSimple(Context<?> ctx) {
 
-        // [#21020] References are formatted like column references, unlike declarations
-        return !ctx.declareParameters();
+        return true
+
+
+
+
+        ;
     }
 
     @Override

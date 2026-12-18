@@ -17393,6 +17393,7 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
 
     private class ParseScope {
         private boolean                                        scopeClear               = false;
+        private int                                            joinTables               = 0;
         private final ScopeStack<Name, Table<?>>               tableScope               = new ScopeStack<>();
         private final ScopeStack<Name, Field<?>>               fieldScope               = new ScopeStack<>();
         private final ScopeStack<Name, QualifiedAsteriskProxy> lookupQualifiedAsterisks = new ScopeStack<>();
@@ -17403,7 +17404,15 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
 
 
         private final Table<?> scope(Table<?> table) {
-            tableScope.set(table.getQualifiedName(), table);
+
+            // [#21082] All join trees have the same name, but they must not replace each other
+            tableScope.set(
+                table instanceof JoinTable
+                    ? table.getQualifiedName().append("" + joinTables++)
+                    : table.getQualifiedName(),
+                table
+            );
+
             return table;
         }
 

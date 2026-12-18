@@ -5951,6 +5951,10 @@ public class DefaultBinding<T, U> implements Binding<T, U> {
                     return time == null ? null : new Time(parse(Time.class, time));
                 }
 
+                // [#21046] ResultSet.getTime() throws an exception when reading NULL values
+                case CLICKHOUSE:
+                    return ctx.resultSet().getObject(ctx.index()) == null ? null : ctx.resultSet().getTime(ctx.index());
+
                 default:
                     return ctx.resultSet().getTime(ctx.index());
             }

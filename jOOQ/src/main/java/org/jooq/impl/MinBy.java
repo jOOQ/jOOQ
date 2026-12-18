@@ -156,6 +156,15 @@ implements
                 break;
             }
 
+            case CLICKHOUSE: {
+                if (!isEmpty(withinGroupOrderBy))
+                    acceptClickHouseOrderBy(ctx, arguments.get(0), arguments.get(1), false);
+                else
+                    acceptDefault(ctx);
+
+                break;
+            }
+
             default:
                 acceptDefault(ctx);
                 break;

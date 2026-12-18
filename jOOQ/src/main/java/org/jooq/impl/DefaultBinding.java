@@ -4717,7 +4717,12 @@ public class DefaultBinding<T, U> implements Binding<T, U> {
                     if (object == null)
                         return null;
 
-                    return readMultiset(ctx, dataType, skipDegree1 && !(object instanceof Struct) && !(object instanceof ResultSet));
+                    // [#21061] The ClickHouse JDBC driver produces Object[] for TUPLE types
+                    return readMultiset(ctx, dataType, skipDegree1
+                        && !(object instanceof Struct)
+                        && !(object instanceof ResultSet)
+                        && !(object instanceof Object[])
+                    );
                 }
 
                 default:
@@ -4784,6 +4789,8 @@ public class DefaultBinding<T, U> implements Binding<T, U> {
                                     ? asList(x)
                                     : s instanceof List<?> l
                                     ? asList(l)
+                                    : s instanceof Object[] a
+                                    ? asList((Object) a)
                                     : null;
                         }
                     }
@@ -5204,6 +5211,12 @@ public class DefaultBinding<T, U> implements Binding<T, U> {
             //          This probably hints at a design problem somewhere, which we'll investigate once more
             //          dialects support NATIVE implementations
             switch (ctx.family()) {
+                case CLICKHOUSE:
+                    if (ctx.resultSet().getObject(ctx.index()) instanceof Object[])
+                        emulation = NestedCollectionEmulation.NATIVE;
+
+                    break;
+
                 case DUCKDB:
                     if (ctx.resultSet().getObject(ctx.index()) instanceof Struct)
                         emulation = NestedCollectionEmulation.NATIVE;

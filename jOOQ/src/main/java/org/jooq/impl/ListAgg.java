@@ -257,7 +257,7 @@ implements
 
         // [#21019] The CASE expression produced by the FILTER emulation is rendered on
         //         several lines, in case of which the separator starts on a new line, too
-        if (filter.hasWhere() && !supportsFilter(ctx) && !supportsHaving(ctx)) {
+        if (filter.hasWhere() && !supportsFilter(ctx)) {
             acceptArguments1(ctx, wrap(arg, separator));
         }
         else {

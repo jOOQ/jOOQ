@@ -18138,15 +18138,18 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
             for (FieldProxy<?> lookup : scope.lookupFields.iterableAtScopeLevel()) {
                 Value<Field<?>> found = null;
 
-                for (Field<?> f : scope.fieldScope) {
-                    if (f.getName().equals(lookup.getName())) {
-                        if (found != null) {
-                            position(lookup.position());
-                            throw exception("Ambiguous field identifier");
-                        }
+                // [#21067] Qualified column references can never refer to projections
+                if (!lookup.getQualifiedName().qualified()) {
+                    for (Field<?> f : scope.fieldScope) {
+                        if (f.getName().equals(lookup.getName())) {
+                            if (found != null) {
+                                position(lookup.position());
+                                throw exception("Ambiguous field identifier");
+                            }
 
-                        // TODO: Does this instance of "found" really interact with the one below?
-                        found = new Value<>(0, f);
+                            // TODO: Does this instance of "found" really interact with the one below?
+                            found = new Value<>(0, f);
+                        }
                     }
                 }
 

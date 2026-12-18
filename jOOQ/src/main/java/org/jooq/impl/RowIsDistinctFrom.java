@@ -157,7 +157,7 @@ implements
         // MySQL knows the <=> operator
         else if (SUPPORT_DISTINCT_WITH_ARROW.contains(ctx.dialect())) {
             if (!not)
-                ctx.visit(K_NOT).sql('(');
+                ctx.visit(K_NOT).sql(" (");
 
             ctx.visit(lhs).sql(" <=> ");
 

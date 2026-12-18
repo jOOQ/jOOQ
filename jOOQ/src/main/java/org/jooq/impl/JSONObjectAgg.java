@@ -54,7 +54,6 @@ import static org.jooq.impl.Keywords.K_ROW;
 import static org.jooq.impl.Keywords.K_STRUCT;
 import static org.jooq.impl.Names.N_ARRAY_AGG;
 import static org.jooq.impl.Names.N_CAST;
-import static org.jooq.impl.Names.N_FIELD;
 import static org.jooq.impl.Names.N_JSONB_OBJECT_AGG;
 import static org.jooq.impl.Names.N_JSON_GROUP_OBJECT;
 import static org.jooq.impl.Names.N_JSON_OBJECT;
@@ -66,7 +65,6 @@ import static org.jooq.impl.Names.N_MAP;
 import static org.jooq.impl.Names.N_MAP_FILTER;
 import static org.jooq.impl.Names.N_MAP_FROM_ENTRIES;
 import static org.jooq.impl.Names.N_OBJECT_AGG;
-import static org.jooq.impl.Names.N_T;
 import static org.jooq.impl.Names.N_TO_JSON;
 import static org.jooq.impl.QOM.JSONOnNull.ABSENT_ON_NULL;
 import static org.jooq.impl.QOM.JSONOnNull.NULL_ON_NULL;
@@ -116,8 +114,6 @@ implements
     @Override
     public void accept(Context<?> ctx) {
         switch (ctx.family()) {
-
-
 
 
 
@@ -254,7 +250,7 @@ implements
 
     private final void acceptPostgres(Context<?> ctx) {
         ctx.visit(getDataType() == JSON ? N_JSON_OBJECT_AGG : N_JSONB_OBJECT_AGG).sql('(');
-        ctx.visit(entry);
+        acceptEntry(ctx);
         ctx.sql(')');
 
         if (onNull == ABSENT_ON_NULL)
@@ -265,9 +261,19 @@ implements
         acceptOverClause(ctx);
     }
 
+    /**
+     * [#21018] Format the key and value like ordinary function arguments.
+     */
+    private final void acceptEntry(Context<?> ctx) {
+        if (entry instanceof JSONEntryImpl)
+            ctx.visit(wrap(entry.key(), jsonCast(ctx, entry.value())));
+        else
+            ctx.visit(entry);
+    }
+
     private final void acceptSQLite(Context<?> ctx) {
         ctx.visit(N_JSON_GROUP_OBJECT).sql('(');
-        ctx.visit(entry);
+        acceptEntry(ctx);
         ctx.sql(')');
 
         if (onNull == ABSENT_ON_NULL)
@@ -343,9 +349,7 @@ implements
 
             Field<JSON> o2 = o1;
             c1.visit(groupConcat(DSL.concat(
-                CustomField.of(N_FIELD, VARCHAR, c2 -> acceptArguments2(c2, QueryPartListView.wrap(
-                    DSL.regexpReplaceAll(o2.cast(VARCHAR), inline("^\\{(.*)\\}$"), inline(RegexpReplace.replacement(ctx, 1)))
-                )))
+                applyFilter(ctx, DSL.regexpReplaceAll(o2.cast(VARCHAR), inline("^\\{(.*)\\}$"), inline(RegexpReplace.replacement(ctx, 1))))
             )));
 
             acceptFilterClause(c1);
@@ -392,11 +396,11 @@ implements
 
         JSONNull jsonNull = new JSONNull(onNull0);
         if (jsonNull.rendersContent(ctx))
-            ctx.sql(' ').visit(jsonNull);
+            ctx.separatorRequired(true).visit(jsonNull);
 
         JSONReturning jsonReturning = new JSONReturning(returning);
         if (jsonReturning.rendersContent(ctx))
-            ctx.sql(' ').visit(jsonReturning);
+            ctx.separatorRequired(true).visit(jsonReturning);
 
         ctx.sql(')');
 

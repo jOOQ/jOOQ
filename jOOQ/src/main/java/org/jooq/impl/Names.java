@@ -81,6 +81,8 @@ final class Names {
     static final Name N_ARRAY_AGG                   = systemName("array_agg");
     static final Name N_ARRAY_CONSTRUCT             = systemName("array_construct");
     static final Name N_ARRAY_CONSTRUCT_COMPACT     = systemName("array_construct_compact");
+    static final Name N_arrayReverseSort            = systemName("arrayReverseSort");
+    static final Name N_arraySort                   = systemName("arraySort");
     static final Name N_arrayStringConcat           = systemName("arrayStringConcat");
     static final Name N_arrayUniq                   = systemName("arrayUniq");
     static final Name N_BIGNUMERIC                  = systemName("bignumeric");
@@ -235,7 +237,6 @@ final class Names {
     static final Name N_MULTISET_AGG                = systemName("multiset_agg");
     static final Name N_NANO100_BETWEEN             = systemName("nano100_between");
     static final Name N_NEG                         = systemName("neg");
-    static final Name N_NEW                         = systemName("new");
     static final Name N_NEXTVAL                     = systemName("nextval");
     static final Name N_NOT                         = systemName("not");
     static final Name N_NOW                         = systemName("now");
@@ -249,7 +250,6 @@ final class Names {
     static final Name N_OBJECT_CONSTRUCT            = systemName("object_construct");
     static final Name N_OBJECT_CONSTRUCT_KEEP_NULL  = systemName("object_construct_keep_null");
     static final Name N_OFFSET                      = systemName("offset");
-    static final Name N_OLD                         = systemName("old");
     static final Name N_OPENJSON                    = systemName("openjson");
     static final Name N_OPENXML                     = systemName("openxml");
     static final Name N_ORDINAL                     = systemName("ordinal");
@@ -626,6 +626,7 @@ final class Names {
     static final Name N_MEDIAN                      = systemName("median");
     static final Name N_MIN                         = systemName("min");
     static final Name N_MIN_BY                      = systemName("min_by");
+    static final Name N_NEW                         = systemName("new");
     static final Name N_NEWID                       = systemName("newid");
     static final Name N_NONE_MATCH                  = systemName("none_match");
     static final Name N_NULLIF                      = systemName("nullif");
@@ -633,6 +634,7 @@ final class Names {
     static final Name N_NVL2                        = systemName("nvl2");
     static final Name N_OBJECT_KEYS                 = systemName("object_keys");
     static final Name N_OCTET_LENGTH                = systemName("octet_length");
+    static final Name N_OLD                         = systemName("old");
     static final Name N_OTRANSLATE                  = systemName("otranslate");
     static final Name N_OVERLAY                     = systemName("overlay");
     static final Name N_PERCENTILE_CONT             = systemName("percentile_cont");
@@ -805,9 +807,7 @@ final class Names {
     static final Name N_arrayMap                    = systemName("arrayMap");
     static final Name N_arrayPushBack               = systemName("arrayPushBack");
     static final Name N_arrayPushFront              = systemName("arrayPushFront");
-    static final Name N_arrayReverseSort            = systemName("arrayReverseSort");
     static final Name N_arraySlice                  = systemName("arraySlice");
-    static final Name N_arraySort                   = systemName("arraySort");
     static final Name N_base64Decode                = systemName("base64Decode");
     static final Name N_base64Encode                = systemName("base64Encode");
     static final Name N_bitAnd                      = systemName("bitAnd");

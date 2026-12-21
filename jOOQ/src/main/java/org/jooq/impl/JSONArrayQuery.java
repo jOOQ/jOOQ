@@ -170,6 +170,7 @@ implements
             }
 
 
+            case CLICKHOUSE:
 
 
 
@@ -212,6 +213,7 @@ implements
 
         switch (ctx.family()) {
 
+            case CLICKHOUSE:
 
 
 

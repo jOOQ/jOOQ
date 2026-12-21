@@ -82,6 +82,8 @@ final class Names {
     static final Name N_ARRAY_CONSTRUCT             = systemName("array_construct");
     static final Name N_ARRAY_CONSTRUCT_COMPACT     = systemName("array_construct_compact");
     static final Name N_ARRAY_SLICE                 = systemName("array_slice");
+    static final Name N_arrayReverseSort            = systemName("arrayReverseSort");
+    static final Name N_arraySort                   = systemName("arraySort");
     static final Name N_arrayStringConcat           = systemName("arrayStringConcat");
     static final Name N_arrayUniq                   = systemName("arrayUniq");
     static final Name N_BIGNUMERIC                  = systemName("bignumeric");
@@ -764,8 +766,6 @@ final class Names {
     static final Name N_arrayMap                    = systemName("arrayMap");
     static final Name N_arrayPushBack               = systemName("arrayPushBack");
     static final Name N_arrayPushFront              = systemName("arrayPushFront");
-    static final Name N_arrayReverseSort            = systemName("arrayReverseSort");
-    static final Name N_arraySort                   = systemName("arraySort");
     static final Name N_bitAnd                      = systemName("bitAnd");
     static final Name N_bitNot                      = systemName("bitNot");
     static final Name N_bitOr                       = systemName("bitOr");

@@ -4268,6 +4268,84 @@ public final class QOM {
     }
 
     /**
+     * The <code>NEW</code> function.
+     * <p>
+     * Provide "NEW" qualification for a column for use in the RETURNING clause of DML statements.
+     * <p>
+     * This produces the value of a column after it has been modified by an
+     * <code>INSERT</code>, <code>UPDATE</code>, or <code>MERGE</code> statement, e.g.
+     * <p>
+     * <pre><code>
+     * // PostgreSQL syntax
+     * UPDATE t SET x = x + 1 RETURNING old.x, new.x
+     *
+     * // Oracle syntax
+     * UPDATE t SET x = x + 1 RETURNING OLD x, NEW x
+     *
+     * // SQL Server syntax
+     * UPDATE t SET x = x + 1 OUTPUT deleted.x, inserted.x
+     * </code></pre>
+     */
+    public /*sealed*/ interface New<T>
+        extends
+            UOperator1<Field<T>, New<T>>,
+            org.jooq.Field<T>
+        //permits
+        //    New
+    {
+
+        /**
+         * The new field.
+         */
+        @NotNull default Field<T> $field() { return $arg1(); }
+
+        /**
+         * The new field.
+         */
+        @CheckReturnValue
+        @NotNull default New<T> $field(Field<T> newField) { return $arg1(newField); }
+    }
+
+    /**
+     * The <code>OLD</code> function.
+     * <p>
+     * Provide "OLD" qualification for a column for use in the RETURNING clause of DML statements.
+     * <p>
+     * This produces the value of a column before it has been modified by an
+     * <code>UPDATE</code>, <code>DELETE</code>, or <code>MERGE</code> statement, e.g.
+     * <p>
+     * <pre><code>
+     * // PostgreSQL syntax
+     * UPDATE t SET x = x + 1 RETURNING old.x, new.x
+     *
+     * // Oracle syntax
+     * UPDATE t SET x = x + 1 RETURNING OLD x, NEW x
+     *
+     * // SQL Server syntax
+     * UPDATE t SET x = x + 1 OUTPUT deleted.x, inserted.x
+     * </code></pre>
+     */
+    public /*sealed*/ interface Old<T>
+        extends
+            UOperator1<Field<T>, Old<T>>,
+            org.jooq.Field<T>
+        //permits
+        //    Old
+    {
+
+        /**
+         * The old field.
+         */
+        @NotNull default Field<T> $field() { return $arg1(); }
+
+        /**
+         * The old field.
+         */
+        @CheckReturnValue
+        @NotNull default Old<T> $field(Field<T> newField) { return $arg1(newField); }
+    }
+
+    /**
      * The <code>ROWID</code> operator.
      * <p>
      * Get a <code>table.rowid</code> reference from this table.

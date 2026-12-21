@@ -98,6 +98,7 @@ import static org.jooq.SQLDialect.POSTGRES;
 // ...
 // ...
 // ...
+// ...
 import static org.jooq.SQLDialect.SQLITE;
 // ...
 // ...
@@ -19512,6 +19513,60 @@ public class DSL {
     @Support
     public static <T> Field<T> excluded(Field<T> field) {
         return new Excluded<>(field);
+    }
+
+    /**
+     * The <code>NEW</code> function.
+     * <p>
+     * Provide "NEW" qualification for a column for use in the RETURNING clause of DML statements.
+     * <p>
+     * This produces the value of a column after it has been modified by an
+     * <code>INSERT</code>, <code>UPDATE</code>, or <code>MERGE</code> statement, e.g.
+     * <p>
+     * <pre><code>
+     * // PostgreSQL syntax
+     * UPDATE t SET x = x + 1 RETURNING old.x, new.x
+     *
+     * // Oracle syntax
+     * UPDATE t SET x = x + 1 RETURNING OLD x, NEW x
+     *
+     * // SQL Server syntax
+     * UPDATE t SET x = x + 1 OUTPUT deleted.x, inserted.x
+     * </code></pre>
+     *
+     * @param field The new field.
+     */
+    @NotNull
+    @Support({ FIREBIRD, POSTGRES })
+    public static <T> Field<T> new_(Field<T> field) {
+        return new New<>(field);
+    }
+
+    /**
+     * The <code>OLD</code> function.
+     * <p>
+     * Provide "OLD" qualification for a column for use in the RETURNING clause of DML statements.
+     * <p>
+     * This produces the value of a column before it has been modified by an
+     * <code>UPDATE</code>, <code>DELETE</code>, or <code>MERGE</code> statement, e.g.
+     * <p>
+     * <pre><code>
+     * // PostgreSQL syntax
+     * UPDATE t SET x = x + 1 RETURNING old.x, new.x
+     *
+     * // Oracle syntax
+     * UPDATE t SET x = x + 1 RETURNING OLD x, NEW x
+     *
+     * // SQL Server syntax
+     * UPDATE t SET x = x + 1 OUTPUT deleted.x, inserted.x
+     * </code></pre>
+     *
+     * @param field The old field.
+     */
+    @NotNull
+    @Support({ FIREBIRD, POSTGRES })
+    public static <T> Field<T> old(Field<T> field) {
+        return new Old<>(field);
     }
 
     // -------------------------------------------------------------------------

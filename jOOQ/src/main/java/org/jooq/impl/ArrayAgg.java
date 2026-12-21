@@ -37,13 +37,31 @@
  */
 package org.jooq.impl;
 
+import static org.jooq.SortOrder.DESC;
+import static org.jooq.impl.DSL.function;
 import static org.jooq.impl.Names.N_ARRAY_AGG;
+import static org.jooq.impl.Names.N_TUPLE;
+import static org.jooq.impl.Names.N_arrayFilter;
+import static org.jooq.impl.Names.N_arrayMap;
+import static org.jooq.impl.Names.N_arrayReverseSort;
+import static org.jooq.impl.Names.N_arraySort;
 import static org.jooq.impl.Names.N_groupArray;
+import static org.jooq.impl.SQLDataType.OTHER;
+import static org.jooq.impl.Tools.isEmpty;
 
 import org.jooq.AggregateFunction;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+
 import org.jooq.Context;
 import org.jooq.Field;
 import org.jooq.Function1;
+import org.jooq.QueryPart;
+// ...
+import org.jooq.SortField;
+
+import org.jetbrains.annotations.NotNull;
 
 /**
  * @author Lukas Eder
@@ -68,6 +86,13 @@ final class ArrayAgg<T> extends AbstractAggregateFunction<T[]> implements QOM.Ar
 
 
             case CLICKHOUSE:
+
+                // [#21077] groupArray() doesn't support ORDER BY
+                if (!isEmpty(withinGroupOrderBy)) {
+                    acceptClickHouseOrderBy(ctx);
+                    return;
+                }
+
                 ctx.visit(N_groupArray).sql('(');
                 acceptArguments1(ctx, new QueryPartListView<>(arguments.get(0)));
                 ctx.sql(')');
@@ -83,6 +108,47 @@ final class ArrayAgg<T> extends AbstractAggregateFunction<T[]> implements QOM.Ar
 
         acceptFilterClause(ctx);
         acceptOverClause(ctx);
+    }
+
+    /**
+     * Emulate <code>ARRAY_AGG(x ORDER BY y, z)</code> as
+     * <code>arrayMap(x -&gt; x.1, arraySort(x -&gt; (x.2, x.3), groupArray((x, y, z))))</code>.
+     * <p>
+     * <code>NULL</code> values are removed, just like <code>groupArray()</code>
+     * does when there is no <code>ORDER BY</code> clause.
+     */
+    private final void acceptClickHouseOrderBy(Context<?> ctx) {
+        boolean reverse = true;
+        for (SortField<?> s : withinGroupOrderBy)
+            reverse &= s.$sortOrder() == DESC;
+
+        List<Field<?>> tuple = new ArrayList<>();
+        tuple.add(arguments.get(0));
+
+        StringBuilder keys = new StringBuilder();
+        int i = 2;
+        for (SortField<?> s : withinGroupOrderBy) {
+            tuple.add(s.$field());
+
+            if (keys.length() > 0)
+                keys.append(", ");
+
+            // Descending keys can only be reversed this way if they are numeric
+            if (!reverse && s.$sortOrder() == DESC && s.$field().getDataType().isNumeric())
+                keys.append('-');
+
+            keys.append("x.").append(i++);
+        }
+
+        ctx.visit(N_arrayMap).sql("(x -> x.1, ")
+           .visit(N_arrayFilter).sql("(x -> x.1 is not null, ")
+           .visit(reverse ? N_arrayReverseSort : N_arraySort).sql("(x -> (").sql(keys.toString()).sql("), ")
+           .visit(N_groupArray).sql('(');
+        acceptArguments1(ctx, new QueryPartListView<>(function(N_TUPLE, OTHER, tuple.toArray(new Field[0]))));
+        ctx.sql(')');
+        acceptFilterClause(ctx);
+        acceptOverClause(ctx);
+        ctx.sql(")))");
     }
 
     // -------------------------------------------------------------------------

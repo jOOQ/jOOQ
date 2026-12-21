@@ -123,7 +123,7 @@ implements
 
 
             case CLICKHOUSE:
-                ctx.visit(function(N_UUIDNumToString, UUID, bytes));
+                ctx.visit(function(N_UUIDNumToString, UUID, function(N_toFixedString, BINARY(16), bytes, inline(16))));
                 break;
 
 

@@ -805,7 +805,9 @@ final class Names {
     static final Name N_arrayMap                    = systemName("arrayMap");
     static final Name N_arrayPushBack               = systemName("arrayPushBack");
     static final Name N_arrayPushFront              = systemName("arrayPushFront");
+    static final Name N_arrayReverseSort            = systemName("arrayReverseSort");
     static final Name N_arraySlice                  = systemName("arraySlice");
+    static final Name N_arraySort                   = systemName("arraySort");
     static final Name N_base64Decode                = systemName("base64Decode");
     static final Name N_base64Encode                = systemName("base64Encode");
     static final Name N_bitAnd                      = systemName("bitAnd");

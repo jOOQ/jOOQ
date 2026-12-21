@@ -48,6 +48,7 @@ import static org.jooq.SQLDialect.FIREBIRD;
 import static org.jooq.SQLDialect.H2;
 import static org.jooq.SQLDialect.MARIADB;
 // ...
+// ...
 import static org.jooq.SQLDialect.POSTGRES;
 // ...
 // ...
@@ -60,17 +61,18 @@ import static org.jooq.impl.Keywords.K_NEW;
 import static org.jooq.impl.Keywords.K_OLD;
 import static org.jooq.impl.Keywords.K_RETURNING;
 import static org.jooq.impl.Keywords.K_TABLE;
-import static org.jooq.impl.Names.N_OLD;
 import static org.jooq.impl.Tools.abstractDMLQuery;
 import static org.jooq.impl.Tools.increment;
 import static org.jooq.impl.Tools.map;
 import static org.jooq.impl.Tools.SimpleDataKey.DATA_RENDERING_DATA_CHANGE_DELTA_TABLE;
 import static org.jooq.impl.Tools.SimpleDataKey.DATA_TOP_LEVEL_CTE;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import org.jooq.Asterisk;
 import org.jooq.Context;
 import org.jooq.DMLQuery;
 import org.jooq.Delete;
@@ -78,11 +80,15 @@ import org.jooq.Field;
 import org.jooq.Insert;
 import org.jooq.Name;
 // ...
+import org.jooq.QualifiedAsterisk;
 import org.jooq.QueryPart;
 import org.jooq.Record;
 // ...
 import org.jooq.SQLDialect;
+import org.jooq.Select;
+import org.jooq.SelectFieldOrAsterisk;
 import org.jooq.Table;
+import org.jooq.TableField;
 import org.jooq.TableOptions;
 // ...
 import org.jooq.Update;
@@ -104,7 +110,7 @@ implements
     static final Set<SQLDialect> EMULATE_OLD_USING_RETURNING   = SQLDialect.supportedBy(DUCKDB, FIREBIRD, MARIADB);
     static final Set<SQLDialect> EMULATE_NEW_USING_RETURNING   = SQLDialect.supportedBy(DUCKDB);
     static final Set<SQLDialect> EMULATE_FINAL_USING_RETURNING = SQLDialect.supportedBy(DUCKDB, FIREBIRD, MARIADB);
-    static final Set<SQLDialect> SUPPORT_RETURNING_OLD         = SQLDialect.supportedBy(POSTGRES);
+    static final Set<SQLDialect> SUPPORT_RETURNING_OLD         = SQLDialect.supportedBy(FIREBIRD, POSTGRES);
 
     final ResultOption           resultOption;
     final DMLQuery<R>            query;
@@ -182,16 +188,48 @@ implements
     }
 
     private final List<Field<?>> returning(Context<?> ctx) {
-
-        // [#21098] UPDATE .. RETURNING and MERGE .. RETURNING produce the new
-        //          values of a row, unless the old values are requested explicitly
-        if (resultOption == ResultOption.OLD
-            && (query instanceof Update || query instanceof MergeImpl)
-            && SUPPORT_RETURNING_OLD.contains(ctx.dialect()))
-            return map(table.fields(), f -> DSL.field(N_OLD.append(f.getUnqualifiedName()), f.getDataType()));
+        if (returningOld(ctx))
+            return map(table.fields(), f -> DSL.old(f));
         else
             return asList(table.fields());
     }
+
+    /**
+     * [#21098] UPDATE .. RETURNING and MERGE .. RETURNING produce the new
+     * values of a row, unless the old values are requested explicitly.
+     */
+    final boolean returningOld(Context<?> ctx) {
+        return resultOption == ResultOption.OLD
+            && (query instanceof Update || query instanceof MergeImpl)
+            && SUPPORT_RETURNING_OLD.contains(ctx.dialect());
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     private final void acceptNative(Context<?> ctx) {
         switch (resultOption) {

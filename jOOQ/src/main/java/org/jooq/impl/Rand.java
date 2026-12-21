@@ -153,6 +153,10 @@ implements
 
 
 
+            case CLICKHOUSE:
+                ctx.visit(function(N_randCanonical, getDataType()));
+                break;
+
             case DUCKDB:
                 ctx.visit(function(N_RANDOM, getDataType()));
                 break;

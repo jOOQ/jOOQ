@@ -11463,7 +11463,7 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                       || parseFunctionNameIf("RADIAN")
                       || parseFunctionNameIf("RAD"))
                     return rad((Field) parseFieldNumericOpParenthesised());
-                else if (parseFunctionNameIf("RAND", "RANDOM", "RND") && parseEmptyParens())
+                else if (parseFunctionNameIf("RAND", "RANDCANONICAL", "RANDOM", "RND") && parseEmptyParens())
                     return rand();
 
                 else if (parseFunctionNameIf("RATIO_TO_REPORT"))

@@ -820,6 +820,7 @@ final class Names {
     static final Name N_has                         = systemName("has");
     static final Name N_indexOf                     = systemName("indexOf");
     static final Name N_makeDate                    = systemName("makeDate");
+    static final Name N_randCanonical               = systemName("randCanonical");
     static final Name N_startsWith                  = systemName("startsWith");
     static final Name N_substringIndex              = systemName("substringIndex");
     static final Name N_toLastDayOfMonth            = systemName("toLastDayOfMonth");

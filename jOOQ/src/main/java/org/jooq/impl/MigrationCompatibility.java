@@ -212,9 +212,9 @@ final class MigrationCompatibility {
      */
     static final boolean unsupportedInlineTableComment(SQLDialect dialect, Query query) {
         return NO_SUPPORT_COMMENT_INLINE_TABLE.contains(dialect)
-            && query instanceof CreateTableImpl c
-            && c.$comment() != null
-            && !StringUtils.isEmpty(c.$comment().getComment());
+            && query instanceof CreateTableImpl
+            && ((CreateTableImpl) query).$comment() != null
+            && !StringUtils.isEmpty(((CreateTableImpl) query).$comment().getComment());
     }
 
     /**
@@ -234,7 +234,7 @@ final class MigrationCompatibility {
     }
 
     private static final boolean hasComment(TableElement e) {
-        return e instanceof Field<?> f && !StringUtils.isEmpty(f.getComment());
+        return e instanceof Field && !StringUtils.isEmpty(((Field<?>) e).getComment());
     }
 
     /**

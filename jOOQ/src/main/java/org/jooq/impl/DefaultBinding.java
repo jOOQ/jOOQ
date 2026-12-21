@@ -165,6 +165,7 @@ import static org.jooq.impl.Names.N_ST_GEOMFROMTEXT;
 import static org.jooq.impl.Names.N_ST_GEOMFROMWKB;
 import static org.jooq.impl.Names.N_TO_BINARY;
 import static org.jooq.impl.Names.N_XMLTYPE;
+import static org.jooq.impl.Names.N_toDate32;
 import static org.jooq.impl.Names.N_unhex;
 import static org.jooq.impl.R2DBC.isR2dbc;
 import static org.jooq.impl.SQLDataType.BIGINT;
@@ -3040,6 +3041,13 @@ public class DefaultBinding<T, U> implements Binding<T, U> {
 
 
 
+                // [#21077] The JDBC driver sends java.sql.Date as String
+                case CLICKHOUSE:
+                    ctx.render().visit(N_toDate32).sql('(');
+                    super.sqlBind0(ctx, value);
+                    ctx.render().sql(')');
+                    break;
+
                 default:
                     super.sqlBind0(ctx, value);
                     break;
@@ -3068,6 +3076,9 @@ public class DefaultBinding<T, U> implements Binding<T, U> {
 
                 // DuckDB doesn't support setDate() yet: https://github.com/duckdb/duckdb/discussions/7207
                 case DUCKDB:
+
+                // [#21077] PreparedStatement.setDate() shifts dates before the Gregorian cutover
+                case CLICKHOUSE:
 
                 // SQLite's type affinity needs special care...
                 case SQLITE:
@@ -3121,6 +3132,12 @@ public class DefaultBinding<T, U> implements Binding<T, U> {
 
 
 
+
+                // [#21077] ResultSet.getDate() fails for untyped NULL values, and shifts dates before the Gregorian cutover
+                case CLICKHOUSE: {
+                    LocalDate date = ctx.resultSet().getObject(ctx.index(), LocalDate.class);
+                    return date == null ? null : Date.valueOf(date);
+                }
 
                 default:
                     return ctx.resultSet().getDate(ctx.index());

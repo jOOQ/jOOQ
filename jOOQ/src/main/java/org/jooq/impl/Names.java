@@ -330,6 +330,7 @@ final class Names {
     static final Name N_TIMESTAMPSUB                = systemName("timestampsub");
     static final Name N_TIMESTAMP_DIFF              = systemName("timestamp_diff");
     static final Name N_TIMESTAMP_SUB               = systemName("timestamp_sub");
+    static final Name N_toDate32                    = systemName("toDate32");
     static final Name N_toFixedString               = systemName("toFixedString");
     static final Name N_toJSONString                = systemName("toJSONString");
     static final Name N_toNullable                  = systemName("toNullable");
@@ -820,7 +821,7 @@ final class Names {
     static final Name N_generateUUIDv4              = systemName("generateUUIDv4");
     static final Name N_has                         = systemName("has");
     static final Name N_indexOf                     = systemName("indexOf");
-    static final Name N_makeDate                    = systemName("makeDate");
+    static final Name N_makeDate32                  = systemName("makeDate32");
     static final Name N_randCanonical               = systemName("randCanonical");
     static final Name N_startsWith                  = systemName("startsWith");
     static final Name N_substringIndex              = systemName("substringIndex");

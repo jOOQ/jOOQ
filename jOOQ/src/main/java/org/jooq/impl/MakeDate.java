@@ -160,7 +160,7 @@ implements
 
 
             case CLICKHOUSE:
-                ctx.visit(function(N_makeDate, getDataType(), year, month, day));
+                ctx.visit(function(N_makeDate32, getDataType(), year, month, day));
                 break;
 
 

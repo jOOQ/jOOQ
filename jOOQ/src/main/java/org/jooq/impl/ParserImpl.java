@@ -11291,7 +11291,7 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
                     return parseFunctionArgs3(DSL::mid);
                 else if (parseFunctionNameIf("MD5"))
                     return parseFunctionArgs1(f -> binary(f) ? binaryMd5(f) : md5(f));
-                else if (parseFunctionNameIf("MAKE_DATE"))
+                else if (parseFunctionNameIf("MAKE_DATE", "MAKEDATE32"))
                     return parseFunctionArgs3((f1, f2, f3) -> makeDate((Field) f1, (Field) f2, (Field) f3));
 
                 // [#19287] MySQL's MAKEDATE(year, dayofyear) or ClickHouse's makeDate(year, month, day)

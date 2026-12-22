@@ -165,7 +165,7 @@ implements
                 break;
 
             case CLICKHOUSE:
-                ctx.visit(function(N_JSONExtractRaw, JSON, field, iadd(index, one())));
+                ctx.visit(JSONEntryImpl.jsonExtractRawClickHouse(getDataType(), field, iadd(index, one())));
                 break;
 
             default:

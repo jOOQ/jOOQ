@@ -53,17 +53,22 @@ import static org.jooq.impl.DSL.function;
 import static org.jooq.impl.DSL.inline;
 import static org.jooq.impl.DSL.nvl;
 import static org.jooq.impl.DSL.toChar;
+import static org.jooq.impl.DSL.when;
 import static org.jooq.impl.Keywords.K_FORMAT;
 import static org.jooq.impl.Keywords.K_JSON;
 import static org.jooq.impl.Keywords.K_KEY;
 import static org.jooq.impl.Keywords.K_VALUE;
 import static org.jooq.impl.Names.N_HEX;
 import static org.jooq.impl.Names.N_JSON;
+import static org.jooq.impl.Names.N_JSONExtractRaw;
+import static org.jooq.impl.Names.N_JSONExtractString;
+import static org.jooq.impl.Names.N_JSONType;
 import static org.jooq.impl.Names.N_JSON_ARRAY;
 import static org.jooq.impl.Names.N_JSON_EXTRACT;
 import static org.jooq.impl.Names.N_JSON_MERGE;
 import static org.jooq.impl.Names.N_JSON_MERGE_PRESERVE;
 import static org.jooq.impl.Names.N_JSON_OBJECT;
+import static org.jooq.impl.Names.N_NULLIF;
 import static org.jooq.impl.Names.N_PARSE_JSON;
 import static org.jooq.impl.Names.N_RAWTOHEX;
 import static org.jooq.impl.Names.N_TO_HEX;
@@ -238,6 +243,25 @@ implements
             : function(N_toJSONString, VARCHAR, jsonCast(ctx, field));
 
         return onNull == JSONOnNull.ABSENT_ON_NULL ? result : coalesce(result, inline("null"));
+    }
+
+    /**
+     * [#21077] Extract a JSON array element or object attribute as JSON in
+     * ClickHouse, producing <code>NULL</code> for absent values, rather than
+     * <code>''</code>.
+     */
+    static final <T> Field<T> jsonExtractRawClickHouse(DataType<T> type, Field<?> json, Field<?> key) {
+        return function(N_NULLIF, type, function(N_JSONExtractRaw, type, json, key), inline(""));
+    }
+
+    /**
+     * [#21077] Extract a JSON array element or object attribute as text in
+     * ClickHouse, producing <code>NULL</code> for absent values and JSON
+     * <code>null</code> values, rather than <code>''</code>.
+     */
+    static final <T> Field<T> jsonExtractStringClickHouse(DataType<T> type, Field<?> json, Field<?> key) {
+        return when(function(N_JSONType, VARCHAR, json, key).eq(inline("Null")), inline(null, type))
+              .else_(function(N_JSONExtractString, type, json, key));
     }
 
     /**

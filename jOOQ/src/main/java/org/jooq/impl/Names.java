@@ -570,6 +570,7 @@ final class Names {
     static final Name N_JSONExtractKeys             = systemName("JSONExtractKeys");
     static final Name N_JSONExtractRaw              = systemName("JSONExtractRaw");
     static final Name N_JSONExtractString           = systemName("JSONExtractString");
+    static final Name N_JSONType                    = systemName("JSONType");
     static final Name N_JSON_ARRAY                  = systemName("json_array");
     static final Name N_JSON_ARRAY_INSERT           = systemName("json_array_insert");
     static final Name N_JSON_ARRAY_LENGTH           = systemName("json_array_length");

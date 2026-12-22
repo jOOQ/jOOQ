@@ -216,8 +216,9 @@ implements
 
                 break;
 
+            // [#21077] JSON_QUERY() wraps results in an array, and returns '' for absent paths
             case CLICKHOUSE:
-                ctx.visit(function(systemName("JSON_QUERY"), getDataType(), json, path));
+                ctx.visit(function(N_NULLIF, getDataType(), function(N_JSONExtractRaw, getDataType(), function(systemName("JSON_QUERY"), getDataType(), json, path), inline(1)), inline("")));
                 break;
 
 

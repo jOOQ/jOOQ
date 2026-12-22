@@ -647,7 +647,10 @@ final class MigrationImpl extends AbstractScope implements Migration {
                 configuration().deriveSettings(s -> s.withMigrationIgnoreUnnamedConstraintDiffs(true)),
                 new org.jooq.MigrationConfiguration(),
                 from,
-                to
+                to,
+
+                // [#21102] The existing schema is read from the database
+                existing()
             ).queries();
         }
     }

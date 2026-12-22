@@ -47,6 +47,7 @@ import static org.jooq.SQLDialect.MARIADB;
 // ...
 import static org.jooq.SQLDialect.MYSQL;
 // ...
+// ...
 import static org.jooq.TableOptions.TableType.MATERIALIZED_VIEW;
 import static org.jooq.TableOptions.TableType.VIEW;
 import static org.jooq.impl.Comparators.CHECK_COMP;
@@ -97,6 +98,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.jooq.AlterSequenceFlagsStep;
@@ -132,6 +134,7 @@ import org.jooq.TableOptions.TableType;
 import org.jooq.UniqueKey;
 import org.jooq.conf.ParseUnknownFunctions;
 import org.jooq.conf.Settings;
+import org.jooq.exception.SQLDialectNotSupportedException;
 import org.jooq.impl.QOM.ForeignKeyRule;
 import org.jooq.impl.QOM.GenerationMode;
 import org.jooq.impl.QOM.LengthUnit;
@@ -149,17 +152,34 @@ final class Diff extends AbstractScope {
     private static final Set<SQLDialect> NO_SUPPORT_PK_NAMES = SQLDialect.supportedBy(IGNITE, MARIADB, MYSQL);
     private static final Pattern         P_CREATE            = Pattern.compile("^(?ism:\\s*CREATE.*)$");
 
+    /**
+     * [#21102] Dialects that emulate integer types as <code>NUMBER(p)</code>,
+     * which {@link Meta} can't read back as the original type.
+     */
+    private static final Set<SQLDialect> INTEGER_AS_NUMBER   = SQLDialect.supportedBy();
+    private static final Pattern         P_NUMBER            = Pattern.compile("(?i:number)\\((\\d+)\\)");
+
     private final MigrationConfiguration migrateConf;
     private final DDLExportConfiguration exportConf;
     private final DSLContext             ctx;
     private final Meta                   meta1;
     private final Meta                   meta2;
+
+    /**
+     * [#21102] Either {@link #meta1} or {@link #meta2} if it was read from the
+     * database, or <code>null</code>.
+     */
+    private final Meta                   actual;
     private final DDL                    ddl;
     private final DependencyComparator   comparator;
     private final boolean                ignoreTableComments;
     private final boolean                ignoreColumnComments;
 
     Diff(Configuration configuration, MigrationConfiguration migrateConf, Meta meta1, Meta meta2) {
+        this(configuration, migrateConf, meta1, meta2, null);
+    }
+
+    Diff(Configuration configuration, MigrationConfiguration migrateConf, Meta meta1, Meta meta2, Meta actual) {
         super(initCtx(
             configuration,
             configuration.settings().getMigrationDefaultSchema()
@@ -173,6 +193,7 @@ final class Diff extends AbstractScope {
         this.ctx = dsl();
         this.meta1 = meta1;
         this.meta2 = meta2;
+        this.actual = actual;
         this.ddl = new DDL(ctx, exportConf);
         this.comparator = new DependencyComparator();
 
@@ -763,10 +784,19 @@ final class Diff extends AbstractScope {
                     DataType<?> type1 = f1.getDataType();
                     DataType<?> type2 = f2.getDataType();
 
+                    // [#21102] Compare an expected type with how the database reports it
+                    DataType<?> c1 = actual != null && actual == meta2 ? asActual(type1) : type1;
+                    DataType<?> c2 = actual != null && actual == meta1 ? asActual(type2) : type2;
+
                     // TODO: Some dialects support changing nullability and types in one statement
                     //       We should produce a single statement as well, and handle derived things
                     //       like nullability through emulations
-                    if (typeNameDifference(type1, type2))
+                    // [#21102] The actual type's DDL type name doesn't reflect its storage, e.g. NUMBER(10) is
+                    //          read as BIGINT, which renders as NUMBER(19). Compare only type names, then.
+                    if (c1 != type1 || c2 != type2
+                            ? !c1.getTypeName().equals(c2.getTypeName())
+                                && !(c1.getFromType() == BigDecimal.class && c2.getFromType() == BigDecimal.class)
+                            : typeNameDifference(c1, c2))
                         r.queries.add(ctx.alterTable(t1).alter(f1).set(type2.nullability(Nullability.DEFAULT)));
 
                     if (type1.nullable() && !type2.nullable() && respectPkNullability(f1, f2))
@@ -796,12 +826,12 @@ final class Diff extends AbstractScope {
                     else if (!equivalent(type1.generatedAlwaysAs(), type2.generatedAlwaysAs()))
                         r.queries.add(ctx.alterTable(t1).alter(f1).setGeneratedAlwaysAs((Field) type2.generatedAlwaysAs()));
 
-                    if ((type1.hasLength() && type2.hasLength() && (
-                                lengthDifference(type1, type2)
-                             || incompatibleLengthUnit(type1, type2)
+                    if ((c1.hasLength() && c2.hasLength() && (
+                                lengthDifference(c1, c2)
+                             || incompatibleLengthUnit(c1, c2)
                          ))
-                        || (type1.hasPrecision() && type2.hasPrecision() && precisionDifference(type1, type2))
-                        || (type1.hasScale() && type2.hasScale() && scaleDifference(type1, type2)))
+                        || (c1.hasPrecision() && c2.hasPrecision() && precisionDifference(c1, c2))
+                        || (c1.hasScale() && c2.hasScale() && scaleDifference(c1, c2)))
                         r.queries.add(ctx.alterTable(t1).alter(f1).set(type2));
 
                     // [#16177] Change visibility. Some dialects (e.g. MariaDB) repeat the
@@ -864,6 +894,58 @@ final class Diff extends AbstractScope {
                         || pk2 == null
                         || !pk1.getFields().contains(f1)
                         || !pk2.getFields().contains(f2);
+                }
+
+                /**
+                 * [#21102] Convert an expected type into the type that
+                 * {@link Meta} reads back from the database. Zero scale
+                 * decimals may be read as integer types, e.g.
+                 * <code>DECIMAL(10)</code> as <code>BIGINT</code>, and in
+                 * dialects that emulate integer types as
+                 * <code>NUMBER(p)</code>, <code>INTEGER</code> is read as
+                 * <code>BIGINT</code>, too.
+                 */
+                private final DataType<?> asActual(DataType<?> type) {
+                    boolean integerAsNumber = INTEGER_AS_NUMBER.contains(ctx.dialect());
+                    int precision;
+
+                    // [#21102] Zero scale decimals are read back by Meta like any other zero scale decimal,
+                    //          e.g. DECIMAL(10) as BIGINT if forceIntegerTypesOnZeroScaleDecimals is set.
+                    //          In Oracle, they're stored as NUMBER(p), even if their DDL type name is
+                    //          DECIMAL(p) or NUMERIC(p)
+                    if (type.getType() == BigDecimal.class) {
+                        if (!type.precisionDefined() || type.precision() == 0 || type.scale() != 0)
+                            return type;
+
+                        precision = type.precision();
+                    }
+
+                    // Integer types are stored as their emulated DDL type in Oracle, e.g. NUMBER(10) for INTEGER
+                    else if (integerAsNumber && type.isInteger()) {
+                        Matcher m = P_NUMBER.matcher(type.getDDLTypeName(configuration));
+                        if (!m.matches())
+                            return type;
+
+                        precision = Integer.parseInt(m.group(1));
+                    }
+                    else
+                        return type;
+
+                    // Same lookup as in MetaImpl
+                    try {
+                        DataType<?> result = DefaultDataType.getDataType(
+                            ctx.family(),
+                            integerAsNumber ? "NUMBER" : "NUMERIC",
+                            precision,
+                            0,
+                            !FALSE.equals(ctx.settings().isForceIntegerTypesOnZeroScaleDecimals())
+                        );
+
+                        return result.nullability(type.nullability());
+                    }
+                    catch (SQLDialectNotSupportedException e) {
+                        return type;
+                    }
                 }
 
                 private final boolean typeNameDifference(DataType<?> type1, DataType<?> type2) {

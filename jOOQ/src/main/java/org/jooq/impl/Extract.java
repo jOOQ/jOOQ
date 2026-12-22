@@ -359,6 +359,9 @@ final class Extract<T> extends AbstractField<T> implements QOM.Extract<T> {
 
 
 
+
+
+
             case MARIADB:
             case MYSQL:
                 switch (datePart) {
@@ -489,6 +492,12 @@ final class Extract<T> extends AbstractField<T> implements QOM.Extract<T> {
 
         acceptDefaultEmulation(ctx);
     }
+
+
+
+
+
+
 
     private final static Field<Integer> dowISOToSun1(Field<Integer> dow) {
         return iadd(dow.mod(inline(7)), one());

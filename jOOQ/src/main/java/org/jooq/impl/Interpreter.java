@@ -42,6 +42,7 @@ import static java.util.Arrays.asList;
 // ...
 // ...
 import static org.jooq.SQLDialect.CLICKHOUSE;
+import static org.jooq.SQLDialect.H2;
 import static org.jooq.SQLDialect.MARIADB;
 // ...
 import static org.jooq.SQLDialect.MYSQL;
@@ -152,6 +153,9 @@ final class Interpreter {
 
     // [#10214] Dialects where a DATABASE is what jOOQ calls a SCHEMA, see also MetaImpl.INVERSE_SCHEMA_CATALOG
     private static final Set<SQLDialect>                         DATABASE_IS_SCHEMA        = SQLDialect.supportedBy(CLICKHOUSE, MARIADB, MYSQL);
+
+    // [#21104] Dialects where changing a column's data type is known to drop its DEFAULT expression
+    private static final Set<SQLDialect>                         NO_SUPPORT_RETAIN_DEFAULT = SQLDialect.supportedBy(H2, MARIADB, MYSQL);
 
 
 
@@ -787,6 +791,21 @@ final class Interpreter {
         }
     }
 
+    /**
+     * [#21104] Changing a column's data type doesn't affect its
+     * <code>DEFAULT</code> expression, unless a dialect is known to behave
+     * differently.
+     */
+    private final DataType<?> retainDefault(DataType<?> oldType, DataType<?> newType) {
+        return oldType.defaulted()
+            && !newType.defaulted()
+            && !newType.identity()
+            && !newType.computed()
+            && !NO_SUPPORT_RETAIN_DEFAULT.contains(defaultIfNull(configuration.settings().getInterpreterDialect(), configuration.dialect()))
+             ? newType.default_((Field) oldType.default_())
+             : newType;
+    }
+
     private final void accept0(AlterTableImpl query) {
         Table<?> table = query.$table();
         MutableSchema schema = getSchema(table.getSchema());
@@ -879,13 +898,13 @@ final class Interpreter {
                 existingField.type = existingField.type.nullability(query.$alterColumnNullability());
             // [#20730] ALTER COLUMN .. TYPE and MODIFY may change the referenced domain, UDT, or enum type
             else if (query.$alterColumnType() != null)
-                existingField.changeType(query.$alterColumnType().nullability(
+                existingField.changeType(retainDefault(existingField.type, query.$alterColumnType().nullability(
                       query.$alterColumnType().nullability() == Nullability.DEFAULT
                     ? existingField.type.nullability()
                     : query.$alterColumnType().nullability()
 
                 // [#20793] Changing a column's type doesn't change its visibility
-                ).hidden(existingField.type.hidden() || query.$alterColumnType().hidden()));
+                ).hidden(existingField.type.hidden() || query.$alterColumnType().hidden())));
             else if (query.$alterColumnDefault() != null)
                 existingField.type = existingField.type.default_((Field) query.$alterColumnDefault());
             else if (query.$alterColumnDropDefault())

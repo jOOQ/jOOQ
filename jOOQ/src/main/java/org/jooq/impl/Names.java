@@ -189,6 +189,7 @@ final class Names {
     static final Name N_JSONB_PATH_QUERY_FIRST      = systemName("jsonb_path_query_first");
     static final Name N_JSONB_STRIP_NULLS           = systemName("jsonb_strip_nulls");
     static final Name N_JSONPATH                    = systemName("jsonpath");
+    static final Name N_JSONType                    = systemName("JSONType");
     static final Name N_JSON_AGG                    = systemName("json_agg");
     static final Name N_JSON_ARRAYAGG               = systemName("json_arrayagg");
     static final Name N_JSON_BUILD_ARRAY            = systemName("json_build_array");
@@ -570,7 +571,6 @@ final class Names {
     static final Name N_JSONExtractKeys             = systemName("JSONExtractKeys");
     static final Name N_JSONExtractRaw              = systemName("JSONExtractRaw");
     static final Name N_JSONExtractString           = systemName("JSONExtractString");
-    static final Name N_JSONType                    = systemName("JSONType");
     static final Name N_JSON_ARRAY                  = systemName("json_array");
     static final Name N_JSON_ARRAY_INSERT           = systemName("json_array_insert");
     static final Name N_JSON_ARRAY_LENGTH           = systemName("json_array_length");

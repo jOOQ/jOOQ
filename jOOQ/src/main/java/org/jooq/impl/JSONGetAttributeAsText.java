@@ -98,30 +98,6 @@ implements
     // -------------------------------------------------------------------------
 
     @Override
-    final boolean parenthesised(Context<?> ctx) {
-        switch (ctx.family()) {
-            case CLICKHOUSE:
-                return true;
-
-
-
-
-
-
-
-
-            case MARIADB:
-            case MYSQL:
-            case SQLITE:
-            case TRINO:
-                return false;
-
-            default:
-                return false;
-        }
-    }
-
-    @Override
     public final void accept(Context<?> ctx) {
         switch (ctx.family()) {
 

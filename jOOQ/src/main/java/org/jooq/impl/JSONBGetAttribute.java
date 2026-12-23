@@ -101,15 +101,17 @@ implements
     final boolean parenthesised(Context<?> ctx) {
         switch (ctx.family()) {
 
+
+
+
+
+
+
+
+
+
+
             case CLICKHOUSE:
-                return true;
-
-
-
-
-
-
-
             case MARIADB:
             case MYSQL:
             case TRINO:

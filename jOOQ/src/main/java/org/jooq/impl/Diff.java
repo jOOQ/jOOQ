@@ -134,6 +134,7 @@ import org.jooq.TableOptions.TableType;
 import org.jooq.UniqueKey;
 import org.jooq.conf.ParseUnknownFunctions;
 import org.jooq.conf.Settings;
+import org.jooq.exception.DataTypeException;
 import org.jooq.exception.SQLDialectNotSupportedException;
 import org.jooq.impl.QOM.ForeignKeyRule;
 import org.jooq.impl.QOM.GenerationMode;
@@ -809,7 +810,7 @@ final class Diff extends AbstractScope {
 
                     if (type1.defaulted() && !type2.defaulted())
                         r.queries.add(ctx.alterTable(t1).alter(f1).dropDefault());
-                    else if (type2.defaulted() && (!type1.defaulted() || !equivalent(d2, d1)))
+                    else if (type2.defaulted() && (!type1.defaulted() || !equivalentDefault(type2, d2, type1, d1)))
                         r.queries.add(ctx.alterTable(t1).alter(f1).setDefault((Field) d2));
 
                     if (type1.identity() && !type2.identity())
@@ -854,6 +855,55 @@ final class Diff extends AbstractScope {
 
                         default:
                             return type1.lengthUnit() != type2.lengthUnit();
+                    }
+                }
+
+                /**
+                 * [#21104] Check if two <code>DEFAULT</code> expressions are
+                 * equivalent for a given column type.
+                 * <p>
+                 * Unlike the parser, which derives a literal's type from the
+                 * literal only, e.g. <code>Long</code> for <code>1</code>, some
+                 * dialects' {@link Meta} (e.g. in MySQL) produces values of the
+                 * column's type, e.g. <code>Integer</code>. The database
+                 * converts the literal to the column's type, so the literal's
+                 * type is irrelevant.
+                 */
+                private final boolean equivalentDefault(DataType<?> type2, Field<?> d2, DataType<?> type1, Field<?> d1) {
+                    if (equivalent(d2, d1))
+                        return true;
+
+                    if (d2 == null || d1 == null)
+                        return false;
+
+                    Val<?> v2 = Tools.extractVal(d2);
+                    Val<?> v1 = Tools.extractVal(d1);
+
+                    if (v2 == null || v1 == null || v2.getValue() == null || v1.getValue() == null)
+                        return false;
+
+                    try {
+
+                        // Don't convert numbers to the column's type, which may be lossy. Ignore scale, e.g. 1.5 and 1.50
+                        if (type2.isNumeric() && type1.isNumeric()) {
+                            BigDecimal n2 = Convert.convert(v2.getValue(), BigDecimal.class);
+                            BigDecimal n1 = Convert.convert(v1.getValue(), BigDecimal.class);
+
+                            return n2 != null && n1 != null && n2.compareTo(n1) == 0;
+                        }
+                        else if (type2.getFromType() == type1.getFromType()) {
+                            Object o2 = Convert.convert(v2.getValue(), type2.getFromType());
+                            Object o1 = Convert.convert(v1.getValue(), type1.getFromType());
+
+                            return o2 != null && o2.equals(o1);
+                        }
+                        else
+                            return false;
+                    }
+
+                    // Values that can't be converted aren't equivalent
+                    catch (DataTypeException e) {
+                        return false;
                     }
                 }
 

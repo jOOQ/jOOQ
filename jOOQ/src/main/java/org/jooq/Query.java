@@ -49,6 +49,7 @@ import org.jooq.impl.DSL;
 
 import org.jetbrains.annotations.Blocking;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Any query.
@@ -99,6 +100,62 @@ public interface Query extends Statement, AttachableQueryPart {
      */
     @Blocking
     long executeLarge() throws DataAccessException;
+
+    /**
+     * Get the compound statements that emulate this query in the argument
+     * {@link Configuration}, if any.
+     * <p>
+     * [#9645] Some queries cannot be expressed as a single statement in all
+     * dialects, and are emulated using several statements instead. For
+     * example, {@link SQLDialect#DERBY} doesn't support changing a column's
+     * data type using <code>ALTER TABLE … ALTER … SET DATA TYPE</code> in
+     * most cases. The column has to be renamed, re-created with the new data
+     * type, and its data has to be copied.
+     * <p>
+     * This returns <code>null</code> if there's no such emulation for this
+     * query, or if the emulation is unnecessary for the argument
+     * {@link Configuration#dialect()}, because the dialect has native support.
+     * In both cases, the query can only be executed as it is.
+     * <p>
+     * <strong>Column references</strong>: Some emulations re-create existing
+     * columns, and can retain only what is known about them. It is the user's
+     * responsibility to provide this information with all column references,
+     * i.e. to pass {@link Field} references whose
+     * {@link Field#getDataType()} contains the existing column's complete
+     * definition, including its {@link DataType#nullability()} and
+     * {@link DataType#default_()}. This is the case for generated code. For
+     * example:
+     * <p>
+     * <code><pre>
+     * // The column's NOT NULL constraint and DEFAULT expression are retained
+     * alterTable("t")
+     *     .alter(field(name("c"), INTEGER.notNull().default_(1)))
+     *     .set(BIGINT);
+     *
+     * // The column's NOT NULL constraint and DEFAULT expression are lost
+     * alterTable("t")
+     *     .alter("c")
+     *     .set(BIGINT);
+     * </pre></code>
+     * <p>
+     * In {@link Migrations}, jOOQ interprets all previous DDL statements, and
+     * thus always provides the then-current column definition by itself.
+     * <p>
+     * Other objects that depend on the column, such as indexes, aren't
+     * retained.
+     * <p>
+     * The result doesn't depend on
+     * {@link org.jooq.conf.Settings#getEmulateCompoundStatements()}, which
+     * governs only how this query is executed as a standalone query, e.g. via
+     * {@link #execute()}. The resulting {@link Queries} are attached to the
+     * argument {@link Configuration}.
+     * <p>
+     * This feature is available in the commercial distribution only.
+     *
+     * @throws DataAccessException If this isn't a commercial distribution.
+     */
+    @Nullable
+    Queries compoundStatements(Configuration configuration) throws DataAccessException;
 
     /**
      * Execute the query in a new {@link CompletionStage}.

@@ -46,6 +46,7 @@ import java.util.Set;
 import org.jooq.Configuration;
 import org.jooq.Context;
 import org.jooq.Field;
+import org.jooq.Queries;
 import org.jooq.Query;
 import org.jooq.SQLDialect;
 import org.jooq.TableElement;
@@ -140,6 +141,16 @@ final class MigrationCompatibility {
 
         if (c == null)
             return false;
+
+
+
+
+
+
+
+
+
+
 
         query.attach(c);
 

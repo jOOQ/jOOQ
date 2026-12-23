@@ -468,6 +468,9 @@ public class Settings
     protected NestedCollectionEmulation emulateMultiset = NestedCollectionEmulation.DEFAULT;
     @XmlElement(defaultValue = "false")
     protected Boolean emulateNestedRecordProjectionsUsingMultisetEmulation = false;
+    @XmlElement(defaultValue = "DEFAULT")
+    @XmlSchemaType(name = "string")
+    protected CompoundStatementEmulation emulateCompoundStatements = CompoundStatementEmulation.DEFAULT;
     @XmlElement(defaultValue = "false")
     protected Boolean emulateComputedColumns = false;
     @XmlElement(defaultValue = "true")
@@ -6231,6 +6234,52 @@ public class Settings
     }
 
     /**
+     * [#9645] How emulations that require executing several statements (compound statements) should be executed.
+     * <p>
+     * Some queries cannot be translated to a single native SQL statement in all dialects, e.g. an
+     * <code>ALTER TABLE … ALTER … SET DATA TYPE</code> statement may have to be emulated by renaming the
+     * column, adding a new one, copying the data, and dropping the old column. When executing such a
+     * query as a standalone query, this flag governs whether such emulations are allowed at all, and if
+     * so, whether the statements are sent to the server as a single anonymous procedural block, as a JDBC
+     * batch, or as separate JDBC statements. It has no effect on migrations, which always execute separate
+     * JDBC statements.
+     * <p>
+     * Some emulations re-create existing columns, and can retain a column's <code>NOT NULL</code> constraint
+     * and <code>DEFAULT</code> expression only if they're part of the {     * link org.jooq.Field#getDataType()} of
+     * the column reference that is passed to the query. It is the user's responsibility to provide this
+     * information, except in migrations, see {     * link org.jooq.Query#compoundStatements(org.jooq.Configuration)}.
+     * <p>
+     * This feature is available in the commercial distribution only.
+     * 
+     */
+    public CompoundStatementEmulation getEmulateCompoundStatements() {
+        return emulateCompoundStatements;
+    }
+
+    /**
+     * [#9645] How emulations that require executing several statements (compound statements) should be executed.
+     * <p>
+     * Some queries cannot be translated to a single native SQL statement in all dialects, e.g. an
+     * <code>ALTER TABLE … ALTER … SET DATA TYPE</code> statement may have to be emulated by renaming the
+     * column, adding a new one, copying the data, and dropping the old column. When executing such a
+     * query as a standalone query, this flag governs whether such emulations are allowed at all, and if
+     * so, whether the statements are sent to the server as a single anonymous procedural block, as a JDBC
+     * batch, or as separate JDBC statements. It has no effect on migrations, which always execute separate
+     * JDBC statements.
+     * <p>
+     * Some emulations re-create existing columns, and can retain a column's <code>NOT NULL</code> constraint
+     * and <code>DEFAULT</code> expression only if they're part of the {     * link org.jooq.Field#getDataType()} of
+     * the column reference that is passed to the query. It is the user's responsibility to provide this
+     * information, except in migrations, see {     * link org.jooq.Query#compoundStatements(org.jooq.Configuration)}.
+     * <p>
+     * This feature is available in the commercial distribution only.
+     * 
+     */
+    public void setEmulateCompoundStatements(CompoundStatementEmulation value) {
+        this.emulateCompoundStatements = value;
+    }
+
+    /**
      * [#13418] Whether computed columns should be emulated in the client.
      * <p>
      * This can be useful if a schema was generated using a dialect that supports computed columns, but it is
@@ -10164,6 +10213,30 @@ public class Settings
     }
 
     /**
+     * [#9645] How emulations that require executing several statements (compound statements) should be executed.
+     * <p>
+     * Some queries cannot be translated to a single native SQL statement in all dialects, e.g. an
+     * <code>ALTER TABLE … ALTER … SET DATA TYPE</code> statement may have to be emulated by renaming the
+     * column, adding a new one, copying the data, and dropping the old column. When executing such a
+     * query as a standalone query, this flag governs whether such emulations are allowed at all, and if
+     * so, whether the statements are sent to the server as a single anonymous procedural block, as a JDBC
+     * batch, or as separate JDBC statements. It has no effect on migrations, which always execute separate
+     * JDBC statements.
+     * <p>
+     * Some emulations re-create existing columns, and can retain a column's <code>NOT NULL</code> constraint
+     * and <code>DEFAULT</code> expression only if they're part of the {     * link org.jooq.Field#getDataType()} of
+     * the column reference that is passed to the query. It is the user's responsibility to provide this
+     * information, except in migrations, see {     * link org.jooq.Query#compoundStatements(org.jooq.Configuration)}.
+     * <p>
+     * This feature is available in the commercial distribution only.
+     * 
+     */
+    public Settings withEmulateCompoundStatements(CompoundStatementEmulation value) {
+        setEmulateCompoundStatements(value);
+        return this;
+    }
+
+    /**
      * [#13418] Whether computed columns should be emulated in the client.
      * <p>
      * This can be useful if a schema was generated using a dialect that supports computed columns, but it is
@@ -11092,6 +11165,7 @@ public class Settings
         builder.append("emulateOnDuplicateKeyUpdateOnPrimaryKeyOnly", emulateOnDuplicateKeyUpdateOnPrimaryKeyOnly);
         builder.append("emulateMultiset", emulateMultiset);
         builder.append("emulateNestedRecordProjectionsUsingMultisetEmulation", emulateNestedRecordProjectionsUsingMultisetEmulation);
+        builder.append("emulateCompoundStatements", emulateCompoundStatements);
         builder.append("emulateComputedColumns", emulateComputedColumns);
         builder.append("computedOnClientVirtual", computedOnClientVirtual);
         builder.append("computedOnClientStored", computedOnClientStored);
@@ -12932,6 +13006,15 @@ public class Settings
                 return false;
             }
         }
+        if (emulateCompoundStatements == null) {
+            if (other.emulateCompoundStatements!= null) {
+                return false;
+            }
+        } else {
+            if (!emulateCompoundStatements.equals(other.emulateCompoundStatements)) {
+                return false;
+            }
+        }
         if (emulateComputedColumns == null) {
             if (other.emulateComputedColumns!= null) {
                 return false;
@@ -13790,6 +13873,7 @@ public class Settings
         result = ((prime*result)+((emulateOnDuplicateKeyUpdateOnPrimaryKeyOnly == null)? 0 :emulateOnDuplicateKeyUpdateOnPrimaryKeyOnly.hashCode()));
         result = ((prime*result)+((emulateMultiset == null)? 0 :emulateMultiset.hashCode()));
         result = ((prime*result)+((emulateNestedRecordProjectionsUsingMultisetEmulation == null)? 0 :emulateNestedRecordProjectionsUsingMultisetEmulation.hashCode()));
+        result = ((prime*result)+((emulateCompoundStatements == null)? 0 :emulateCompoundStatements.hashCode()));
         result = ((prime*result)+((emulateComputedColumns == null)? 0 :emulateComputedColumns.hashCode()));
         result = ((prime*result)+((computedOnClientVirtual == null)? 0 :computedOnClientVirtual.hashCode()));
         result = ((prime*result)+((computedOnClientStored == null)? 0 :computedOnClientStored.hashCode()));

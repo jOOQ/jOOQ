@@ -55,6 +55,7 @@ import org.jooq.Delete;
 import org.jooq.Field;
 import org.jooq.Insert;
 import org.jooq.Param;
+import org.jooq.Queries;
 import org.jooq.Record;
 import org.jooq.Result;
 import org.jooq.ResultQuery;
@@ -164,6 +165,11 @@ implements
     @Override
     public final CompletionStage<Long> executeLargeAsync(Executor executor) {
         return delegate.executeLargeAsync(executor);
+    }
+
+    @Override
+    public final Queries compoundStatements(Configuration c) {
+        return delegate.compoundStatements(c);
     }
 
     @Override

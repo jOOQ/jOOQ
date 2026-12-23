@@ -1537,6 +1537,25 @@ such an exception. Some JDBC drivers may not handle frequent fetchSize changes w
         <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[[#13598] Whether nested record projections at the top level should be emulated using the <code>MULTISET</code> emulation rather than the flattening emulation, if supported by the dialect.]]></jxb:javadoc></jxb:property></appinfo></annotation>
       </element>
       
+      <element name="emulateCompoundStatements" type="jooq-runtime:CompoundStatementEmulation" minOccurs="0" maxOccurs="1" default="DEFAULT">
+        <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[[#9645] How emulations that require executing several statements (compound statements) should be executed.
+<p>
+Some queries cannot be translated to a single native SQL statement in all dialects, e.g. an
+<code>ALTER TABLE .. ALTER .. SET DATA TYPE</code> statement may have to be emulated by renaming the
+column, adding a new one, copying the data, and dropping the old column. When executing such a
+query as a standalone query, this flag governs whether such emulations are allowed at all, and if
+so, whether the statements are sent to the server as a single anonymous procedural block, as a JDBC
+batch, or as separate JDBC statements. It has no effect on migrations, which always execute separate
+JDBC statements.
+<p>
+Some emulations re-create existing columns, and can retain a column's <code>NOT NULL</code> constraint
+and <code>DEFAULT</code> expression only if they're part of the {link org.jooq.Field#getDataType()} of
+the column reference that is passed to the query. It is the user's responsibility to provide this
+information, except in migrations, see {link org.jooq.Query#compoundStatements(org.jooq.Configuration)}.
+<p>
+This feature is available in the commercial distribution only.]]></jxb:javadoc></jxb:property></appinfo></annotation>
+      </element>
+      
       <element name="emulateComputedColumns" type="boolean" minOccurs="0" maxOccurs="1" default="false">
         <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[[#13418] Whether computed columns should be emulated in the client.
 <p>
@@ -2787,6 +2806,30 @@ Either &lt;input/&gt; or &lt;inputExpression/&gt; must be provided]]></jxb:javad
     
       <enumeration value="JSONB">
         <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[Emulate LIST, SET, MULTISET syntax using JSONB]]></jxb:javadoc></jxb:property></appinfo></annotation>
+      </enumeration>
+    </restriction>
+  </simpleType>
+  
+  <simpleType name="CompoundStatementEmulation">
+    <restriction base="string">
+      <enumeration value="DEFAULT">
+        <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[Let jOOQ choose the most appropriate execution model for the dialect. This is currently <code>BLOCK</code> where anonymous procedural blocks are supported, or <code>STATEMENTS</code> otherwise.]]></jxb:javadoc></jxb:property></appinfo></annotation>
+      </enumeration>
+    
+      <enumeration value="NATIVE">
+        <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[Never emulate a single query using several statements. Generate native syntax irrespective of support, which may fail on the server.]]></jxb:javadoc></jxb:property></appinfo></annotation>
+      </enumeration>
+    
+      <enumeration value="BLOCK">
+        <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[Wrap the statements in a single anonymous procedural block, producing a single JDBC statement, a single server round trip, and a single <code>ExecuteListener</code> lifecycle. Falls back to <code>STATEMENTS</code> if the dialect does not support anonymous procedural blocks.]]></jxb:javadoc></jxb:property></appinfo></annotation>
+      </enumeration>
+    
+      <enumeration value="BATCH">
+        <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[Execute the statements as a single static JDBC batch, producing a single server round trip.]]></jxb:javadoc></jxb:property></appinfo></annotation>
+      </enumeration>
+    
+      <enumeration value="STATEMENTS">
+        <annotation><appinfo><jxb:property><jxb:javadoc><![CDATA[Execute the statements as separate JDBC statements, producing one server round trip per statement.]]></jxb:javadoc></jxb:property></appinfo></annotation>
       </enumeration>
     </restriction>
   </simpleType>

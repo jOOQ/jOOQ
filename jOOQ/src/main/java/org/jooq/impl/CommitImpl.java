@@ -855,9 +855,9 @@ final class CommitImpl extends AbstractNode<Commit> implements Commit {
 
                 // [#9506] Scripts must be ignored by the interpreter
                 else if (file.type() == SCRIPT)
-                    to = to.apply(newId, new IgnoreQuery(content(file), ctx.configuration()));
+                    to = ((VersionImpl) to).apply(newId, ctx.queries(new IgnoreQuery(content(file), ctx.configuration())), file);
                 else
-                    to = to.apply(newId, content(file));
+                    to = ((VersionImpl) to).apply(newId, content(file), file);
             }
 
             // [#20846] Attribute interpreter errors to the commit and file of the offending statement

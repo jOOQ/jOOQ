@@ -79,6 +79,7 @@ import org.jooq.Configuration;
 import org.jooq.ExecuteContext;
 import org.jooq.ExecuteListener;
 import org.jooq.Param;
+import org.jooq.Queries;
 import org.jooq.Record;
 import org.jooq.RenderContext;
 import org.jooq.SQLDialect;
@@ -278,6 +279,17 @@ abstract class AbstractQuery<R extends Record> extends AbstractAttachableQueryPa
 
             // Get the attached configuration of this query
             Configuration c = configurationOrDefault();
+
+
+
+
+
+
+
+
+
+
+
 
             // [#1191] The following triggers a start event on all listeners.
             //         This may be used to provide jOOQ with a JDBC connection,
@@ -521,6 +533,16 @@ abstract class AbstractQuery<R extends Record> extends AbstractAttachableQueryPa
                     ? stmt.getLargeUpdateCount()
                     : stmt.getUpdateCount();
         }
+    }
+
+    /**
+     * [#9645] By default, there's no compound statement emulation for a query.
+     * Subclasses may override this, see {@link AbstractCompoundDDLQuery}.
+     */
+    @Override
+    public /* non-final */ Queries compoundStatements(Configuration c) {
+        c.requireCommercial(() -> "Compound statements are a commercial only feature. Please consider upgrading to the jOOQ Professional Edition or jOOQ Enterprise Edition.");
+        return null;
     }
 
     /**

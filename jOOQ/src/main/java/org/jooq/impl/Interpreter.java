@@ -106,6 +106,7 @@ import org.jooq.Nullability;
 import org.jooq.OrderField;
 import org.jooq.Param;
 // ...
+import org.jooq.Queries;
 import org.jooq.Query;
 import org.jooq.Record;
 import org.jooq.SQLDialect;
@@ -229,6 +230,71 @@ final class Interpreter {
     // -------------------------------------------------------------------------
     // Interpretation logic
     // -------------------------------------------------------------------------
+
+    /**
+     * Interpret queries.
+     *
+     * @return The {@link #resolve(Query)}'d queries.
+     */
+    final Queries accept(Queries queries) {
+        List<Query> result = new ArrayList<>();
+
+        for (Query query : queries) {
+            result.add(resolve(query));
+            accept(query);
+        }
+
+        return configuration.dsl().queries(result);
+    }
+
+    /**
+     * [#9645] Resolve a query's references to existing objects, such that they
+     * contain the objects' definitions in the current state of the
+     * interpretation.
+     * <p>
+     * A query's references may contain only a name, e.g. if the query was
+     * parsed. This is sufficient to interpret or render most queries, which
+     * are returned as they are. But some
+     * {@link Query#compoundStatements(Configuration)} depend on the complete
+     * definition of the objects that they re-create.
+     * <p>
+     * This must be called prior to {@link #accept(Query)}.
+     */
+    final Query resolve(Query query) {
+        currentQuery = query;
+
+
+
+
+
+
+        return query;
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     final void accept(Query query) {
         currentQuery = query;

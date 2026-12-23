@@ -99,7 +99,9 @@ import static org.jooq.impl.DSL.noCondition;
 import static org.jooq.impl.DSL.query;
 import static org.jooq.impl.DSL.select;
 import static org.jooq.impl.DSL.sql;
+import static org.jooq.impl.DSL.trueCondition;
 // ...
+import static org.jooq.impl.DSL.when;
 import static org.jooq.impl.Keywords.K_ADD;
 import static org.jooq.impl.Keywords.K_ADD_COLUMN;
 import static org.jooq.impl.Keywords.K_AFTER;
@@ -181,6 +183,8 @@ import static org.jooq.impl.Keywords.K_WHEN;
 import static org.jooq.impl.Keywords.K_WITH_NO_DATACOPY;
 import static org.jooq.impl.QOM.Cascade.CASCADE;
 import static org.jooq.impl.QOM.Cascade.RESTRICT;
+import static org.jooq.impl.SQLDataType.DOUBLE;
+import static org.jooq.impl.SQLDataType.OTHER;
 import static org.jooq.impl.SQLDataType.VARCHAR;
 import static org.jooq.impl.Tools.NO_SUPPORT_DEFAULT_DATETIME_LITERAL_PREFIX;
 import static org.jooq.impl.Tools.NO_SUPPORT_NULL_ALTER_TABLE;
@@ -233,6 +237,7 @@ import org.jooq.Keyword;
 import org.jooq.Name;
 import org.jooq.Nullability;
 // ...
+import org.jooq.Queries;
 import org.jooq.Query;
 import org.jooq.Record1;
 import org.jooq.SQLDialect;
@@ -253,7 +258,7 @@ import org.jooq.impl.QOM.UNotYetImplemented;
 @SuppressWarnings({ "rawtypes", "unchecked" })
 final class AlterTableImpl
 extends
-    AbstractDDLQuery
+    AbstractCompoundDDLQuery
 implements
     AlterTableStep,
     AlterTableAddStep,
@@ -282,6 +287,13 @@ implements
     static final Set<SQLDialect>  NO_SUPPORT_CHANGE_COLUMN              = SQLDialect.supportedBy(CLICKHOUSE, CUBRID, DERBY, DUCKDB, FIREBIRD, H2, HSQLDB, IGNITE, POSTGRES, SQLITE, TRINO, YUGABYTEDB);
     static final Set<SQLDialect>  REQUIRE_REPEAT_ADD_ON_MULTI_ALTER     = SQLDialect.supportedBy(CLICKHOUSE, FIREBIRD, MARIADB, MYSQL, POSTGRES, YUGABYTEDB);
     static final Set<SQLDialect>  REQUIRE_REPEAT_DROP_ON_MULTI_ALTER    = SQLDialect.supportedBy(CLICKHOUSE, FIREBIRD, MARIADB, MYSQL, POSTGRES, YUGABYTEDB);
+
+
+
+
+
+
+
 
 
 
@@ -1256,8 +1268,174 @@ implements
         return !NO_SUPPORT_IF_NOT_EXISTS_COLUMN.contains(ctx.dialect());
     }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     @Override
-    public final void accept(Context<?> ctx) {
+    final void acceptNative(Context<?> ctx) {
         if ((ifExists && !supportsIfExists(ctx))
             || (ifExistsColumn && dropColumns  != null && !supportsIfExistsColumn(ctx))
             || (ifExistsColumn && alterColumn  != null && !supportsIfExistsColumnAlter(ctx))

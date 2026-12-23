@@ -114,7 +114,6 @@ import org.jooq.conf.Warning;
 import org.jooq.exception.DataAccessException;
 import org.jooq.exception.DataMigrationException;
 import org.jooq.exception.DataMigrationVerificationException;
-import org.jooq.impl.DefaultParseContext.IgnoreQuery;
 import org.jooq.impl.MigrationConflicts.GeneratedQuery;
 import org.jooq.tools.JooqLogger;
 import org.jooq.tools.StopWatch;
@@ -1275,7 +1274,7 @@ final class MigrationImpl extends AbstractScope implements Migration {
      * <code>null</code> if this can't be determined.
      * <p>
      * This is computed only when a query fails, so it can afford to re-generate
-     * and re-parse the migration's queries.
+     * the migration's queries.
      */
     private final String source(Query query) {
         try {
@@ -1290,27 +1289,10 @@ final class MigrationImpl extends AbstractScope implements Migration {
                     return source(g.file());
 
             // Queries of INCREMENT, DECREMENT, and SCRIPT files
-            for (File file : files) {
-                if (file.content() == null)
-                    continue;
+            File file = ((VersionImpl) files.to()).file(files.from(), query);
 
-                switch (file.type()) {
-                    case INCREMENT:
-                    case DECREMENT:
-                        // Parse like VersionImpl.apply() does, using the version's context
-                        for (Query q : ((VersionImpl) files.to()).ctx.parser().parse(file.content()).queries())
-                            if (q.equals(query))
-                                return source(file);
-
-                        break;
-
-                    case SCRIPT:
-                        if (new IgnoreQuery(file.content(), ((VersionImpl) files.to()).ctx.configuration()).equals(query))
-                            return source(file);
-
-                        break;
-                }
-            }
+            if (file != null)
+                return source(file);
         }
 
         // The failure is reported regardless of whether its source can be determined

@@ -75,8 +75,7 @@ final class VersionImpl extends AbstractNode<Version> implements Version {
     final List<Parent> parents;
 
     /**
-     * [#20807] The {@link org.jooq.ContentType#SCHEMA} file that produced this
-     * version, if any.
+     * [#20807] [#9645] The file that produced this version, if any.
      */
     final File         file;
 
@@ -157,12 +156,57 @@ final class VersionImpl extends AbstractNode<Version> implements Version {
 
     @Override
     public final Version apply(String newId, String migration) {
-        return apply(newId, ctx.parser().parse(migration));
+        return apply(newId, migration, null);
     }
 
     @Override
     public final Version apply(String newId, Queries migration) {
-        return new VersionImpl(ctx.configuration(), newId, meta().apply(migration), root, this, migration);
+        return apply(newId, migration, null);
+    }
+
+    /**
+     * [#9645] Apply a migration that has been produced by a {@link File}.
+     */
+    final Version apply(String newId, String migration, File newFile) {
+        return apply(newId, ctx.parser().parse(migration), newFile);
+    }
+
+    /**
+     * [#9645] Apply a migration that has been produced by a {@link File}.
+     */
+    final Version apply(String newId, Queries migration, File newFile) {
+        Interpreter interpreter = new Interpreter(meta().configuration());
+        interpreter.accept(meta().ddl());
+        Queries resolved = interpreter.accept(migration);
+
+        return new VersionImpl(ctx.configuration(), newId, interpreter.meta(), root, asList(new Parent(this, resolved)), newFile);
+    }
+
+    /**
+     * [#9645] The {@link File} containing a query of the migration from an
+     * ancestor version to this version, or <code>null</code>, if there's no such
+     * file, e.g. because the query was generated from
+     * {@link org.jooq.ContentType#SCHEMA} files.
+     */
+    final File file(Version ancestor, Query query) {
+        VersionImpl subgraph = subgraphTo((VersionImpl) ancestor);
+        return subgraph == null ? null : subgraph.file(query);
+    }
+
+    private final File file(Query query) {
+        for (Parent parent : parents) {
+            File result = parent.version.file(query);
+
+            if (result != null)
+                return result;
+
+            if (parent.queries != null)
+                for (Query q : parent.queries)
+                    if (q.equals(query))
+                        return file;
+        }
+
+        return null;
     }
 
     @Override

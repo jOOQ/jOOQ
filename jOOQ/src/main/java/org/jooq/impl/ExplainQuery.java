@@ -59,6 +59,17 @@ import org.jooq.conf.ParamType;
  */
 final class ExplainQuery {
 
+    /**
+     * The estimates at the end of the first line (i.e. the root node) of MySQL's
+     * <code>TREE</code> format, e.g. <code>(cost=0.65 rows=4)</code> or
+     * <code>(cost=0.498…222e+6 rows=9.05e+9)</code>, where the optional first
+     * cost is the cost of producing the first row.
+     */
+    private static final Pattern P_MYSQL_TREE = Pattern.compile(
+        "\\A.*\\(cost=(?:[^\\s()]+\\.\\.)?(\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?) rows=(\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?)\\)\\s*?$",
+        Pattern.MULTILINE
+    );
+
     static Explain explain(final DSLContext ctx, final Query query) {
         Result<Record> result = null;
 
@@ -137,8 +148,24 @@ final class ExplainQuery {
 
             case MARIADB:
             case MYSQL: {
-                // MySQL doesn't expose any cost (yet).
-                rows = result.get(0).get("rows", double.class);
+
+                // The TRADITIONAL format doesn't expose any cost.
+                if (result.field("rows") != null) {
+                    rows = result.get(0).get("rows", double.class);
+                }
+
+                // [#21110] MySQL 9.5 changed the default explain_format from TRADITIONAL to TREE. Don't force
+                // FORMAT=TRADITIONAL, which isn't supported by the hypergraph optimizer.
+                else {
+                    Matcher matcher = P_MYSQL_TREE.matcher(result.get(0).get(0, String.class));
+
+                    // Not all root nodes have estimates
+                    if (matcher.find()) {
+                        cost = Double.parseDouble(matcher.group(1));
+                        rows = Double.parseDouble(matcher.group(2));
+                    }
+                }
+
                 break;
             }
 

@@ -16787,11 +16787,11 @@ final class DefaultParseContext extends AbstractParseContext implements ParseCon
      * [#8971] Parse the SQL standard <code>&lt;interval qualifier&gt;</code> of
      * an <code>INTERVAL</code> data type:
      * <p>
-     * <code><pre>
+     * <pre><code>
      * &lt;interval qualifier&gt; ::=
      *     &lt;start field&gt; TO &lt;end field&gt;
      *   | &lt;single datetime field&gt;
-     * </pre></code>
+     * </code></pre>
      * <p>
      * Year-month intervals map to {@link SQLDataType#INTERVALYEARTOMONTH},
      * day-time intervals map to {@link SQLDataType#INTERVALDAYTOSECOND}.

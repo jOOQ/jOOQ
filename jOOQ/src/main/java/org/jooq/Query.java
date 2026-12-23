@@ -130,7 +130,7 @@ public interface Query extends Statement, AttachableQueryPart {
      * {@link DataType#default_()}. This is the case for generated code. For
      * example:
      * <p>
-     * <code><pre>
+     * <pre><code>
      * // The column's NOT NULL constraint and DEFAULT expression are retained
      * alterTable("t")
      *     .alter(field(name("c"), INTEGER.notNull().default_(1)))
@@ -140,7 +140,7 @@ public interface Query extends Statement, AttachableQueryPart {
      * alterTable("t")
      *     .alter("c")
      *     .set(BIGINT);
-     * </pre></code>
+     * </code></pre>
      * <p>
      * In {@link Migrations}, jOOQ interprets all previous DDL statements, and
      * thus always provides the then-current column definition by itself.

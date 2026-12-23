@@ -117,6 +117,10 @@ public interface Query extends Statement, AttachableQueryPart {
      * {@link Configuration#dialect()}, because the dialect has native support.
      * In both cases, the query can only be executed as it is.
      * <p>
+     * The result may contain a single statement only, if the emulation has to be
+     * run as a procedural block, e.g. because it depends on the contents of the
+     * database's dictionary views.
+     * <p>
      * <strong>Column references</strong>: Some emulations re-create existing
      * columns, and can retain only what is known about them. It is the user's
      * responsibility to provide this information with all column references,

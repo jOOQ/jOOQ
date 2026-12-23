@@ -10733,7 +10733,7 @@ public class JavaGenerator extends AbstractGenerator {
                     out.println("val result = new %s[%s%s]", ArrayList.class, type, generic);
 
                     for (int i = 0; i < definitions.size(); i += maxMembersPerInitialiser())
-                        out.println("result.addAll(get%ss%s)", type.getSimpleName(), i / maxMembersPerInitialiser());
+                        out.println("result.addAll(get%ss%s())", type.getSimpleName(), i / maxMembersPerInitialiser());
 
                     out.println("result");
                     out.println("}");

@@ -1261,8 +1261,9 @@ implements
 
                     s.add(alterTable(table).alterIfExists(changeColumnTo).set(changeColumnType.identityMode(null)));
 
+                    // [#21118] The column has already been renamed
                     if (identityChange)
-                        s.add(alterTable(table).alterColumnIfExists(changeColumnFrom).setGeneratedByDefaultAsIdentity());
+                        s.add(alterTable(table).alterColumnIfExists(changeColumnTo).setGeneratedByDefaultAsIdentity());
                 }
                 else {
                     if (nameChange)
@@ -1270,8 +1271,9 @@ implements
 
                     s.add(alterTable(table).alter(changeColumnTo).set(changeColumnType.identityMode(null)));
 
+                    // [#21118] The column has already been renamed
                     if (identityChange)
-                        s.add(alterTable(table).alterColumn(changeColumnFrom).setGeneratedByDefaultAsIdentity());
+                        s.add(alterTable(table).alterColumn(changeColumnTo).setGeneratedByDefaultAsIdentity());
                 }
 
                 ctx.visit(begin(s));

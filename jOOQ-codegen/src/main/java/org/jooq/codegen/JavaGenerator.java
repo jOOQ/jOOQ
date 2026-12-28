@@ -10179,13 +10179,13 @@ public class JavaGenerator extends AbstractGenerator {
             // Since JPA 1.0
             out.println("@%s(", out.ref("jakarta.persistence.Table"));
             out.print("name = \"", out.ref("jakarta.persistence.Table"));
-            out.print(escapeString(table.getName()));
+            out.print("%s", escapeString(table.getName()));
             out.print("\"");
 
             if (!schema.isDefaultSchema()) {
                 out.println(",");
                 out.print("schema = \"");
-                out.print(escapeString(schema.getOutputName()));
+                out.print("%s", escapeString(schema.getOutputName()));
                 out.print("\"");
             }
 
@@ -10214,7 +10214,7 @@ public class JavaGenerator extends AbstractGenerator {
                     for (int j = 0; j < columns.size(); j++) {
                         out.print(j > 0 ? ", " : "");
                         out.print("\"");
-                        out.print(escapeString(columns.get(j).getName()));
+                        out.print("%s", escapeString(columns.get(j).getName()));
                         out.print("\"");
                     }
 
@@ -10236,7 +10236,7 @@ public class JavaGenerator extends AbstractGenerator {
 
                         out.print(scala ? "new " : kotlin ? "" : "@");
                         out.print(out.ref("jakarta.persistence.Index"));
-                        out.print("(name = \"").print(escapeString(index.getOutputName())).print("\"");
+                        out.print("(name = \"").print("%s", escapeString(index.getOutputName())).print("\"");
 
                         if (index.isUnique())
                             out.print(", unique = true");
@@ -10251,7 +10251,7 @@ public class JavaGenerator extends AbstractGenerator {
                             if (j > 0)
                                 out.print(", ");
 
-                            out.print(escapeString(column.getOutputName()));
+                            out.print("%s", escapeString(column.getOutputName()));
 
                             if (column.getSortOrder() == SortOrder.ASC)
                                 out.print(" ASC");
@@ -10323,7 +10323,7 @@ public class JavaGenerator extends AbstractGenerator {
 
             // Since JPA 1.0
             out.print("@%s%s(name = \"", prefix, out.ref("jakarta.persistence.Column"));
-            out.print(escapeString(column.getName()));
+            out.print("%s", escapeString(column.getName()));
             out.print("\"");
             out.print(nullable);
             out.print(length);

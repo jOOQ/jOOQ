@@ -73,14 +73,14 @@ public interface TruncateIdentityStep<R extends Record> extends TruncateCascadeS
     /**
      * Add the <code>RESTART IDENTITY</code> clause to the <code>TRUNCATE</code> statement.
      */
-    @Support({ HSQLDB, POSTGRES })
+    @Support({ DERBY, FIREBIRD, H2, HSQLDB, POSTGRES, SQLITE })
     @NotNull @CheckReturnValue
     TruncateCascadeStep<R> restartIdentity();
 
     /**
      * Add the <code>CONTINUE IDENTITY</code> clause to the <code>TRUNCATE</code> statement.
      */
-    @Support({ HSQLDB, POSTGRES })
+    @Support({ DERBY, FIREBIRD, H2, HSQLDB, POSTGRES, SQLITE })
     @NotNull @CheckReturnValue
     TruncateCascadeStep<R> continueIdentity();
 }

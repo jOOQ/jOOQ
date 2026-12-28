@@ -74,7 +74,7 @@ import java.util.Set;
 @SuppressWarnings({ "rawtypes", "unused" })
 final class TruncateImpl<R extends Record>
 extends
-    AbstractDDLQuery
+    AbstractCompoundDDLQuery
 implements
     QOM.Truncate<R>,
     TruncateIdentityStep<R>,
@@ -146,8 +146,81 @@ implements
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     @Override
-    public final void accept(Context<?> ctx) {
+    final void acceptNative(Context<?> ctx) {
         switch (ctx.family()) {
 
             // These dialects don't implement the TRUNCATE statement
@@ -184,7 +257,8 @@ implements
 
 
 
-        if (restartIdentity != null)
+        // [#2456] Derby doesn't support this clause, but continues identities by default
+        if (restartIdentity != null && !(restartIdentity == IdentityRestartOption.CONTINUE_IDENTITY && ctx.family() == DERBY))
             ctx.formatSeparator()
                .visit(restartIdentity.keyword);
 

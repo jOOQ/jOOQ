@@ -6304,7 +6304,7 @@ public class JavaGenerator extends AbstractGenerator {
     protected void generatePojoToString(Definition tableOrUDT, JavaWriter out) {
 
         // [#21144] The class name is used in a string literal, not as an identifier
-        final String className = escapeString(getStrategy().getJavaClassName(tableOrUDT, Mode.POJO));
+        final String className = escapeString(unescapeIdentifier(getStrategy().getJavaClassName(tableOrUDT, Mode.POJO)));
 
         out.println();
 
@@ -8304,6 +8304,10 @@ public class JavaGenerator extends AbstractGenerator {
             return "\"" + escapeString(string) + "\"";
     }
 
+    private String unescapeIdentifier(String identifier) {
+        return AbstractGeneratorStrategy.unescape(getStrategy().getTargetLanguage(), identifier);
+    }
+
     private String escapeString(String string) {
         if (string == null)
             return null;
@@ -9466,12 +9470,13 @@ public class JavaGenerator extends AbstractGenerator {
                 && column instanceof ColumnDefinition
 
                 // TODO: The Mode should be INTERFACE
-                && P_IS.matcher(getStrategy().getJavaMemberName(column, Mode.POJO)).matches()) {
+                && P_IS.matcher(unescapeIdentifier(getStrategy().getJavaMemberName(column, Mode.POJO))).matches()) {
 
             // [#12440] And if we have interfaces, we'll run into https://youtrack.jetbrains.com/issue/KT-31420
             // [#13467] Since jOOQ 3.17, all these properties are open, so this applies everywhere
             out.println("@%s(\"INAPPLICABLE_JVM_NAME\")", out.ref("kotlin.Suppress"));
-            out.println("@set:%s(\"%s\")", out.ref("kotlin.jvm.JvmName"), getStrategy().getJavaSetterName(column, mode));
+            // [#21176] The setter name is used in a string literal, not as an identifier
+            out.println("@set:%s(\"%s\")", out.ref("kotlin.jvm.JvmName"), escapeString(unescapeIdentifier(getStrategy().getJavaSetterName(column, mode))));
         }
     }
 

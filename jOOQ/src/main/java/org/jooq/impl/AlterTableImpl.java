@@ -1734,6 +1734,40 @@ implements
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     @Override
     final void acceptNative(Context<?> ctx) {
         if ((ifExists && !supportsIfExists(ctx))
@@ -2350,6 +2384,7 @@ implements
 
 
 
+
                 case TRINO:
                     ctx.visit(K_ALTER_COLUMN);
                     break;
@@ -2386,6 +2421,7 @@ implements
 
                     case FIREBIRD:
                     case POSTGRES:
+
                     case YUGABYTEDB:
                         ctx.sql(' ').visit(K_TYPE);
                         break;

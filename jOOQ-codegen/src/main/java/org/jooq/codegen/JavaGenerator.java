@@ -9112,10 +9112,15 @@ public class JavaGenerator extends AbstractGenerator {
         )) {
             // TODO [#3450] Escape sequences?
             // TODO [#10007] [#10318] Long textblocks?
-            // TODO [#10869] String interpolation in kotlin?
-            String result = string
-                .replace("\\", "\\\\")
-                .replace("\"\"\"", "\\\"\\\"\\\"");
+            String result = kotlin
+
+                // [#21131] Kotlin's raw strings don't support escape sequences, only string interpolation
+                ? string
+                    .replace("$", "${'$'}")
+                    .replace("\"\"\"", "\"\"${'\"'}")
+                : string
+                    .replace("\\", "\\\\")
+                    .replace("\"\"\"", "\\\"\\\"\\\"");
 
 
             // Only Java has incidental whitespace support (?)

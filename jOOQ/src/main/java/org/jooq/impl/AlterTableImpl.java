@@ -2167,6 +2167,7 @@ implements
             || (renameColumn != null && SUPPORT_RENAME_COLUMN.contains(ctx.dialect()));
         boolean renameTable = renameTo != null && SUPPORT_RENAME_TABLE.contains(ctx.dialect());
         boolean renameObject = renameTo != null && (false );
+        boolean indentRepeated = indentRepeatedClauses(ctx);
 
         if (!omitAlterTable) {
             ctx.visit(renameObject
@@ -2178,7 +2179,12 @@ implements
             if (ifExists && supportsIfExists(ctx))
                 ctx.sql(' ').visit(K_IF_EXISTS);
 
-            ctx.sql(' ').visit(table).sql(' ');
+            ctx.sql(' ').visit(table);
+
+            if (indentRepeated)
+                ctx.formatIndentStart().formatSeparator();
+            else
+                ctx.sql(' ');
         }
 
         if (comment != null) {
@@ -2751,10 +2757,15 @@ implements
         }
         else if (dropColumns != null) {
             if (REQUIRE_REPEAT_DROP_ON_MULTI_ALTER.contains(ctx.dialect())) {
-                String separator = "";
+                boolean first = true;
 
                 for (Field<?> dropColumn : dropColumns) {
-                    ctx.sql(separator);
+                    if (first)
+                        first = false;
+                    else if (indentRepeated)
+                        ctx.sql(',').formatSeparator();
+                    else
+                        ctx.sql(", ");
 
                     acceptDropColumn(ctx);
                     if (ifExistsColumn && supportsIfExistsColumn(ctx))
@@ -2768,7 +2779,6 @@ implements
 
 
 
-                    separator = ", ";
                 }
             }
             else {
@@ -2829,6 +2839,25 @@ implements
         else if (dropConstraintType == PRIMARY_KEY) {
             ctx.visit(K_DROP).sql(' ').visit(K_PRIMARY_KEY);
         }
+
+        if (indentRepeated)
+            ctx.formatIndentEnd();
+    }
+
+    /**
+     * [#21180] Whether the <code>ADD</code> or <code>DROP</code> keywords are repeated
+     * for each element, and thus each clause should be rendered on its own,
+     * indented line.
+     */
+    private final boolean indentRepeatedClauses(Context<?> ctx) {
+        if (add != null)
+            return add.size() > 1 && REQUIRE_REPEAT_ADD_ON_MULTI_ALTER.contains(ctx.dialect());
+
+        // [#21180] Short lists are rendered on a single line, just like in dialects that don't repeat the DROP keyword
+        else if (dropColumns != null)
+            return dropColumns.format(ctx, dropColumns.size()) && dropColumns.size() > 1 && REQUIRE_REPEAT_DROP_ON_MULTI_ALTER.contains(ctx.dialect());
+        else
+            return false;
     }
 
 

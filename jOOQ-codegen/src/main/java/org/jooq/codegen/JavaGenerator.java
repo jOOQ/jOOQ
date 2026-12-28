@@ -9770,7 +9770,9 @@ public class JavaGenerator extends AbstractGenerator {
         }
 
         // [#9817] Generate text blocks only if there are newlines or quotes
-        else if (generateTextBlocks0() && (
+        // [#21147] Scala's triple quoted strings can't contain triple quotes, and older
+        //          versions of Scala translate Unicode escapes in them
+        else if (generateTextBlocks0() && !(scala && (string.contains("\"\"\"") || string.contains("\\u"))) && (
                    string.contains("\\")
                 || string.contains("\n")
                 || string.contains("\r")
@@ -9784,6 +9786,10 @@ public class JavaGenerator extends AbstractGenerator {
                 ? string
                     .replace("$", "${'$'}")
                     .replace("\"\"\"", "\"\"${'\"'}")
+
+                // [#21147] Scala's triple quoted strings don't support escape sequences
+                : scala
+                ? string
                 : string
                     .replace("\\", "\\\\")
                     .replace("\"\"\"", "\\\"\\\"\\\"");

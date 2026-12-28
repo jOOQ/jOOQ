@@ -2331,4 +2331,19 @@ implements
     final Schema constructorSchema() {
         return tableschema;
     }
+
+    // -------------------------------------------------------------------------
+    // The Object API
+    // -------------------------------------------------------------------------
+
+    @Override
+    public boolean equals(Object that) {
+
+        // [#21152] A table is never equal to a field, even if both render the same
+        //          SQL. This matters e.g. when looking up mappings in a ScopeStack.
+        if (that instanceof Field)
+            return false;
+
+        return super.equals(that);
+    }
 }

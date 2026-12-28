@@ -4683,7 +4683,7 @@ public class JavaGenerator extends AbstractGenerator {
                     out.println("case object %s extends %s {", identifiers.get(i), className);
                     out.println("override def getLiteral: %s = \"%s\"",
                         String.class,
-                        literals.get(i));
+                        escapeString(literals.get(i)));
                     out.println("}");
                 }
             }
@@ -9227,7 +9227,7 @@ public class JavaGenerator extends AbstractGenerator {
                     Sequence.class,
                     seqType,
                     Internal.class,
-                    seqName,
+                    escapeString(seqName),
                     schemaId,
                     DSL.class,
                     asList(escapeString(comment)),
@@ -9246,7 +9246,7 @@ public class JavaGenerator extends AbstractGenerator {
                     Sequence.class,
                     seqType,
                     Internal.class,
-                    seqName,
+                    escapeString(seqName),
                     schemaId,
                     DSL.class,
                     asList(escapeString(comment)),
@@ -9265,7 +9265,7 @@ public class JavaGenerator extends AbstractGenerator {
                     seqType,
                     seqId,
                     Internal.class,
-                    seqName,
+                    escapeString(seqName),
                     schemaId,
                     DSL.class,
                     asList(escapeString(comment)),
@@ -9656,11 +9656,11 @@ public class JavaGenerator extends AbstractGenerator {
 
         if (scala) {
             out.println("%sclass %s extends %s(\"%s\")[[before= with ][separator= with ][%s]] {",
-                visibility(), className, classExtends, catalog.getOutputName(), interfaces);
+                visibility(), className, classExtends, escapeString(catalog.getOutputName()), interfaces);
         }
         else if (kotlin) {
             out.println("%sopen class %s : %s(\"%s\")[[before=, ][%s]] {",
-                visibility(), className, classExtends, catalog.getOutputName(), interfaces);
+                visibility(), className, classExtends, escapeString(catalog.getOutputName()), interfaces);
 
             out.println("%scompanion object {", visibility());
             out.javadoc("The reference instance of <code>%s</code>", catalogName);
@@ -9711,7 +9711,7 @@ public class JavaGenerator extends AbstractGenerator {
         else {
             out.javadoc(NO_FURTHER_INSTANCES_ALLOWED);
             out.println("private %s() {", className);
-            out.println("super(\"%s\");", catalog.getOutputName());
+            out.println("super(\"%s\");", escapeString(catalog.getOutputName()));
             out.println("}");
         }
 
@@ -10629,7 +10629,7 @@ public class JavaGenerator extends AbstractGenerator {
             out.javadoc("Create a new routine call instance");
             out.println("%s%s() {", visibility(), className);
             out.println("super(\"%s\", %s[[before=, ][%s]], %s.comment(\"[[%s]]\")[[before=, ][%s]]" + converterTemplate(returnConverter) + converterTemplate(returnBinding) + ");",
-                routine.getName(), schemaId, packageId, DSL.class, asList(escapeString(comment)), returnTypeRef, returnConverter, returnBinding);
+                escapeString(routine.getName()), schemaId, packageId, DSL.class, asList(escapeString(comment)), returnTypeRef, returnConverter, returnBinding);
 
 
             if (routine.getAllParameters().size() > 0)

@@ -146,6 +146,27 @@ implements
 
 
 
+    /**
+     * [#2456] Dialects where <code>TRUNCATE</code> always restarts identities,
+     * without supporting any clause.
+     */
+    static final Set<SQLDialect> RESTART_IDENTITY_BY_DEFAULT  = SQLDialect.supportedBy(CUBRID, MARIADB, MYSQL);
+
+    /**
+     * [#2456] Dialects where <code>TRUNCATE</code> always continues identities,
+     * without supporting any clause, or only in a different position.
+     */
+    static final Set<SQLDialect> CONTINUE_IDENTITY_BY_DEFAULT = SQLDialect.supportedBy(DERBY);
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -257,8 +278,10 @@ implements
 
 
 
-        // [#2456] Derby doesn't support this clause, but continues identities by default
-        if (restartIdentity != null && !(restartIdentity == IdentityRestartOption.CONTINUE_IDENTITY && ctx.family() == DERBY))
+        // [#2456] Omit the clause if it isn't supported, but corresponds to the default behaviour
+        if (restartIdentity != null
+            && !(restartIdentity == IdentityRestartOption.CONTINUE_IDENTITY && CONTINUE_IDENTITY_BY_DEFAULT.contains(ctx.dialect()))
+            && !(restartIdentity == IdentityRestartOption.RESTART_IDENTITY && RESTART_IDENTITY_BY_DEFAULT.contains(ctx.dialect())))
             ctx.formatSeparator()
                .visit(restartIdentity.keyword);
 

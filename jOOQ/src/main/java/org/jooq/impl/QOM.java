@@ -3264,7 +3264,7 @@ public final class QOM {
      */
     public /*sealed*/ interface Truncate<R extends Record>
         extends
-            DDLQuery
+            CompoundDDLQuery
         //permits
         //    TruncateImpl
     {

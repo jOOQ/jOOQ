@@ -6302,7 +6302,9 @@ public class JavaGenerator extends AbstractGenerator {
     }
 
     protected void generatePojoToString(Definition tableOrUDT, JavaWriter out) {
-        final String className = getStrategy().getJavaClassName(tableOrUDT, Mode.POJO);
+
+        // [#21144] The class name is used in a string literal, not as an identifier
+        final String className = escapeString(getStrategy().getJavaClassName(tableOrUDT, Mode.POJO));
 
         out.println();
 

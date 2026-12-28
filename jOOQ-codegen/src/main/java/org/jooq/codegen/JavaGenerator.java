@@ -7152,7 +7152,9 @@ public class JavaGenerator extends AbstractGenerator {
     }
 
     protected void generatePojoToString(Definition tableUdtOrEmbeddable, JavaWriter out) {
-        final String className = getStrategy().getJavaClassName(tableUdtOrEmbeddable, Mode.POJO);
+
+        // [#21144] The class name is used in a string literal, not as an identifier
+        final String className = escapeString(unescapeIdentifier(getStrategy().getJavaClassName(tableUdtOrEmbeddable, Mode.POJO)));
         List<Definition> replacingEmbeddablesAndUnreplacedColumns = replacingEmbeddablesAndUnreplacedColumns(tableUdtOrEmbeddable);
 
         out.println();

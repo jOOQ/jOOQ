@@ -2939,7 +2939,7 @@ public class JavaGenerator extends AbstractGenerator {
                 // [#3082] TODO Handle <interfaces/> + ARRAY also for Scala
 
                 out.println("%sdef %s(%s: %s): %s = {", visibility(), setter, member, columnTypeInterface, setterReturnType);
-                out.println("set(%s, to%s(%s))", index, toUC(member, getStrategy().getTargetLocale()), member);
+                out.println("set(%s, to%s(%s))", index, toUC(unescapeIdentifier(member), getStrategy().getTargetLocale()), member);
 
                 if (generateFluentSetters())
                     out.println("this");
@@ -2982,7 +2982,7 @@ public class JavaGenerator extends AbstractGenerator {
             final UDTDefinition udt = column.getDatabase().getUDT(column.getType().getSchema(), column.getType().getUserType());
 
             if (scala) {
-                out.println("private def to%s(%s: %s): %s = {", toUC(member, getStrategy().getTargetLocale()), scalaWhitespaceSuffix(member), typeInterface, type);
+                out.println("private def to%s(%s: %s): %s = {", toUC(unescapeIdentifier(member), getStrategy().getTargetLocale()), scalaWhitespaceSuffix(member), typeInterface, type);
                 out.println("if (%s == null)", member);
                 out.println("return null");
 
@@ -6381,9 +6381,9 @@ public class JavaGenerator extends AbstractGenerator {
                         String className = getStrategy().getJavaClassName(((TypedElementDefinition<?>) column).getContainer());
 
                         if (mode == Mode.POJO)
-                            return new Wrap(className + ".to" + toUC(memberName, getStrategy().getTargetLocale()) + "(", ")");
+                            return new Wrap(className + ".to" + toUC(unescapeIdentifier(memberName), getStrategy().getTargetLocale()) + "(", ")");
                         else
-                            return new Wrap("to" + toUC(memberName, getStrategy().getTargetLocale()) + "(", ")");
+                            return new Wrap("to" + toUC(unescapeIdentifier(memberName), getStrategy().getTargetLocale()) + "(", ")");
                     }
                     else
                         return new Wrap("new " + typeName + "(", ")");
@@ -6759,7 +6759,7 @@ public class JavaGenerator extends AbstractGenerator {
 
             if (scala) {
                 out.println();
-                out.println("private def to%s(%s: %s): %s = {", toUC(columnMember, getStrategy().getTargetLocale()), scalaWhitespaceSuffix(columnMember), columnTypeInterface, columnType);
+                out.println("private def to%s(%s: %s): %s = {", toUC(unescapeIdentifier(columnMember), getStrategy().getTargetLocale()), scalaWhitespaceSuffix(columnMember), columnTypeInterface, columnType);
                 out.println("if (%s == null)", columnMember);
                 out.println("return null");
 
@@ -6890,7 +6890,7 @@ public class JavaGenerator extends AbstractGenerator {
 
                 out.println();
                 out.println("%sdef %s(%s: %s): %s = {", visibility(), columnSetter, scalaWhitespaceSuffix(columnMember), columnTypeInterface, columnSetterReturnType);
-                out.println("this.%s = %s.to%s(%s)", columnMember, className, toUC(columnMember, getStrategy().getTargetLocale()), columnMember);
+                out.println("this.%s = %s.to%s(%s)", columnMember, className, toUC(unescapeIdentifier(columnMember), getStrategy().getTargetLocale()), columnMember);
 
                 if (generateFluentSetters())
                     out.println("this");
@@ -10430,12 +10430,13 @@ public class JavaGenerator extends AbstractGenerator {
         if (kotlin
                 && generateKotlinSetterJvmNameAnnotationsOnIsPrefix()
                 && column instanceof ColumnDefinition
-                && P_IS.matcher(getStrategy().getJavaMemberName(column, mode)).matches()) {
+                && P_IS.matcher(unescapeIdentifier(getStrategy().getJavaMemberName(column, mode))).matches()) {
 
             // [#12440] And if we have interfaces, we'll run into https://youtrack.jetbrains.com/issue/KT-31420
             // [#13467] Since jOOQ 3.17, all these properties are open, so this applies everywhere
             out.println("@%s(\"INAPPLICABLE_JVM_NAME\")", out.ref("kotlin.Suppress"));
-            out.println("@set:%s(\"%s\")", out.ref("kotlin.jvm.JvmName"), getStrategy().getJavaSetterName(column, mode));
+            // [#21176] The setter name is used in a string literal, not as an identifier
+            out.println("@set:%s(\"%s\")", out.ref("kotlin.jvm.JvmName"), escapeString(unescapeIdentifier(getStrategy().getJavaSetterName(column, mode))));
         }
     }
 

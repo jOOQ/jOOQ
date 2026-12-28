@@ -54,6 +54,7 @@ import static org.jooq.SQLDialect.MYSQL;
 import static org.jooq.SQLDialect.POSTGRES;
 import static org.jooq.SQLDialect.YUGABYTEDB;
 import static org.jooq.SortOrder.DESC;
+import static org.jooq.codegen.GenerationUtil.convertToIdentifier;
 import static org.jooq.codegen.GenerationUtil.escapeString0;
 import static org.jooq.codegen.GeneratorStrategy.Mode.POJO;
 import static org.jooq.codegen.GeneratorStrategy.Mode.RECORD;
@@ -6172,6 +6173,13 @@ public class JavaGenerator extends AbstractGenerator {
         for (Definition column : embeddablesAndUnreplacedColumns) {
             final String colName = column.getOutputName();
             final String colMemberUC = StringUtils.toUC(unescapeIdentifier(getStrategy().getJavaMemberName(column, Mode.DAO)), getStrategy().getTargetLocale());
+
+            // [#21143] The unescaped member name may contain characters that need to be escaped again
+            final String fetchRangeOf = convertToIdentifier("fetchRangeOf" + colMemberUC, language);
+            final String fetchBy = convertToIdentifier("fetchBy" + colMemberUC, language);
+            final String fetchOneBy = convertToIdentifier("fetchOneBy" + colMemberUC, language);
+            final String fetchOptionalBy = convertToIdentifier("fetchOptionalBy" + colMemberUC, language);
+
             final String colTypeFull = getJavaType(column, out, Mode.POJO);
             final String colTypeRecord = out.ref(getJavaType(column, out, Mode.RECORD));
             final String colType = out.ref(colTypeFull);
@@ -6195,22 +6203,22 @@ public class JavaGenerator extends AbstractGenerator {
 
             if (scala) {
                 if (column instanceof EmbeddableDefinition)
-                    out.println("%s%sdef fetchRangeOf%s(lowerInclusive: %s, upperInclusive: %s): %s[%s] = fetchRange(%s, new %s(lowerInclusive), new %s(upperInclusive))",
-                        visibility(), override ? "override " : "", colMemberUC, colType, colType, List.class, pType, colIdentifier, colTypeRecord, colTypeRecord);
+                    out.println("%s%sdef %s(lowerInclusive: %s, upperInclusive: %s): %s[%s] = fetchRange(%s, new %s(lowerInclusive), new %s(upperInclusive))",
+                        visibility(), override ? "override " : "", fetchRangeOf, colType, colType, List.class, pType, colIdentifier, colTypeRecord, colTypeRecord);
                 else
-                    out.println("%s%sdef fetchRangeOf%s(lowerInclusive: %s, upperInclusive: %s): %s[%s] = fetchRange(%s, lowerInclusive, upperInclusive)",
-                        visibility(), override ? "override " : "", colMemberUC, colType, colType, List.class, pType, colIdentifier);
+                    out.println("%s%sdef %s(lowerInclusive: %s, upperInclusive: %s): %s[%s] = fetchRange(%s, lowerInclusive, upperInclusive)",
+                        visibility(), override ? "override " : "", fetchRangeOf, colType, colType, List.class, pType, colIdentifier);
             }
             else if (kotlin) {
                 if (column instanceof EmbeddableDefinition) {
-                    out.println("%s%sfun fetchRangeOf%s(lowerInclusive: %s?, upperInclusive: %s?): %s<%s> = fetchRange(%s, if (lowerInclusive != null) %s(lowerInclusive) else null, if (upperInclusive != null) %s(upperInclusive) else null)",
-                        visibility(), override ? "override " : "", colMemberUC, colType, colType, out.ref(KLIST), pType, colIdentifier, colTypeRecord, colTypeRecord);
+                    out.println("%s%sfun %s(lowerInclusive: %s?, upperInclusive: %s?): %s<%s> = fetchRange(%s, if (lowerInclusive != null) %s(lowerInclusive) else null, if (upperInclusive != null) %s(upperInclusive) else null)",
+                        visibility(), override ? "override " : "", fetchRangeOf, colType, colType, out.ref(KLIST), pType, colIdentifier, colTypeRecord, colTypeRecord);
                 }
                 else {
                     final String nullability = kotlinNullability(out, column, Mode.POJO);
 
-                    out.println("%s%sfun fetchRangeOf%s(lowerInclusive: %s%s, upperInclusive: %s%s): %s<%s> = fetchRange(%s, lowerInclusive, upperInclusive)",
-                        visibility(), override ? "override " : "", colMemberUC, colType, nullability, colType, nullability, out.ref(KLIST), pType, colIdentifier);
+                    out.println("%s%sfun %s(lowerInclusive: %s%s, upperInclusive: %s%s): %s<%s> = fetchRange(%s, lowerInclusive, upperInclusive)",
+                        visibility(), override ? "override " : "", fetchRangeOf, colType, nullability, colType, nullability, out.ref(KLIST), pType, colIdentifier);
                 }
             }
             else {
@@ -6218,11 +6226,11 @@ public class JavaGenerator extends AbstractGenerator {
                 out.overrideIf(override);
 
                 if (column instanceof EmbeddableDefinition) {
-                    out.println("%s%s<%s> fetchRangeOf%s(%s lowerInclusive, %s upperInclusive) {", visibility(), List.class, pType, colMemberUC, colType, colType);
+                    out.println("%s%s<%s> %s(%s lowerInclusive, %s upperInclusive) {", visibility(), List.class, pType, fetchRangeOf, colType, colType);
                     out.println("return fetchRange(%s, new %s(lowerInclusive), new %s(upperInclusive));", colIdentifier, colTypeRecord, colTypeRecord);
                 }
                 else {
-                    out.println("%s%s<%s> fetchRangeOf%s(%s lowerInclusive, %s upperInclusive) {", visibility(), List.class, pType, colMemberUC, colType, colType);
+                    out.println("%s%s<%s> %s(%s lowerInclusive, %s upperInclusive) {", visibility(), List.class, pType, fetchRangeOf, colType, colType);
                     out.println("return fetchRange(%s, lowerInclusive, upperInclusive);", colIdentifier);
                 }
 
@@ -6236,28 +6244,28 @@ public class JavaGenerator extends AbstractGenerator {
 
             if (scala) {
                 if (column instanceof EmbeddableDefinition)
-                    out.println("%s%sdef fetchBy%s(values: %s*): %s[%s] = fetch(%s, values.map(v => new %s(v)).toArray%s)",
-                        visibility(), override ? "override " : "", colMemberUC, colType, List.class, pType, colIdentifier, colTypeRecord, varargSplice());
+                    out.println("%s%sdef %s(values: %s*): %s[%s] = fetch(%s, values.map(v => new %s(v)).toArray%s)",
+                        visibility(), override ? "override " : "", fetchBy, colType, List.class, pType, colIdentifier, colTypeRecord, varargSplice());
                 else
-                    out.println("%s%sdef fetchBy%s(values: %s*): %s[%s] = fetch(%s, values%s)",
-                        visibility(), override ? "override " : "", colMemberUC, colType, List.class, pType, colIdentifier, varargSplice());
+                    out.println("%s%sdef %s(values: %s*): %s[%s] = fetch(%s, values%s)",
+                        visibility(), override ? "override " : "", fetchBy, colType, List.class, pType, colIdentifier, varargSplice());
             }
             else if (kotlin) {
                 String toTypedArray = PRIMITIVE_WRAPPERS.contains(colTypeFull) ? ".toTypedArray()" : "";
 
                 if (column instanceof EmbeddableDefinition)
-                    out.println("%s%sfun fetchBy%s(vararg values: %s): %s<%s> = fetch(%s, values.map { %s(it) })",
-                        visibility(), override ? "override " : "", colMemberUC, colType, out.ref(KLIST), pType, colIdentifier, colTypeRecord);
+                    out.println("%s%sfun %s(vararg values: %s): %s<%s> = fetch(%s, values.map { %s(it) })",
+                        visibility(), override ? "override " : "", fetchBy, colType, out.ref(KLIST), pType, colIdentifier, colTypeRecord);
                 else
-                    out.println("%s%sfun fetchBy%s(vararg values: %s): %s<%s> = fetch(%s, *values%s)",
-                        visibility(), override ? "override " : "", colMemberUC, colType, out.ref(KLIST), pType, colIdentifier, toTypedArray);
+                    out.println("%s%sfun %s(vararg values: %s): %s<%s> = fetch(%s, *values%s)",
+                        visibility(), override ? "override " : "", fetchBy, colType, out.ref(KLIST), pType, colIdentifier, toTypedArray);
             }
             else {
                 printNonnullAnnotation(out);
                 out.overrideIf(override);
 
                 if (column instanceof EmbeddableDefinition) {
-                    out.println("%s%s<%s> fetchBy%s(%s... values) {", visibility(), List.class, pType, colMemberUC, colType);
+                    out.println("%s%s<%s> %s(%s... values) {", visibility(), List.class, pType, fetchBy, colType);
                     out.println("%s[] records = new %s[values.length];", colTypeRecord, colTypeRecord);
                     out.println();
                     out.println("for (int i = 0; i < values.length; i++)");
@@ -6266,7 +6274,7 @@ public class JavaGenerator extends AbstractGenerator {
                     out.println("return fetch(%s, records);", colIdentifier);
                 }
                 else {
-                    out.println("%s%s<%s> fetchBy%s(%s... values) {", visibility(), List.class, pType, colMemberUC, colType);
+                    out.println("%s%s<%s> %s(%s... values) {", visibility(), List.class, pType, fetchBy, colType);
                     out.println("return fetch(%s, values);", colIdentifier);
                 }
 
@@ -6282,15 +6290,15 @@ public class JavaGenerator extends AbstractGenerator {
                         out.javadoc("Fetch a unique record that has <code>%s = value</code>", colName);
 
                     if (scala) {
-                        out.println("%s%sdef fetchOneBy%s(value: %s): %s = fetchOne(%s, value)", visibility(), override ? "override " : "", colMemberUC, colType, pType, colIdentifier);
+                        out.println("%s%sdef %s(value: %s): %s = fetchOne(%s, value)", visibility(), override ? "override " : "", fetchOneBy, colType, pType, colIdentifier);
                     }
                     else if (kotlin) {
-                        out.println("%s%sfun fetchOneBy%s(value: %s): %s? = fetchOne(%s, value)", visibility(), override ? "override " : "", colMemberUC, colType, pType, colIdentifier);
+                        out.println("%s%sfun %s(value: %s): %s? = fetchOne(%s, value)", visibility(), override ? "override " : "", fetchOneBy, colType, pType, colIdentifier);
                     }
                     else {
                         printNullableAnnotation(out);
                         out.overrideIf(override);
-                        out.println("%s%s fetchOneBy%s(%s value) {", visibility(), pType, colMemberUC, colType);
+                        out.println("%s%s %s(%s value) {", visibility(), pType, fetchOneBy, colType);
                         out.println("return fetchOne(%s, value);", colIdentifier);
                         out.println("}");
 
@@ -6299,7 +6307,7 @@ public class JavaGenerator extends AbstractGenerator {
 
                         printNonnullAnnotation(out);
                         out.overrideIf(override);
-                        out.println("%s%s<%s> fetchOptionalBy%s(%s value) {", visibility(), Optional.class, pType, colMemberUC, colType);
+                        out.println("%s%s<%s> %s(%s value) {", visibility(), Optional.class, pType, fetchOptionalBy, colType);
                         out.println("return fetchOptional(%s, value);", colIdentifier);
                         out.println("}");
                     }

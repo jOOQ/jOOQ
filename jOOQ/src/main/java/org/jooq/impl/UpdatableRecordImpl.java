@@ -48,6 +48,7 @@ import static org.jooq.SQLDialect.DUCKDB;
 import static org.jooq.SQLDialect.IGNITE;
 // ...
 // ...
+// ...
 import static org.jooq.SQLDialect.SQLITE;
 // ...
 // ...
@@ -109,7 +110,7 @@ implements
 
     private static final JooqLogger      log                        = JooqLogger.getLogger(UpdatableRecordImpl.class);
     private static final Set<SQLDialect> NO_SUPPORT_FOR_UPDATE      = SQLDialect.supportedBy(DUCKDB, SQLITE);
-    private static final Set<SQLDialect> NO_SUPPORT_MERGE_RETURNING = SQLDialect.supportedBy(DERBY, IGNITE);
+    private static final Set<SQLDialect> NO_SUPPORT_MERGE_RETURNING = SQLDialect.supportedUntil(DERBY, IGNITE);
 
     public UpdatableRecordImpl(Table<R> table) {
         super(table);
@@ -364,7 +365,7 @@ implements
 
         // [#1596]  Check if the record was really changed in the database
         // [#1859]  Specify the returning clause if needed
-        // [#10051] Not all dialects support RETURNING on MERGE
+        // [#10051] [#21122] Not all dialects support RETURNING on MERGE
         Collection<Field<?>> key = merge && NO_SUPPORT_MERGE_RETURNING.contains(create().dialect())
             ? null
             : setReturningIfNeeded(query);

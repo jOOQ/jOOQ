@@ -236,6 +236,7 @@ import org.jooq.Context;
 import org.jooq.DSLContext;
 import org.jooq.DataType;
 import org.jooq.Field;
+import org.jooq.Generator;
 import org.jooq.Index;
 import org.jooq.Keyword;
 import org.jooq.Name;
@@ -254,6 +255,7 @@ import org.jooq.TableElement;
 import org.jooq.conf.RenderQuotedNames;
 import org.jooq.impl.QOM.Cascade;
 import org.jooq.impl.QOM.GenerationMode;
+import org.jooq.impl.QOM.GenerationOption;
 import org.jooq.impl.QOM.UEmptyQuery;
 import org.jooq.impl.QOM.UNotYetImplemented;
 
@@ -292,6 +294,26 @@ implements
     static final Set<SQLDialect>  NO_SUPPORT_CHANGE_COLUMN              = SQLDialect.supportedBy(CLICKHOUSE, CUBRID, DERBY, DUCKDB, FIREBIRD, H2, HSQLDB, IGNITE, POSTGRES, SQLITE, TRINO, YUGABYTEDB);
     static final Set<SQLDialect>  REQUIRE_REPEAT_ADD_ON_MULTI_ALTER     = SQLDialect.supportedBy(CLICKHOUSE, FIREBIRD, MARIADB, MYSQL, POSTGRES, YUGABYTEDB);
     static final Set<SQLDialect>  REQUIRE_REPEAT_DROP_ON_MULTI_ALTER    = SQLDialect.supportedBy(CLICKHOUSE, FIREBIRD, MARIADB, MYSQL, POSTGRES, YUGABYTEDB);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -1322,6 +1344,95 @@ implements
     private final boolean supportsIfNotExistsColumn(Context<?> ctx) {
         return !NO_SUPPORT_IF_NOT_EXISTS_COLUMN.contains(ctx.dialect());
     }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

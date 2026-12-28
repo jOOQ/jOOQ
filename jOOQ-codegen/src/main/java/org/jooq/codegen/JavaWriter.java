@@ -195,9 +195,10 @@ public class JavaWriter extends GeneratorWriter<JavaWriter> {
         return string
             .replace("/*", "/ *")
             .replace("*/", "* /")
-            .replace("\\u002a/", "\\u002a /")
-            .replace("*\\u002f", "* \\u002f")
-            .replace("\\u002a\\u002f", "\\u002a \\u002f");
+
+            // [#21124] Java translates Unicode escapes prior to recognising comments, so
+            //          they could terminate the Javadoc, or be malformed (e.g. C:\\users)
+            .replace("\\u", "&#92;u");
     }
 
     public Mode mode() {

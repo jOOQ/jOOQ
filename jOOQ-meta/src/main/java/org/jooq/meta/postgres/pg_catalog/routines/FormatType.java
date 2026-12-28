@@ -15,7 +15,7 @@ import org.jooq.meta.postgres.pg_catalog.PgCatalog;
 
 /**
  * format a type oid and atttypmod to canonical SQL
-     */
+ */
 @SuppressWarnings({ "all", "unchecked", "rawtypes", "this-escape" })
 public class FormatType extends AbstractRoutine<String> {
 

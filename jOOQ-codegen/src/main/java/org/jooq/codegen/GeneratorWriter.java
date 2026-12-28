@@ -170,10 +170,14 @@ public abstract class GeneratorWriter<W extends GeneratorWriter<W>> {
         //   for JPA annotations, then it may fail, e.g. by producing an indentation of -1
         // - When a single line is printed in steps, and a step contains such characters,
         //   the character is interpreted erroneously as being semantic.
-        if (string.startsWith("}") || string.startsWith("]") || string.startsWith(")"))
-            indentTabsAllLines--;
-        else if (string.endsWith("*/"))
+        //
+        // [#21146] The contents of a block comment are never semantic
+        boolean semantic = !blockComment;
+
+        if (string.endsWith("*/"))
             blockComment = false;
+        else if (semantic && (string.startsWith("}") || string.startsWith("]") || string.startsWith(")")))
+            indentTabsAllLines--;
 
         if (indentTabsAllLines < 0 && !Boolean.getBoolean("mute-indentation-error"))
             new IllegalStateException("""
@@ -205,7 +209,9 @@ public abstract class GeneratorWriter<W extends GeneratorWriter<W>> {
             sb.append(indent);
         }
 
-        if (string.endsWith("{") || string.endsWith("[") || string.endsWith("("))
+        if (!semantic)
+            ;
+        else if (string.endsWith("{") || string.endsWith("[") || string.endsWith("("))
             indentTabsAllLines++;
         else if (string.startsWith("if") || string.startsWith("else") || string.startsWith("for") || string.startsWith("while"))
             indentTabsThisLine = indentTabsThisLine0 + 1;

@@ -272,7 +272,6 @@ public class JavaWriter extends GeneratorWriter<JavaWriter> {
     protected String beforeClose(String string) {
         string = super.beforeClose(string);
         StringBuilder importString = new StringBuilder();
-        Pattern samePackagePattern = Pattern.compile(packageName + "\\.[^.]+");
         String dotClassName = "." + className;
 
         String previous = "";
@@ -295,8 +294,8 @@ public class JavaWriter extends GeneratorWriter<JavaWriter> {
             if (imp.endsWith(dotClassName))
                 continue;
 
-            // [#4229] [#4531] [#11103] Avoid warnings due to unnecessary same-package imports
-            if (packageName != null && packageName.length() > 0 && samePackagePattern.matcher(imp).matches())
+            // [#4229] [#4531] [#11103] [#21145] Avoid warnings due to unnecessary same-package imports
+            if (packageName != null && packageName.length() > 0 && packageName.equals(packageOf(imp)))
                 continue;
 
             String topLevelPackage = imp.split("\\.")[0];

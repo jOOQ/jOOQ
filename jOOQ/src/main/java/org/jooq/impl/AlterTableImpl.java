@@ -2272,6 +2272,13 @@ implements
                             t = t.identityMode(null);
 
                         break;
+
+                    // [#21125] Nullability is part of the data type in ClickHouse. If unspecified, retain the existing column's
+                    case CLICKHOUSE:
+                        if (t.nullability() == Nullability.DEFAULT && alterColumn.getDataType().nullability() == NOT_NULL)
+                            t = t.nullability(NOT_NULL);
+
+                        break;
                 }
 
                 acceptColumnType(ctx, table, t);

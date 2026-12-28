@@ -524,13 +524,11 @@ class GenerationUtil {
             for (int i = 0; i < sb.length(); i++) {
                 char c = sb.charAt(i);
 
-                if (!Character.isJavaIdentifierPart(c))
+                // [#10867] [#21148] Unlike in Java, only letters, digits, and _ are allowed in Kotlin
+                //                   unquoted identifiers, but not $, or other currency symbols, etc.
+                if (!Character.isLetterOrDigit(c) && c != '_')
                     return "`" + sb + "`";
-                else if (i == 0 && !Character.isJavaIdentifierStart(c))
-                    return "`" + sb + "`";
-
-                // [#10867] The $ character is not allowed in Kotlin unquoted identifiers
-                else if (c == '$')
+                else if (i == 0 && Character.isDigit(c))
                     return "`" + sb + "`";
             }
         }

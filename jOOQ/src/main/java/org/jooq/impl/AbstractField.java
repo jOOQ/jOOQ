@@ -75,6 +75,7 @@ import org.jooq.Result;
 import org.jooq.Select;
 import org.jooq.SortField;
 import org.jooq.SortOrder;
+import org.jooq.Table;
 import org.jooq.impl.QOM.Aliasable;
 
 /**
@@ -1919,5 +1920,20 @@ implements
     @Deprecated
     public final Field<T> coalesce(Field<T> option, Field<?>... options) {
         return DSL.coalesce(this, Tools.combine(option, options));
+    }
+
+    // -------------------------------------------------------------------------
+    // The Object API
+    // -------------------------------------------------------------------------
+
+    @Override
+    public boolean equals(Object that) {
+
+        // [#21152] A field is never equal to a table, even if both render the same
+        //          SQL. This matters e.g. when looking up mappings in a ScopeStack.
+        if (that instanceof Table)
+            return false;
+
+        return super.equals(that);
     }
 }
